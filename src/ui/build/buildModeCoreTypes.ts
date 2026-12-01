@@ -289,6 +289,22 @@ export interface DetectedRoomRegion {
   bounds: readonly [number, number, number, number];
 }
 
+export interface PropInteractionSpec {
+  requiresChibiAnim: boolean;
+  poseKind:
+    | 'none'
+    | 'stand_interact'
+    | 'sit_lounge'
+    | 'sit_soak'
+    | 'lie_supine'
+    | 'lie_prone_treatment';
+  anchorOffsetsXZ: ReadonlyArray<readonly [number, number]>;
+  facingYawOffsetDeg: number;
+  doorwayClearanceM: number;
+}
+
+export const DOORWAY_CLEARANCE_M = 1.5;
+
 export interface BuildSpriteCatalogEntry {
   catalogId: string;
   labelZh: string;
@@ -296,8 +312,12 @@ export interface BuildSpriteCatalogEntry {
   fw: number;
   fd: number;
   isLamp: boolean;
+  lockedEssential?: boolean;
+  iconKind?: string | null;
+  venueTiers?: ReadonlyArray<BuildVenueTier>;
   provideSurface?: PropSurfaceSpec;
   placeableSurfaces?: ReadonlyArray<PlaceableSurfaceKind>;
+  interactionSpec?: PropInteractionSpec;
 }
 
 const SURFACE_COUNTER_RE = /(?:counter|bar|vanity|reception|sink|desk|茶吧|櫃台|吧台|書桌)/i;
