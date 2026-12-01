@@ -8,6 +8,11 @@
 
 ---
 
+## Global Sprint Plan & Live Progress
+- **Active Master Schedule & 34-Item Debug Ledger**: Track day-by-day `S1–S8` sprint tasks, yesterday's 34 debug alignment items, 31 release gates, and newly aligned 3D/Event/VN-v3 specifications in **[docs/ALPHA_DEV_PLAN_AND_DEBUG_LEDGER.md](docs/ALPHA_DEV_PLAN_AND_DEBUG_LEDGER.md)** (run `node pipelines/qa/dev_plan_status.mjs` for live CLI progress).
+
+---
+
 ## Gameplay & Pipeline Backlog
 
 ### [TODO-001] Save-Aligned Progressive Character Info Reveal
@@ -74,6 +79,21 @@
 - **Outcome (What)**: Provide an interactive in-app visual tuning panel allowing real-time adjustment and JSON preset export of isometric stage shading, adjacent-room dimming, color warmth/ramps, and frosted-glass shader parameters alongside art integration.
 - **Trigger Condition (When)**: Ongoing alongside UI unification and whenever new clean-slate isometric rooms or character sprites are integrated into the stage.
 - **Background & Context (Why)**: Direct visual calibration sliders eliminate guesswork back-and-forth when refining atmosphere, lighting contrast, and UI glass legibility on desktop and mobile.
+
+### [TODO-014] Adaptive 3-Tier Venue Grid, Placeable Surfaces & Anti-Comb Furniture Silhouette Gate
+- **Outcome (What)**: Scale auto-built venue grids across S/M/L tiers (giving bathhouses and gyms spacious layouts), support parent-child surface stacking (`placeableSurfaces`) with merged mobile action menus, enforce character interaction cell/doorway clearances, and reject jagged comb/fence-like 2D furniture alpha silhouettes automatically.
+- **Trigger Condition (When)**: During S3 Build Mode & Venue Mesh/Asset Pipeline expansion.
+- **Background & Context (Why)**: Fixed small room grids cramp large public venues like bathhouses and gyms, floor-only placement wastes tabletop density, and repetitive thin-slat furniture silhouettes create severe matting/outline artifacts.
+
+### [TODO-015] Pluggable 2D Object Mini-Games, Top-Right Schedule Pill & Dual-Layer Character Memory
+- **Outcome (What)**: Embed lightweight 2D interactive stages inside key object actions (essential oil blending, blind-recipe cooking, sleep dream flashes, and probing/conflict exchanges) with global skip and mastery 1-click quick-complete, pair auto-scheduled events with a cancellable top-right countdown pill (`Go Now?` on trigger), and separate detailed backend interaction logs (`rawLedger`) from natural player-facing impressions (`playerDigest`).
+- **Trigger Condition (When)**: During S4–S5 Interactive Stage & Narrative Director integration.
+- **Background & Context (Why)**: Pure text popups grow repetitive across multi-week play, whereas skippable 2D micro-interactions yield tactical buffs and dual-layer memory avoids robotic log dumps while preserving deep behavioral tracking.
+
+### [TODO-016] Pure Natural-Language DeepSeek + Carbon Cross-Audit VN Pipeline & Corpus Numerical Balancer
+- **Outcome (What)**: Generate all narrative drafts in pure natural language via DeepSeek (thinking off, zero JSON pollution) after selecting directions via DeepSeek + Gemini Subagent cross-rated probabilities and local RNG entropy, have Carbon audit plausibility and compile final VN JSON nodes (`<= 70` chars, narrator vs `[律]` box split), and enforce whole-corpus numerical balance across all 10 hidden sliders, 2D4 check difficulties, and time/cash/fame yields.
+- **Trigger Condition (When)**: During S5–S6 VN Script Production & Narrative QA gate setup.
+- **Background & Context (Why)**: Forcing JSON schemas onto the creative writer model pollutes prose quality, single-model probability picking risks repetitive tropes, and isolated scene authoring without a corpus-wide numerical balancer can skew slider reachability and 30-day economic pacing.
 
 ---
 
