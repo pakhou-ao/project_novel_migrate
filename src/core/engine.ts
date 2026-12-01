@@ -1,3 +1,4 @@
+import { evaluateAchievements } from './achievements.ts';
 import {
   calculateTravelPlan,
   decomposeWorldMinutes,
@@ -29,6 +30,7 @@ import {
   createInitialPhysiqueState,
   interviewForCareer,
   playCareerGigTurn,
+  setPhysiqueProfile,
   shootAgencyPortrait,
   startAgencyInterviewTour,
   startCareerGig,
@@ -38,6 +40,7 @@ import {
   unlockPersonalStudioRoom,
 } from './gigEngine.ts';
 import {
+  appendNpcMemory,
   finishVignetteSession,
   playType1SessionAction,
   startAppointmentSession,
@@ -64,7 +67,7 @@ import type {
   SerializedHomeBuildState,
   VenueDef,
 } from './types.ts';
-import { computeWorldPresence } from './worldPresence.ts';
+import { computeWorldPresence, isNpcAvailableForWindow } from './worldPresence.ts';
 import { createHomeLoftPresetState, serializeHomeBuildState } from '../ui/build/homeLoftPresets.ts';
 
 function getVenue(venues: readonly VenueDef[], venueId: string): VenueDef | undefined {
@@ -458,6 +461,7 @@ export function createInitialGameState(
       physiquePortraitsCount: 0,
     },
     completedQuests: [],
+    unlockedAchievements: [],
     eventLog: [
       {
         worldMinutes: startWorldMinutes,
@@ -500,6 +504,16 @@ export function dispatchGameAction(
     state.rngState = rng.state();
     if (ok) {
       evaluateQuests(state, registries);
+      const newlyUnlocked = evaluateAchievements(state);
+      for (const achievementId of newlyUnlocked) {
+        state.eventLog.push({
+          worldMinutes: state.worldMinutes,
+          dateKey: state.clock.dateKey,
+          timeHHMM: state.clock.timeHHMM,
+          code: 'ACHIEVEMENT_UNLOCKED',
+          detail: { achievementId },
+        });
+      }
       return extra ? { state, ok: true, ...extra } : { state, ok: true };
     }
     return {
@@ -952,6 +966,7 @@ export function dispatchGameAction(
       }
       if (state.economy.cash < upg.cost) return commit(false, `Insufficient cash (need ¥${upg.cost}).`);
 
+      const wasSalonOpen = state.openingPhase === 'salon_open';
       state.economy.cash -= upg.cost;
       state.economy.reputation += upg.repBonus;
       state.salon.unlockedRoomUpgrades.push(upg.id);
@@ -961,6 +976,62 @@ export function dispatchGameAction(
       ) {
         state.salon.unlockedTreatmentFamilies.push(upg.unlocksTreatmentFamily);
         state.openingPhase = 'salon_open';
+      }
+      if (
+        !wasSalonOpen &&
+        state.openingPhase === 'salon_open' &&
+        !state.phoneInbox.some((m) => m.kind === 'booking_request' && m.status === 'pending') &&
+        state.salon.unlockedTreatmentFamilies.length > 0
+      ) {
+        const namedNpcs = registries.characters.npcs.filter(
+          (n): n is NamedNpcEntry => n.npcType === 'romanceable' || n.npcType === 'supporting'
+        );
+        const caller =
+          namedNpcs.find((n) => n.npcType === 'supporting') ?? namedNpcs[0];
+        if (caller) {
+          const durationMin = getSessionDuration(caller.npcType, registries.gameplay);
+          const leadMin = registries.gameplay.bookingAndRoutines.calendarSlotRules.minLeadMinutes;
+          const baseAligned = Math.ceil((state.worldMinutes + leadMin) / 30) * 30;
+          for (let stepIdx = 0; stepIdx < 96; stepIdx++) {
+            const candStart = baseAligned + stepIdx * 30;
+            const candClock = decomposeWorldMinutes(candStart, state.seed, cal);
+            if (candClock.minuteOfDay < 570 || candClock.minuteOfDay > 1410) continue;
+            const playerBusy = state.appointments.some(
+              (a) =>
+                a.status === 'scheduled' &&
+                !(candStart + durationMin <= a.startWorldMin || candStart >= a.endWorldMin)
+            );
+            if (playerBusy) continue;
+            const npcFree = isNpcAvailableForWindow(
+              caller.id,
+              candStart,
+              durationMin,
+              state.seed,
+              state.appointments,
+              registries.characters,
+              registries.venues,
+              registries.gameplay,
+              decomposeWorldMinutes
+            );
+            if (!npcFree) continue;
+            state.phoneInbox.push({
+              messageId: `msg_opening_${state.worldMinutes}`,
+              kind: 'booking_request',
+              npcId: caller.id,
+              npcType: caller.npcType,
+              unread: true,
+              receivedAtMin: state.worldMinutes,
+              expiresAtMin:
+                state.worldMinutes + registries.gameplay.bookingAndRoutines.phoneReplyWindowMinutes,
+              proposedStartMin: candStart,
+              durationMin,
+              familyId: state.salon.unlockedTreatmentFamilies[0],
+              status: 'pending',
+            });
+            state.unreadPhoneCount = recalcUnreadPhoneCount(state.phoneInbox);
+            break;
+          }
+        }
       }
       const starStatus = computeSalonStarStatus(
         state.salon,
@@ -1084,7 +1155,8 @@ export function dispatchGameAction(
         bonus,
         action.difficulty ?? 'normal',
         registries.gameplay.socialCheck,
-        boostDieKind
+        boostDieKind,
+        state.clock.elapsedDays
       );
       addAffinityPoints(npc, check.affinityDelta, registries.gameplay.relationships);
       grantStatXp(state.protagonistStats, statId, action.depth === 'coffee' ? 2 : 1, registries.gameplay.socialCheck);
@@ -1441,6 +1513,69 @@ export function dispatchGameAction(
     case 'UNLOCK_STUDIO_ROOM': {
       const res = unlockPersonalStudioRoom(state, action.studioRoomId, registries);
       return res.ok ? commit(true) : commit(false, res.reason);
+    }
+
+    case 'APPLY_BODY_CREATOR_PROFILE': {
+      setPhysiqueProfile(state.physique, action.musclePct, action.fatPct, registries.gameplay);
+      state.eventLog.push({
+        worldMinutes: state.worldMinutes,
+        dateKey: state.clock.dateKey,
+        timeHHMM: state.clock.timeHHMM,
+        code: 'BODY_CREATOR_PROFILE_APPLIED',
+        detail: {
+          muscleMass: state.physique.muscleMass,
+          bodyFat: state.physique.bodyFat,
+          archetypeId: state.physique.currentArchetypeId,
+          bodyId: state.physique.currentBodyId,
+        },
+      });
+      return commit(true);
+    }
+
+    case 'TOGGLE_GOD_MODE_BUILD': {
+      state.godModeBuild =
+        action.enabled !== undefined ? Boolean(action.enabled) : !Boolean(state.godModeBuild);
+      return commit(true);
+    }
+
+    case 'SAVE_VENUE_BUILD': {
+      const cloned = structuredClone(action.buildState);
+      state.venueBuilds = {
+        ...(state.venueBuilds ?? {}),
+        [action.venueId]: cloned,
+      };
+      if (action.venueId === 'ginza_boss_loft') {
+        state.homeBuild = structuredClone(cloned);
+      }
+      if (action.venueId === 'ginza_boss_loft' || action.venueId === 'spa_hq') {
+        const starStatus = computeSalonStarStatus(
+          state.salon,
+          state.venueBuilds.spa_hq ?? state.homeBuild,
+          registries.gameplay.salonOperations.modularRoomUpgrades
+        );
+        state.salon.starRating = starStatus.starRating;
+        state.salon.starScore = starStatus.starScore;
+      }
+      return commit(true);
+    }
+
+    case 'RECORD_FREE_CHAT_SUMMARY': {
+      const npc = state.npcs[action.npcId];
+      if (!npc) return commit(false, `Unknown NPC '${action.npcId}'.`);
+      const turns = Math.max(1, Math.round(action.turns));
+      const cleanSummary = action.summary.trim().slice(0, 120);
+      if (cleanSummary) {
+        npc.met = true;
+        appendNpcMemory(
+          npc,
+          state.worldMinutes,
+          state.location.venueId,
+          'free_chat',
+          `${cleanSummary} (${turns}t)`,
+          `${state.clock.dateKey} 自由對話：${cleanSummary}`
+        );
+      }
+      return commit(true);
     }
 
     default:

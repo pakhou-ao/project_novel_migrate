@@ -110,10 +110,9 @@ export function Interactive3DItemPod({
       }`}
     >
       <div
-        className="relative w-full h-full flex items-center justify-center overflow-hidden transition-transform duration-200 ease-out"
+        className="relative w-full h-full flex items-center justify-center overflow-hidden"
         style={{
           borderRadius: size === 'sm' ? 16 : 20,
-          transform: `scale(${isHighlighted ? 1.04 : 1})`,
           background: isHighlighted
             ? theme.backdropGradient
             : 'linear-gradient(160deg, rgba(255,255,255,0.86) 0%, rgba(244,248,250,0.74) 100%)',
@@ -127,6 +126,12 @@ export function Interactive3DItemPod({
             : '0 6px 14px rgba(24, 34, 50, 0.08), inset 0 1px 0 rgba(255,255,255,0.88)',
         }}
       >
+        <div
+          className="relative w-full h-full flex items-center justify-center transition-transform duration-200 ease-out"
+          style={{
+            transform: `scale(${isHighlighted ? 1.04 : 1})`,
+          }}
+        >
         {/* Clean Static Corner Sheen */}
         <div
           aria-hidden="true"
@@ -187,6 +192,7 @@ export function Interactive3DItemPod({
             {badgeText}
           </span>
         )}
+        </div>
       </div>
     </button>
   );
@@ -206,6 +212,7 @@ export function InzoiItemTurntableStage({
   onPrev,
   onNext,
   compact = false,
+  frameless = false,
 }: {
   item: ItemCatalogDef;
   metaBadge?: string;
@@ -216,6 +223,7 @@ export function InzoiItemTurntableStage({
   onPrev?: () => void;
   onNext?: () => void;
   compact?: boolean;
+  frameless?: boolean;
 }): ReactElement {
   const theme = ITEM_STUDIO_THEMES[item.category];
   const title = getConciseItemTitle(item.id, item.label);
@@ -223,12 +231,16 @@ export function InzoiItemTurntableStage({
 
   return (
     <div
-      className="relative rounded-[24px] overflow-hidden border shadow-sm"
-      style={{
-        background: theme.backdropGradient,
-        borderColor: 'rgba(255, 255, 255, 0.96)',
-        boxShadow: `0 14px 30px ${theme.spotlightRgba}, inset 0 1px 0 rgba(255,255,255,0.95)`,
-      }}
+      className={frameless ? 'relative overflow-hidden' : 'relative rounded-[24px] overflow-hidden border shadow-sm'}
+      style={
+        frameless
+          ? undefined
+          : {
+              background: theme.backdropGradient,
+              borderColor: 'rgba(255, 255, 255, 0.96)',
+              boxShadow: `0 14px 30px ${theme.spotlightRgba}, inset 0 1px 0 rgba(255,255,255,0.95)`,
+            }
+      }
     >
       {/* Autonomous 3D Turntable Showcase Area */}
       <div

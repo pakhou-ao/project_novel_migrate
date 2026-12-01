@@ -3,6 +3,58 @@ import { getVnCyclesBgPlaceholderUrl, type DebugPlaceholderSlot } from '../asset
 import { SlidingSegmentedTabs } from '../primitives/GlassPrimitives.tsx';
 import { CheckIcon } from '../primitives/VectorIcons.tsx';
 
+const FALLBACK_SILHOUETTE_URL = '/_temp_placeholders/chars/ph_slot_1_tachi.webp';
+
+function ContactPortraitImg({
+  src,
+  alt,
+  className,
+}: {
+  src?: string | null;
+  alt: string;
+  className: string;
+}): ReactElement {
+  const [stage, setStage] = useState<'primary' | 'placeholder' | 'silhouette'>(() =>
+    src && src.trim() ? 'primary' : 'placeholder'
+  );
+
+  if (stage === 'silhouette') {
+    return (
+      <div
+        className={`${className} flex items-center justify-center`}
+        style={{
+          background: 'linear-gradient(180deg, rgba(220,235,240,0.88) 0%, rgba(242,248,250,0.92) 100%)',
+        }}
+        aria-label={alt}
+      >
+        <svg viewBox="0 0 64 76" className="w-[62%] h-[62%] opacity-65" fill="none" aria-hidden="true">
+          <circle cx="32" cy="23" r="11" fill="#6D8D99" />
+          <path
+            d="M14 66c1.6-14.5 9.2-22 18-22s16.4 7.5 18 22H14Z"
+            fill="#6D8D99"
+          />
+        </svg>
+      </div>
+    );
+  }
+
+  const resolvedSrc = stage === 'primary' && src ? src : FALLBACK_SILHOUETTE_URL;
+  return (
+    <img
+      src={resolvedSrc}
+      alt={alt}
+      className={className}
+      onError={() => {
+        if (stage === 'primary' && resolvedSrc !== FALLBACK_SILHOUETTE_URL) {
+          setStage('placeholder');
+        } else {
+          setStage('silhouette');
+        }
+      }}
+    />
+  );
+}
+
 type SensitivityLevel = 'sensitive' | 'like' | 'normal' | 'unknown';
 type CodexDetailTab = 'zones' | 'tags' | 'relations';
 type CodexRoleFilter = 'all' | '預約常客' | '熟客' | '街區常客';
@@ -450,7 +502,8 @@ export function ContactsStylizedPanel({
           />
 
           {/* Closer-Up Character Tachi Overlay (`object-top` zoomed bust framing) */}
-          <img
+          <ContactPortraitImg
+            key={`det_${slot.slotKey}`}
             src={slot.tachiUrl}
             alt={slot.displayName}
             className="absolute right-0 top-2 w-[184px] h-[340px] object-cover object-top pointer-events-none drop-shadow-[0_10px_22px_rgba(0,0,0,0.32)]"
@@ -763,7 +816,8 @@ export function ContactsStylizedPanel({
                   className="w-14 h-16 rounded-t-[28px] rounded-b-[10px] overflow-hidden shrink-0"
                   style={{ background: 'linear-gradient(180deg, #DCEBEF 0%, #F1F7F9 100%)' }}
                 >
-                  <img
+                  <ContactPortraitImg
+                    key={`row_${slot.slotKey}`}
                     src={slot.tachiUrl}
                     alt={slot.displayName}
                     className="w-full h-full object-cover object-top"
@@ -838,7 +892,8 @@ export function ContactsStylizedPanel({
                 >
                   <circle cx="70" cy="64" r="46" stroke="#FFFFFF" strokeWidth="1.4" opacity="0.7" />
                 </svg>
-                <img
+                <ContactPortraitImg
+                  key={`grid_${slot.slotKey}`}
                   src={slot.tachiUrl}
                   alt={slot.displayName}
                   className="relative z-10 w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"

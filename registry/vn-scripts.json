@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scripts": {
     "vn_opening_loft_awake": {
       "id": "vn_opening_loft_awake",
@@ -9,37 +9,40 @@
         "n1": {
           "id": "n1",
           "kind": "line",
-          "speaker": "店主",
-          "text": "銀座的清晨比預想中更安靜。整理完二樓閣樓的寢具後，下樓看看《凪》的空店狀況吧。",
+          "speaker": "",
+          "text": "銀座的清晨比預想中安靜。整理完二樓閣樓的寢具後，下樓看看《凪》的空店狀況。",
           "nextNodeId": "n2"
         },
         "n2": {
           "id": "n2",
           "kind": "choice",
-          "speaker": "店主",
+          "speaker": "律",
           "text": "先把房內行李安頓好，再去二樓本店盤點設施與資金。",
           "choices": [
             {
-              "label": "安頓閣樓並巡視本店 [+30m]",
+              "label": "安頓閣樓並巡視本店",
               "nextNodeId": "end_ok",
+              "durationMinutes": 30,
+              "interactionCategory": "chat",
               "actionType": "SETTLE_LOFT_AND_INSPECT_HQ"
             },
             {
               "label": "稍後再自行探索",
-              "nextNodeId": "end_later"
+              "nextNodeId": "end_later",
+              "durationMinutes": 0
             }
           ]
         },
         "end_ok": {
           "id": "end_ok",
           "kind": "end",
-          "speaker": "店主",
-          "text": "櫃檯與大廳已收拾妥當。接著用手機或經營面板解鎖「標準調理室」即可開始接單。"
+          "speaker": "",
+          "text": "櫃檯與大廳已收拾妥當。接著在手機或經營面板解鎖「標準調理室」即可開始接單。"
         },
         "end_later": {
           "id": "end_later",
           "kind": "end",
-          "speaker": "店主",
+          "speaker": "律",
           "text": "先四處走動看看吧。"
         }
       }
@@ -53,17 +56,18 @@
           "id": "n1",
           "kind": "line",
           "speaker": "{npcName}",
-          "text": "咦，剛離開那位也是這裡的預約客人嗎？時間剛好接得真密。",
+          "text": "剛離開那位也是這裡的預約客人嗎？時間接得還挺密。",
           "nextNodeId": "n2"
         },
         "n2": {
           "id": "n2",
           "kind": "dice_check",
-          "speaker": "店主",
-          "text": "（需在不暴露前客隱私的前提下自然寒暄圓場）",
+          "speaker": "律",
+          "text": "得在不暴露前客隱私的前提下自然帶過。",
           "stat": "talk",
           "difficulty": "normal",
-          "checkLabel": "D8 話術圓場檢定",
+          "checkLabel": "話術圓場",
+          "interactionCategory": "chat",
           "passNodeId": "n_pass",
           "failNodeId": "n_fail"
         },
@@ -71,14 +75,16 @@
           "id": "n_pass",
           "kind": "end",
           "speaker": "{npcName}",
-          "text": "原來是鄰近常客來領取精油……這間店的隱私顧慮確實讓人安心。",
+          "text": "原來是附近常客來領備品。這間店會顧慮隱私，來一趟比較安心。",
+          "interactionCategory": "chat",
           "microShift": { "exteriorStyle": -2, "trustExposure": 3 }
         },
         "n_fail": {
           "id": "n_fail",
           "kind": "end",
           "speaker": "{npcName}",
-          "text": "……看來你平時生意不錯呢。下次幫我把前後預約間隔抓寬一點吧。",
+          "text": "看來平時生意不錯。下次幫我把前後預約間隔抓寬一點吧。",
+          "interactionCategory": "chat",
           "microShift": { "possessiveness": 3, "exteriorStyle": 2 }
         }
       }
@@ -92,30 +98,36 @@
           "id": "n1",
           "kind": "line",
           "speaker": "{npcName}",
-          "text": "真巧，在這邊也能遇見你。店裡的近況還順利嗎？",
+          "text": "真巧，這邊也能碰上。店裡最近忙得過來嗎？",
           "nextNodeId": "n2"
         },
         "n2": {
           "id": "n2",
           "kind": "choice",
-          "speaker": "店主",
-          "text": "剛好碰面，要順便多聊幾句嗎？",
+          "speaker": "律",
+          "text": "剛好遇見，趁空檔回應對方。",
           "choices": [
             {
-              "label": "簡短打招呼 [+15m]",
+              "label": "簡短打招呼",
               "nextNodeId": "end_quick",
+              "durationMinutes": 15,
+              "interactionCategory": "chat",
               "actionType": "CHAT_WITH_NPC",
               "chatDepth": "quick",
               "chatTone": "professional",
               "microShift": { "exteriorStyle": 1 }
             },
             {
-              "label": "邀去旁邊坐著深聊 [+45m · 話術檢定]",
-              "nextNodeId": "n_deep_check"
+              "label": "邀去旁邊坐著聊聊",
+              "nextNodeId": "n_deep_check",
+              "durationMinutes": 45,
+              "interactionCategory": "mingle"
             },
             {
-              "label": "語帶輕笑試探 [+15m]",
+              "label": "順著話題輕鬆回一句",
               "nextNodeId": "end_tease",
+              "durationMinutes": 15,
+              "interactionCategory": "chat",
               "actionType": "CHAT_WITH_NPC",
               "chatDepth": "quick",
               "chatTone": "teasing",
@@ -126,11 +138,12 @@
         "n_deep_check": {
           "id": "n_deep_check",
           "kind": "dice_check",
-          "speaker": "店主",
-          "text": "順著對方的近況往下聊，試著拉近距離。",
+          "speaker": "律",
+          "text": "順著對方的近況往下接話，看看能不能聊得更深入。",
           "stat": "talk",
           "difficulty": "normal",
-          "checkLabel": "D8 對話深談檢定",
+          "checkLabel": "對話深談",
+          "interactionCategory": "mingle",
           "passNodeId": "end_deep_pass",
           "failNodeId": "end_deep_fail"
         },
@@ -138,13 +151,14 @@
           "id": "end_quick",
           "kind": "end",
           "speaker": "{npcName}",
-          "text": "那我就不耽誤你時間了，回頭再約時段過來找你。"
+          "text": "那我不耽誤你時間了，回頭再約時段過來。"
         },
         "end_deep_pass": {
           "id": "end_deep_pass",
           "kind": "end",
           "speaker": "{npcName}",
-          "text": "聊完感覺肩膀都跟著鬆下來了。下次預約時間到之前，我再提早聯絡你。",
+          "text": "聊完肩膀鬆了不少。下次預約前我會提早傳訊給你的。",
+          "interactionCategory": "mingle",
           "actionType": "CHAT_WITH_NPC",
           "chatDepth": "coffee",
           "chatTone": "warm",
@@ -154,7 +168,8 @@
           "id": "end_deep_fail",
           "kind": "end",
           "speaker": "{npcName}",
-          "text": "嗯……大概就是那樣吧。時間也差不多了，先忙你的。",
+          "text": "嗯，大概就這樣吧。時間差不多了，先各自忙。",
+          "interactionCategory": "mingle",
           "actionType": "CHAT_WITH_NPC",
           "chatDepth": "coffee",
           "chatTone": "professional"
@@ -163,7 +178,7 @@
           "id": "end_tease",
           "kind": "end",
           "speaker": "{npcName}",
-          "text": "你這人說話還是這麼直接。算了，下次調理時再見真章。"
+          "text": "說話還真直接。行吧，下次店裡見。"
         }
       }
     },
@@ -176,14 +191,14 @@
           "id": "n1",
           "kind": "line",
           "speaker": "{npcName}",
-          "text": "檜木浴池的水溫今天調得剛好。忙完店務來泡一輪，整個人都能重新開機。",
+          "text": "檜木池今天水溫剛好，忙完店務來泡一輪，整個人都鬆快多了。",
           "nextNodeId": "end_soak"
         },
         "end_soak": {
           "id": "end_soak",
           "kind": "end",
-          "speaker": "店主",
-          "text": "熱氣散開後，疲憊與躁動跟著降了下來。"
+          "speaker": "",
+          "text": "泡完熱湯起身換好衣服，整天的緊繃感跟著退了不少。"
         }
       }
     },
@@ -196,14 +211,14 @@
           "id": "n1",
           "kind": "line",
           "speaker": "{npcName}",
-          "text": "今天的分寸抓得很有餘裕……下次我還會再提前把你的時段約下來。",
+          "text": "今天分寸抓得挺好……下次我會再提早把你的時段訂下來。",
           "nextNodeId": "end_done"
         },
         "end_done": {
           "id": "end_done",
           "kind": "end",
-          "speaker": "店主",
-          "text": "送走客人後整理好包廂毛巾與備品，並記錄下本回的身體反應。"
+          "speaker": "",
+          "text": "送走客人後換洗包廂毛巾與備品，並記錄下本回的狀態。"
         }
       }
     },
@@ -215,7 +230,7 @@
         "n1": {
           "id": "n1",
           "kind": "end",
-          "speaker": "店長手札",
+          "speaker": "",
           "text": "本月份營業結算已完成。請於經營頁面確認下月應繳門檻並維持資金流動。"
         }
       }

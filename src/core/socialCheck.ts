@@ -46,61 +46,61 @@ export function buildD4PreviewPool(
   statRank: number,
   bonus: number,
   difficulty: SocialDifficulty,
-  boostDieKind?: BoostDieKind | null
+  boostDieKind?: BoostDieKind | null,
+  elapsedDays = 0,
+  socialCfg?: GameplayConfigRegistry['socialCheck']
 ): {
   baseCount: number;
   specs: Array<Omit<D4DieSpec, 'rolled'>>;
   maxScore: number;
   thresholds: { pass: number; good: number; excellent: number };
+  baselinePass: number;
+  shiftLeftBoxes: number;
 } {
-  // Preset 2 base D4 dice; skill rank above 1 + moodlet bonus contribute modifier dice
-  const baseCount = 2;
+  // Always lock to exactly 2 base D4 crystal dice (0-8 fixed scale; never add extra dice)
+  const baseCount = socialCfg?.baseDiceCount ?? 2;
   const specs: Array<Omit<D4DieSpec, 'rolled'>> = [];
-
   for (let i = 0; i < baseCount; i++) {
     specs.push({ kind: 'base', faces: [1, 2, 3, 4] });
   }
 
-  const totalBonus = Math.max(0, statRank - 1) + bonus;
-  if (totalBonus > 0) {
-    for (let i = 0; i < totalBonus; i++) {
-      // Alternate between (0-1) and (1) modifier dice
-      if (i % 2 === 0) {
-        specs.push({ kind: 'bonus_half', faces: [0, 0, 1, 1] });
-      } else {
-        specs.push({ kind: 'bonus_sure', faces: [1, 1, 1, 1] });
+  let dayDelta = elapsedDays >= 21 ? 2 : elapsedDays >= 7 ? 1 : 0;
+  if (socialCfg?.dayBaselineSteps && socialCfg.dayBaselineSteps.length > 0) {
+    dayDelta = 0;
+    for (const step of socialCfg.dayBaselineSteps) {
+      if (elapsedDays >= step.minElapsedDays) {
+        dayDelta = step.delta;
       }
     }
-  } else if (totalBonus < 0) {
-    const penCount = Math.min(2, Math.abs(totalBonus));
-    for (let i = 0; i < penCount; i++) {
-      specs.push({ kind: 'penalty', faces: [-1, -1, 0, 0] });
-    }
-  }
-
-  if (boostDieKind === 'bonus_sure') {
-    specs.push({ kind: 'bonus_sure', faces: [1, 1, 1, 1] });
-  } else if (boostDieKind === 'bonus_half') {
-    specs.push({ kind: 'bonus_half', faces: [0, 0, 1, 1] });
   }
 
   const diffOffset = difficulty === 'easy' ? -1 : difficulty === 'hard' ? 1 : 0;
-  const pass = Math.max(3, 4 + diffOffset);
-  const good = Math.max(pass + 2, 6 + diffOffset);
-  const excellent = Math.max(good + 2, 8 + diffOffset);
-  const maxScore = specs.reduce((sum, s) => sum + Math.max(...s.faces), 0);
+  const itemRelief = boostDieKind === 'bonus_sure' ? 2 : boostDieKind === 'bonus_half' ? 1 : 0;
+  const playerRelief = Math.max(0, statRank - 1) + bonus + itemRelief;
+
+  const minPass = socialCfg?.minPassThreshold ?? 3;
+  const maxPass = socialCfg?.maxPassThreshold ?? 8;
+  const scaleMax = socialCfg?.scaleMax ?? 8;
+  const rawBasePass = (socialCfg?.initialBasePass ?? 5) + dayDelta + diffOffset;
+  const baselinePass = Math.max(minPass, Math.min(maxPass, rawBasePass));
+  const pass = Math.max(minPass, Math.min(maxPass, rawBasePass - playerRelief));
+  const good = Math.min(scaleMax, pass + 1);
+  const excellent = Math.min(scaleMax, Math.max(7, pass + 2));
 
   return {
     baseCount,
     specs,
-    maxScore: Math.max(maxScore, excellent + 1),
+    maxScore: scaleMax,
     thresholds: { pass, good, excellent },
+    baselinePass,
+    shiftLeftBoxes: Math.max(0, baselinePass - pass),
   };
 }
 
 /**
- * Resolve a D4 + Modifier-Dice social check with 4-tier range evaluation:
- * Fail | Pass | Good | Excellent (mapped cleanly to fail / success / crit).
+ * Resolve a fixed 2D4 (0-8 scale) check with a single dynamic sliding baseline (`passAt`):
+ * - World baseline rises with elapsedDays; protagonist rank, mood, and boost item shift `pass` left.
+ * - `pass` is hard-clamped to `<= 8` so rolling 4+4=8 always guarantees at least 1 success box.
  */
 export function rollSocialCheck(
   rng: DeterministicRng,
@@ -108,13 +108,16 @@ export function rollSocialCheck(
   bonus: number,
   difficulty: SocialDifficulty,
   socialCfg: GameplayConfigRegistry['socialCheck'],
-  boostDieKind?: BoostDieKind | null
+  boostDieKind?: BoostDieKind | null,
+  elapsedDays = 0
 ): SocialCheckResult {
   const { specs, maxScore, thresholds } = buildD4PreviewPool(
     statRank,
     bonus,
     difficulty,
-    boostDieKind
+    boostDieKind,
+    elapsedDays,
+    socialCfg
   );
   const d4Pool: D4DieSpec[] = [];
   const dice: number[] = [];
@@ -127,18 +130,18 @@ export function rollSocialCheck(
     d4Pool.push({ ...spec, rolled });
     dice.push(rolled);
     rawScore += rolled;
-    if ((spec.kind === 'base' && rolled >= 3) || (spec.kind !== 'base' && rolled > 0)) {
+    if (rolled >= 3) {
       hits++;
     }
   }
 
-  const totalScore = Math.max(0, rawScore);
+  const totalScore = Math.max(0, Math.min(maxScore, rawScore));
   let tier: SocialCheckTier;
   let outcome: SocialCheckOutcome;
-  if (totalScore >= thresholds.excellent) {
+  if (thresholds.pass < maxScore && totalScore >= thresholds.excellent) {
     tier = 'excellent';
     outcome = 'crit';
-  } else if (totalScore >= thresholds.good) {
+  } else if (thresholds.pass < maxScore && totalScore >= thresholds.good) {
     tier = 'good';
     outcome = 'success';
   } else if (totalScore >= thresholds.pass) {
@@ -157,7 +160,7 @@ export function rollSocialCheck(
     dice,
     thresholdFace: 3,
     totalScore,
-    maxScore: Math.max(maxScore, totalScore),
+    maxScore,
     thresholds,
     d4Pool,
   };

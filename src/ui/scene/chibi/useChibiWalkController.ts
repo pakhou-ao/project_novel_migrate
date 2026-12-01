@@ -21,6 +21,7 @@ import {
   PROTAG_V2_SHEET_URL,
 } from './chibiAlphaPipeline';
 import {
+  clampWithDeadzone,
   computeActorSeed,
   getCachedPreparedChibiAtlas,
   prewarmChibiAtlas,
@@ -930,7 +931,7 @@ export function useChibiWalkController(
     };
 
     const tick = (nowMs: number) => {
-      const rawDt = Math.min(0.05, Math.max(0.001, (nowMs - lastTimeMs) * 0.001));
+      const rawDt = clampWithDeadzone((nowMs - lastTimeMs) * 0.001, 0.001, 0.05);
       lastTimeMs = nowMs;
 
       const cur = optsRef.current;

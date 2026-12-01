@@ -8,4 +8,6 @@ export * from './worldPresence.ts';
 export * from './director.ts';
 export * from './session.ts';
 export * from './gigEngine.ts';
+export * from './achievements.ts';
+export * from './playtestSummaryCode.ts';
 export * from './engine.ts';

@@ -49,6 +49,18 @@ export interface CharacterEntryBase {
   profile?: {
     primaryVenue?: string;
     domainRole?: string;
+    socialRegister?: {
+      relationToBoss?: string;
+      speechLength?: string;
+      formality?: string;
+      occupationalHabit?: string;
+    };
+    bodyTruth?: {
+      chronicTensionZones?: string[];
+      highReactivityZones?: string[];
+      staminaPacing?: string;
+      physicalCauseNote?: string;
+    };
   };
   revealLevel?: number;
 }
@@ -453,6 +465,13 @@ export interface GameplayConfigRegistry {
   socialCheck: {
     mode: string;
     dieSides: number;
+    baseDiceCount?: number;
+    dieFaces?: number;
+    scaleMax?: number;
+    initialBasePass?: number;
+    minPassThreshold?: number;
+    maxPassThreshold?: number;
+    dayBaselineSteps?: Array<{ minElapsedDays: number; delta: number }>;
     stats: Array<{ id: string; label: string; initialRank: number }>;
     maxRank: number;
     rankXpThresholds: number[];
@@ -600,6 +619,18 @@ export interface ProtagonistNeedsState {
   activeMoodlets: MoodletState[];
 }
 
+export interface NpcMemoryEntry {
+  worldMin: number;
+  venueId: string;
+  kind: string;
+  note: string;
+}
+
+export interface NpcMemoryState {
+  rawLedger: NpcMemoryEntry[];
+  playerDigest: string[];
+}
+
 export interface NpcRuntimeState {
   npcId: string;
   npcType: 'romanceable' | 'supporting';
@@ -614,6 +645,7 @@ export interface NpcRuntimeState {
   sliderShiftCounts: Record<string, number>;
   somaticSensitivity: Record<string, string>;
   enduranceCap: number;
+  memory?: NpcMemoryState;
 }
 
 export type NpcActivity =
@@ -772,6 +804,22 @@ export interface SerializedHomeBuildState {
   }>;
 }
 
+export interface EventLogPayoutBreakdown {
+  basePay: number;
+  sweetBandBonus: number;
+  extraBonus: number;
+  tipBonus: number;
+}
+
+export interface EventLogEntry {
+  worldMinutes: number;
+  dateKey: string;
+  timeHHMM: string;
+  code: string;
+  detail?: Record<string, unknown>;
+  payoutBreakdown?: EventLogPayoutBreakdown;
+}
+
 export interface GameState {
   seed: number;
   rngState: number;
@@ -811,6 +859,8 @@ export interface GameState {
   activeTriggers: SpatialSceneTrigger[];
   activeSession: ActiveSessionState | null;
   homeBuild?: SerializedHomeBuildState;
+  venueBuilds?: Record<string, SerializedHomeBuildState>;
+  godModeBuild?: boolean;
   metrics: {
     loftSettledAndHqInspected: number;
     bookedSessionsCompleted: number;
@@ -823,7 +873,8 @@ export interface GameState {
     physiquePortraitsCount: number;
   };
   completedQuests: string[];
-  eventLog: Array<{ worldMinutes: number; dateKey: string; timeHHMM: string; code: string; detail?: Record<string, unknown> }>;
+  unlockedAchievements?: string[];
+  eventLog: EventLogEntry[];
 }
 
 export type GameAction =
@@ -882,7 +933,11 @@ export type GameAction =
   | { type: 'SHOOT_AGENCY_PORTRAIT'; boostItemId?: string }
   | { type: 'UNLOCK_FAME_PERK'; perkId: string }
   | { type: 'TRAIN_PHYSIQUE'; focus: PhysiqueFocusMode }
-  | { type: 'UNLOCK_STUDIO_ROOM'; studioRoomId: string };
+  | { type: 'UNLOCK_STUDIO_ROOM'; studioRoomId: string }
+  | { type: 'APPLY_BODY_CREATOR_PROFILE'; musclePct: number; fatPct: number }
+  | { type: 'TOGGLE_GOD_MODE_BUILD'; enabled?: boolean }
+  | { type: 'SAVE_VENUE_BUILD'; venueId: string; buildState: SerializedHomeBuildState }
+  | { type: 'RECORD_FREE_CHAT_SUMMARY'; npcId: string; summary: string; turns: number };
 
 export interface ActionResult {
   state: GameState;

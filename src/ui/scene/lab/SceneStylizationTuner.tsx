@@ -1,7 +1,8 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import type { SkyIcon, WeatherKind } from '../../../core/types.ts';
 import { InfoCircleIcon } from '../../primitives/VectorIcons.tsx';
+import { clampWithDeadzone } from '../bakedVenueManifest.ts';
 import type { ChibiFpsMode } from '../chibi/useChibiWalkController.ts';
 import {
   DEFAULT_SCENE_LAB_PARAMS,
@@ -36,7 +37,7 @@ function HoverInfoBadge({
         : align === 'center'
           ? rect.left + rect.width * 0.5 - width * 0.5
           : rect.left;
-    left = Math.max(8, Math.min(window.innerWidth - width - 8, left));
+    left = clampWithDeadzone(left, 8, window.innerWidth - width - 8);
     const flipBelow = rect.top < 110;
     const top = flipBelow ? rect.bottom + 6 : rect.top - 6;
     setPos({ left, top, flipBelow });
@@ -47,6 +48,7 @@ function HoverInfoBadge({
       className="relative inline-flex items-center"
       onMouseEnter={openTip}
       onMouseLeave={() => setPos(null)}
+      onClick={() => (pos ? setPos(null) : openTip())}
     >
       <button
         ref={btnRef}
@@ -191,6 +193,16 @@ export function SceneStylizationTuner({
 }): ReactElement {
   const [activeGroup, setActiveGroup] = useState<SceneLabSliderGroup>('grading');
   const [floatPos, setFloatPos] = useState<{ x: number; y: number }>({ x: 20, y: 56 });
+  const floatDragRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (floatDragRafRef.current !== null) {
+        cancelAnimationFrame(floatDragRafRef.current);
+        floatDragRafRef.current = null;
+      }
+    };
+  }, []);
 
   const startFloatDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (dockMode !== 'floating') return;
@@ -198,13 +210,30 @@ export function SceneStylizationTuner({
     e.preventDefault();
     const startX = e.clientX - floatPos.x;
     const startY = e.clientY - floatPos.y;
+    let pendingPos: { x: number; y: number } | null = null;
     const onMove = (ev: PointerEvent) => {
-      setFloatPos({
-        x: Math.max(8, Math.min(window.innerWidth - 320, ev.clientX - startX)),
-        y: Math.max(8, Math.min(window.innerHeight - 160, ev.clientY - startY)),
+      pendingPos = {
+        x: clampWithDeadzone(ev.clientX - startX, 8, window.innerWidth - 320),
+        y: clampWithDeadzone(ev.clientY - startY, 8, window.innerHeight - 160),
+      };
+      if (floatDragRafRef.current !== null) return;
+      floatDragRafRef.current = requestAnimationFrame(() => {
+        floatDragRafRef.current = null;
+        if (pendingPos) {
+          setFloatPos(pendingPos);
+          pendingPos = null;
+        }
       });
     };
     const onUp = () => {
+      if (floatDragRafRef.current !== null) {
+        cancelAnimationFrame(floatDragRafRef.current);
+        floatDragRafRef.current = null;
+      }
+      if (pendingPos) {
+        setFloatPos(pendingPos);
+        pendingPos = null;
+      }
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
     };

@@ -53,6 +53,15 @@ export const PROTAG_BACK_POSE_OVERRIDES: ChibiPoseOverrides = {
   nearLeg: { dx: -1, dy: -7.5, scaleX: 1, scaleY: 1, deg: 0, alpha: 1 },
 };
 
+export const V3_BACK_POSE_OVERRIDES: ChibiPoseOverrides = {
+  nearArm: { dx: 16, dy: -4.5, scaleX: 1, scaleY: 0.93, deg: 0, alpha: 1 },
+  farArm: { dx: 12.5, dy: -6, scaleX: 1, scaleY: 0.95, deg: 0, alpha: 1 },
+  torso: { dx: 0, dy: -3.5, scaleX: 1, scaleY: 1, deg: 0, alpha: 1 },
+  head: { dx: 0, dy: 1.5, scaleX: 1, scaleY: 1, deg: 0, alpha: 1 },
+  farLeg: { dx: -1, dy: -4.5, scaleX: 1, scaleY: 1, deg: 0, alpha: 1 },
+  nearLeg: { dx: -1, dy: -7.5, scaleX: 1, scaleY: 1, deg: 0, alpha: 1 },
+};
+
 export const LEGACY_BOSS_RIG_ATLAS_URLS: ChibiRigAtlasUrls = {
   frontAtlasUrl: new URL(
     '../../../../sandbox/scene_stylization_handoff/smoke_assets/chibi_rig/iso_parts_boss_v2.png',

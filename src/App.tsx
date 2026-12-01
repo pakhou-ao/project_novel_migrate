@@ -1,12 +1,13 @@
-import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import appearanceJson from '../registry/appearance.json' with { type: 'json' };
 import charactersJson from '../registry/characters.json' with { type: 'json' };
 import gameplayJson from '../registry/gameplay-config.json' with { type: 'json' };
 import tagsJson from '../registry/tags.json' with { type: 'json' };
 import venuesJson from '../registry/venues.json' with { type: 'json' };
 import vnScriptsJson from '../registry/vn-scripts.json' with { type: 'json' };
+import type { CharacterMemoryState } from './core/characterMemory.ts';
 import { decomposeWorldMinutes } from './core/clock.ts';
-import { createInitialGameState, dispatchGameAction } from './core/engine.ts';
+import { computeScaledActionAnimSpec, createInitialGameState, dispatchGameAction } from './core/engine.ts';
 import { saveToSlot } from './core/saveManager.ts';
 import type { GameAction, GameState, RegistryBundle, WeatherKind } from './core/types.ts';
 import {
@@ -25,9 +26,12 @@ import {
   type VisualShaderParams,
 } from './design-system/visual-tokens.ts';
 import { getRoomPlaceholderUrl } from './ui/assets/assetResolver.ts';
+import { AchievementBannerToast } from './ui/hud/AchievementBannerToast.tsx';
 import { EatingActionOverlay, type EatingVisualEvent } from './ui/hud/EatingActionOverlay.tsx';
+import { MonthEndSettlementModal } from './ui/hud/MonthEndSettlementModal.tsx';
 import { MoodBuffBar } from './ui/hud/MoodBuffBar.tsx';
 import { NeedsDeltaToastLayer } from './ui/hud/NeedsDeltaToastLayer.tsx';
+import { SpotlightOnboardingOverlay } from './ui/hud/SpotlightOnboardingOverlay.tsx';
 import {
   deriveAmbientTimeHint,
   MiniPhonePeekBubble,
@@ -38,6 +42,7 @@ import { TopBrightHud } from './ui/hud/TopBrightHud.tsx';
 import { TokyoCityMapCanvas } from './ui/map/TokyoCityMapCanvas.tsx';
 import { BrightPhoneOs, MiniPhoneDockButton, type PhoneAppTab } from './ui/phone/BrightPhoneOs.tsx';
 import { GlassPanel, SlidingSegmentedTabs } from './ui/primitives/GlassPrimitives.tsx';
+import { TapRippleLayer } from './ui/primitives/TapRippleLayer.tsx';
 import { CheckIcon } from './ui/primitives/VectorIcons.tsx';
 import { SimsBuildDebugView } from './ui/build/SimsBuildDebugView.tsx';
 import { SimsBodyCreatorView } from './ui/sims/SimsBodyCreatorView.tsx';
@@ -78,6 +83,15 @@ function getInitialSceneModeParam(): boolean {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
   return params.get('mode') === 'scene' || tab === 'rooms' || tab === 'room';
+}
+
+function getInitialOnboardingParam(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('onboarding') === '1';
+}
+
+function createFreshOnboardingState(): GameState {
+  return createInitialGameState(REGISTRIES, 20261129);
 }
 
 function createBootstrappedDebugState(): GameState {
@@ -143,12 +157,16 @@ function createBootstrappedDebugState(): GameState {
 
 export default function App(): ReactElement {
   const initialSceneMode = getInitialSceneModeParam();
+  const initialOnboarding = getInitialOnboardingParam();
   const [viewMode, setViewMode] = useState<'workbench' | 'roster' | 'atlas' | 'build' | 'sims' | 'pose'>(getInitialViewParam);
   const [workbenchMode, setWorkbenchMode] = useState<WorkbenchFocusMode>(
     initialSceneMode ? 'stage' : 'playable'
   );
   const [phoneApp, setPhoneApp] = useState<PhoneAppTab>('home');
   const [typingReplayNonce, setTypingReplayNonce] = useState<number>(0);
+  const [onboardingActive, setOnboardingActive] = useState<boolean>(initialOnboarding);
+  const [settlementOpen, setSettlementOpen] = useState<boolean>(false);
+  const playableMainRef = useRef<HTMLElement | null>(null);
 
   // Playable Loop Overlays (Phone Drawer, L0-L2 Map Modal, Shop Modal, VN Runner)
   const [playablePhoneOpen, setPlayablePhoneOpen] = useState<boolean>(false);
@@ -202,13 +220,26 @@ export default function App(): ReactElement {
     }, 280);
   }, []);
 
-  const [gameState, setGameState] = useState<GameState>(createBootstrappedDebugState);
+  const [gameState, setGameState] = useState<GameState>(() =>
+    initialOnboarding ? createFreshOnboardingState() : createBootstrappedDebugState()
+  );
   const [visualParams, setVisualParams] = useState<VisualShaderParams>(DEFAULT_VISUAL_PARAMS);
   const [uiVariants, setUiVariants] = useState<UiVariantParams>(DEFAULT_UI_VARIANTS);
   const [activeShowcaseTab, setActiveShowcaseTab] = useState<ShowcaseElementTab>(
     initialSceneMode ? 'room' : 'phone'
   );
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [displayWorldMinutes, setDisplayWorldMinutes] = useState<number | undefined>(undefined);
+  const [skySweepOverride, setSkySweepOverride] = useState<'sun' | 'dawn' | 'sunset' | 'moon' | null>(null);
+  const timeLapseRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timeLapseRafRef.current !== null) {
+        window.cancelAnimationFrame(timeLapseRafRef.current);
+      }
+    };
+  }, []);
   const [activeHintOverride, setActiveHintOverride] = useState<TimeHintSpec | null>(null);
   const [dismissedHintId, setDismissedHintId] = useState<string | null>(null);
   const [mapFocusTarget, setMapFocusTarget] = useState<{ venueId: string | null; nonce: number }>({
@@ -395,9 +426,46 @@ export default function App(): ReactElement {
         if (action.type === 'MOVE_VENUE') {
           setHomeBuildOpen(false);
         }
-        if (action.type === 'SLEEP_AT_VENUE' || action.type === 'SAVE_HOME_BUILD' || (prev.activeSession && !res.state.activeSession)) {
+        if (res.state.economy.assessmentsCompleted > prev.economy.assessmentsCompleted) {
+          setSettlementOpen(true);
+        }
+        if (action.type === 'SLEEP_AT_VENUE' || action.type === 'SAVE_HOME_BUILD' || action.type === 'SAVE_VENUE_BUILD' || (prev.activeSession && !res.state.activeSession)) {
           saveToSlot('auto', res.state);
         }
+
+        const deltaMinutes = res.state.worldMinutes - prev.worldMinutes;
+        if (deltaMinutes >= 15) {
+          const isSleep = action.type === 'SLEEP_AT_VENUE' || action.type === 'SHORT_NAP';
+          const spec = computeScaledActionAnimSpec(deltaMinutes, action.type === 'SLEEP_AT_VENUE');
+          if (spec.shouldAnimate) {
+            if (timeLapseRafRef.current !== null) {
+              window.cancelAnimationFrame(timeLapseRafRef.current);
+              timeLapseRafRef.current = null;
+            }
+            const startMin = prev.worldMinutes;
+            const endMin = res.state.worldMinutes;
+            const t0 = performance.now();
+            const stepAnim = (now: number) => {
+              const p = Math.min(1, (now - t0) / Math.max(200, spec.durationMs));
+              const eased = 1 - Math.pow(1 - p, 2);
+              setDisplayWorldMinutes(Math.round(startMin + (endMin - startMin) * eased));
+              if (spec.isOvernightSleep || isSleep) {
+                if (p < 0.34) setSkySweepOverride('moon');
+                else if (p < 0.72) setSkySweepOverride('sunset');
+                else setSkySweepOverride('dawn');
+              }
+              if (p < 1) {
+                timeLapseRafRef.current = window.requestAnimationFrame(stepAnim);
+              } else {
+                timeLapseRafRef.current = null;
+                setDisplayWorldMinutes(undefined);
+                setSkySweepOverride(null);
+              }
+            };
+            timeLapseRafRef.current = window.requestAnimationFrame(stepAnim);
+          }
+        }
+
         if (
           workbenchMode === 'playable' &&
           prev.activeSession &&
@@ -416,6 +484,27 @@ export default function App(): ReactElement {
     },
     [workbenchMode, triggerEmotionBurst]
   );
+
+  const characterMemoryByNpc = useMemo<Record<string, CharacterMemoryState>>(() => {
+    const out: Record<string, CharacterMemoryState> = {};
+    for (const [npcId, npc] of Object.entries(gameState.npcs)) {
+      if (!npc.memory) continue;
+      out[npcId] = {
+        npcId,
+        rawLedger: npc.memory.rawLedger.map((e, i) => ({
+          id: `mem_${npcId}_${i}`,
+          worldMinutes: e.worldMin,
+          dateKey: decomposeWorldMinutes(e.worldMin, gameState.seed, REGISTRIES.gameplay.calendarAndTime).dateKey,
+          kind: e.kind === 'free_chat' ? 'free_chat' : e.kind === 'gift' ? 'gift' : e.kind === 'session' ? 'session' : 'chat',
+          venueId: e.venueId,
+          summary: e.note,
+        })),
+        playerDigest: npc.memory.playerDigest,
+        lastSynthesizedAtMin: gameState.worldMinutes,
+      };
+    }
+    return out;
+  }, [gameState.npcs, gameState.seed, gameState.worldMinutes]);
 
   const handleAutoLocateHint = useCallback(
     (hint: TimeHintSpec) => {
@@ -562,6 +651,33 @@ export default function App(): ReactElement {
     setTypingReplayNonce((n) => n + 1);
   }, []);
 
+  const handleStartNewOnboarding = useCallback(() => {
+    const fresh = createFreshOnboardingState();
+    gameStateRef.current = fresh;
+    setGameState(fresh);
+    setActiveVn(null);
+    setPlayableMapOpen(false);
+    setPlayableShopOpen(false);
+    setHomeBuildOpen(false);
+    setPlayablePhoneOpen(false);
+    setPhoneApp('home');
+    setSettlementOpen(false);
+    setWorkbenchMode('playable');
+    setOnboardingActive(true);
+  }, []);
+
+  const handleCorridorQuickSwitch = useCallback(() => {
+    const cur = gameStateRef.current;
+    if (cur.openingPhase === 'bedroom_only') {
+      const settled = dispatchGameAction(cur, { type: 'SETTLE_LOFT_AND_INSPECT_HQ' }, REGISTRIES);
+      if (settled.ok) {
+        handleDispatch({ type: 'SWITCH_HOME_SALON_CORRIDOR' }, settled.state);
+        return;
+      }
+    }
+    handleDispatch({ type: 'SWITCH_HOME_SALON_CORRIDOR' });
+  }, [handleDispatch]);
+
   if (viewMode === 'roster') {
     return (
       <div style={cssVars}>
@@ -576,6 +692,7 @@ export default function App(): ReactElement {
   if (viewMode === 'atlas') {
     return (
       <div style={cssVars}>
+        <TapRippleLayer />
         <AtlasSpeedLabView onBackToWorkbench={switchToWorkbench} />
       </div>
     );
@@ -584,6 +701,7 @@ export default function App(): ReactElement {
   if (viewMode === 'build') {
     return (
       <div style={cssVars}>
+        <TapRippleLayer />
         <SimsBuildDebugView onBackToWorkbench={switchToWorkbench} />
       </div>
     );
@@ -592,12 +710,26 @@ export default function App(): ReactElement {
   if (viewMode === 'sims') {
     return (
       <div style={cssVars}>
-        <SimsBodyCreatorView onBackToWorkbench={switchToWorkbench} />
+        <TapRippleLayer />
+        <SimsBodyCreatorView
+          onApplyBodyProfile={({ musclePct, fatPct }) => {
+            handleDispatch({ type: 'APPLY_BODY_CREATOR_PROFILE', musclePct, fatPct });
+          }}
+          onBackToWorkbench={() => {
+            switchToWorkbench();
+            showToast('已套用角色造型至實驗室體驗');
+          }}
+        />
       </div>
     );
   }
   if (viewMode === 'pose') {
-    return <ChibiPoseStudioView />;
+    return (
+      <>
+        <TapRippleLayer />
+        <ChibiPoseStudioView />
+      </>
+    );
   }
 
   const focusBackdropUrl =
@@ -639,6 +771,8 @@ export default function App(): ReactElement {
       onOpenRosterView={switchToRoster}
       onOpenAtlasLab={switchToAtlas}
       onOpenBuildMode={switchToBuild}
+      onStartNewOnboarding={handleStartNewOnboarding}
+      onOpenSettlement={() => setSettlementOpen(true)}
       onCollapse={() => setShowLeftPanel(false)}
       embedded={embedded}
     />
@@ -662,6 +796,9 @@ export default function App(): ReactElement {
     />
   );
 
+  const togglePanelsLabel = !showLeftPanel && !showRightPanel ? '展開雙欄' : '純看畫面';
+  const dockModeLabel = panelDockMode === 'stacked_right' ? '雙側分欄' : '單側疊加';
+
   return (
     <div
       className="h-dvh w-full overflow-hidden flex items-center justify-center p-0 sm:p-3 transition-colors duration-300"
@@ -670,8 +807,9 @@ export default function App(): ReactElement {
         background: 'var(--nagi-canvas-gradient)',
       }}
     >
-      {/* Compact Single Corner Workbench Icon Trigger & Popover (`Rule 13` + `Q1`) */}
-      <div className="fixed top-2.5 right-3 z-50">
+      <TapRippleLayer />
+      {/* Compact Single Corner Workbench Icon Trigger & Popover (`Rule 13` + `Q1`, hidden on mobile portrait to never overlap Cash HUD) */}
+      <div className="hidden sm:block fixed top-2.5 right-3 z-50">
         <button
           type="button"
           onClick={() => setWorkbenchMenuOpen((v) => !v)}
@@ -718,7 +856,7 @@ export default function App(): ReactElement {
                 className="w-full px-2.5 py-1.5 rounded-xl text-left text-[12px] font-bold flex items-center justify-between cursor-pointer transition hover:bg-slate-900/5"
                 style={{ color: 'var(--nagi-accent)' }}
               >
-                <span>AI 測速實驗室</span>
+                <span>AI 測速</span>
                 <span className="text-[11px] opacity-70">›</span>
               </button>
 
@@ -759,7 +897,7 @@ export default function App(): ReactElement {
                     className="hidden lg:flex w-full px-2.5 py-1.5 rounded-xl text-left text-[12px] font-bold items-center justify-between cursor-pointer transition hover:bg-slate-900/5"
                     style={{ color: 'var(--nagi-ink-secondary)' }}
                   >
-                    <span>{!showLeftPanel && !showRightPanel ? '展開雙側面板' : '純看畫面'}</span>
+                    <span>{togglePanelsLabel}</span>
                   </button>
                 </>
               )}
@@ -773,7 +911,7 @@ export default function App(): ReactElement {
                 className="hidden lg:flex w-full px-2.5 py-1.5 rounded-xl text-left text-[12px] font-bold items-center justify-between cursor-pointer transition hover:bg-slate-900/5"
                 style={{ color: 'var(--nagi-ink-secondary)' }}
               >
-                <span>{panelDockMode === 'stacked_right' ? '切換雙側分欄' : '切換單側疊加'}</span>
+                <span>{dockModeLabel}</span>
               </button>
             </div>
           </>
@@ -799,8 +937,21 @@ export default function App(): ReactElement {
               .filter((z) => z.id !== currentZone.id)
               .slice(0, 3);
 
+            const showScheduleSubrow =
+              !(
+                playablePhoneOpen ||
+                playableMapOpen ||
+                homeBuildOpen ||
+                Boolean(activeVn) ||
+                Boolean(gameState.activeSession)
+              ) &&
+              gameState.appointments.some(
+                (a) => a.status === 'scheduled' && a.endWorldMin > gameState.worldMinutes
+              );
+
             return (
               <main
+                ref={playableMainRef}
                 className="relative w-full sm:w-[396px] h-full sm:rounded-[34px] overflow-hidden flex flex-col shrink-0"
                 style={{
                   backgroundColor: 'var(--nagi-canvas-bg)',
@@ -810,7 +961,9 @@ export default function App(): ReactElement {
               >
                 {toastMsg && (
                   <div
-                    className="absolute top-14 left-1/2 -translate-x-1/2 z-50 px-3 py-1 rounded-full text-[11px] font-semibold border shadow-sm pointer-events-none whitespace-nowrap"
+                    className={`absolute ${
+                      showScheduleSubrow ? 'top-[88px]' : 'top-14'
+                    } left-1/2 -translate-x-1/2 z-50 px-3 py-1 rounded-full text-[11px] font-semibold border shadow-sm pointer-events-none whitespace-nowrap`}
                     style={{
                       backgroundColor: 'rgba(255,255,255,0.92)',
                       backdropFilter: 'blur(12px)',
@@ -826,12 +979,25 @@ export default function App(): ReactElement {
                   <TopBrightHud
                     state={gameState}
                     needIconsSet={uiVariants.needIconsSet}
+                    displayWorldMinutes={displayWorldMinutes}
+                    onDispatch={handleDispatch}
+                    onFastForward={(minutes) => handleDispatch({ type: 'WAIT_MINUTES', minutes })}
+                    suppressFloatingSchedule={
+                      playablePhoneOpen ||
+                      playableMapOpen ||
+                      homeBuildOpen ||
+                      Boolean(activeVn) ||
+                      Boolean(gameState.activeSession)
+                    }
                   />
                 </div>
 
                 {/* Snappy Floating Need & Cash Delta Feedback Layer */}
-                <div className="absolute top-[52px] inset-x-0 z-40 pointer-events-none">
-                  <NeedsDeltaToastLayer state={gameState} />
+                <div className="absolute inset-x-0 top-0 z-50 pointer-events-none">
+                  <NeedsDeltaToastLayer
+                    state={gameState}
+                    hasScheduleSubrow={showScheduleSubrow}
+                  />
                 </div>
 
                 {/* Main Live Stage Switcher: Active Session -> Active VN -> Live 2.5D Room + Actions */}
@@ -851,6 +1017,7 @@ export default function App(): ReactElement {
                       venueId={currentVenue.id}
                       protagonistStats={gameState.protagonistStats}
                       activeMoodlets={gameState.needs.activeMoodlets}
+                      inventory={gameState.inventory}
                       onAdvanceLine={() => {
                         const nextVn = advanceVnLine(activeVn, VN_SCRIPTS);
                         if (nextVn.completed) setActiveVn(null);
@@ -872,13 +1039,14 @@ export default function App(): ReactElement {
                         }
                         setActiveVn(nextVn.completed ? null : nextVn);
                       }}
-                      onRollCheck={() => {
+                      onRollCheck={(boostItemId) => {
                         const { nextVn, nextGameState, dispatchedAction } = rollVnDiceCheck(
                           activeVn,
                           gameStateRef.current,
                           REGISTRIES,
                           VN_SCRIPTS,
-                          Math.floor(performance.now()) & 0xff
+                          Math.floor(performance.now()) & 0xff,
+                          boostItemId
                         );
                         if (dispatchedAction) {
                           handleDispatch(dispatchedAction, nextGameState);
@@ -913,8 +1081,15 @@ export default function App(): ReactElement {
                         onOpenSaveModal={() => openPlayablePhoneApp('saves')}
                         openSceneLabNonce={sceneLabNonce}
                         emotionBurst={emotionBurst}
-                        isHomeBuildOpen={homeBuildOpen && currentVenue.id === 'ginza_boss_loft'}
+                        skyOverride={skySweepOverride}
+                        isHomeBuildOpen={
+                          homeBuildOpen &&
+                          (currentVenue.id === 'ginza_boss_loft' ||
+                            currentVenue.id === 'spa_hq' ||
+                            Boolean(gameState.godModeBuild))
+                        }
                         onChangeHomeBuildOpen={setHomeBuildOpen}
+                        onCorridorQuickSwitch={handleCorridorQuickSwitch}
                         onRecordActionAnchor={(pt) => {
                           lastActionAnchorRef.current = pt;
                         }}
@@ -943,7 +1118,12 @@ export default function App(): ReactElement {
                       />
 
                       {/* Custom Playable Bottom-Left Dock: Ephemeral Peek Hint + Skeuomorphic Mini Phone */}
-                      {!(homeBuildOpen && currentVenue.id === 'ginza_boss_loft') && (
+                      {!(
+                        homeBuildOpen &&
+                        (currentVenue.id === 'ginza_boss_loft' ||
+                          currentVenue.id === 'spa_hq' ||
+                          Boolean(gameState.godModeBuild))
+                      ) && (
                         <div
                           className={`absolute bottom-3 left-3 z-30 flex flex-col items-start gap-2 transition-all duration-200 pointer-events-none ${
                             playablePhoneOpen ? 'opacity-0 scale-90' : 'opacity-100 scale-100'
@@ -969,7 +1149,7 @@ export default function App(): ReactElement {
                           )}
                           <div className={playablePhoneOpen ? 'pointer-events-none' : 'pointer-events-auto'}>
                             <MiniPhoneDockButton
-                              unreadCount={Math.max(gameState.unreadPhoneCount, 1)}
+                              unreadCount={gameState.unreadPhoneCount}
                               onOpen={openPlayablePhoneHome}
                             />
                           </div>
@@ -977,11 +1157,17 @@ export default function App(): ReactElement {
                       )}
 
                       {/* 2-Level P2+ Single-Emotion Sticker & 3-Orb Status Bar */}
-                      {!(homeBuildOpen && currentVenue.id === 'ginza_boss_loft') && (
+                      {!(
+                        homeBuildOpen &&
+                        (currentVenue.id === 'ginza_boss_loft' ||
+                          currentVenue.id === 'spa_hq' ||
+                          Boolean(gameState.godModeBuild))
+                      ) && (
                         <div className="absolute bottom-3 right-3 z-[35] flex flex-col items-end pointer-events-auto">
                           <MoodBuffBar
                             state={gameState}
                             iconSet={uiVariants.needIconsSet}
+                            onDispatch={handleDispatch}
                           />
                         </div>
                       )}
@@ -1042,6 +1228,15 @@ export default function App(): ReactElement {
                           onPushToast={showToast}
                           onClose={closePlayablePhone}
                           onTravelComplete={closePlayablePhone}
+                          onApplyBodyProfile={({ musclePct, fatPct }) => {
+                            handleDispatch({ type: 'APPLY_BODY_CREATOR_PROFILE', musclePct, fatPct });
+                          }}
+                          onCommitFreeChatSummary={(npcId, summary, turns) => {
+                            handleDispatch({ type: 'RECORD_FREE_CHAT_SUMMARY', npcId, summary, turns });
+                          }}
+                          characterMemoryByNpc={characterMemoryByNpc}
+                          onOpenSettlement={() => setSettlementOpen(true)}
+                          onStartNewOnboarding={handleStartNewOnboarding}
                         />
                         <button
                           type="button"
@@ -1082,6 +1277,24 @@ export default function App(): ReactElement {
                   {/* Universal Floating Die-Cut Sticker Action UX Overlay (`z-50` at clicked furniture or centered over Phone) */}
                   <EatingActionOverlay event={eatingEvent} onDone={() => setEatingEvent(null)} />
                 </div>
+
+                {/* Bright-Glass Achievement Banner Toast, 4-Step Spotlight Onboarding & Month-End Settlement Modal */}
+                <AchievementBannerToast state={gameState} />
+                <SpotlightOnboardingOverlay
+                  active={onboardingActive && !homeBuildOpen && !playableMapOpen && !activeVn}
+                  containerRef={playableMainRef}
+                  state={gameState}
+                  phoneOpen={playablePhoneOpen}
+                  phoneApp={phoneApp}
+                  onSkip={() => setOnboardingActive(false)}
+                  onComplete={() => setOnboardingActive(false)}
+                />
+                <MonthEndSettlementModal
+                  state={gameState}
+                  open={settlementOpen}
+                  onClose={() => setSettlementOpen(false)}
+                  onPushToast={showToast}
+                />
               </main>
             );
           })()
@@ -1127,6 +1340,10 @@ export default function App(): ReactElement {
               <TopBrightHud
                 state={gameState}
                 needIconsSet={uiVariants.needIconsSet}
+                displayWorldMinutes={displayWorldMinutes}
+                onDispatch={handleDispatch}
+                onFastForward={(minutes) => handleDispatch({ type: 'WAIT_MINUTES', minutes })}
+                suppressFloatingSchedule
               />
             </div>
 
@@ -1157,6 +1374,13 @@ export default function App(): ReactElement {
                       setGameState(next);
                     }}
                     onPushToast={showToast}
+                    onApplyBodyProfile={({ musclePct, fatPct }) => {
+                      handleDispatch({ type: 'APPLY_BODY_CREATOR_PROFILE', musclePct, fatPct });
+                    }}
+                    onCommitFreeChatSummary={(npcId, summary, turns) => {
+                      handleDispatch({ type: 'RECORD_FREE_CHAT_SUMMARY', npcId, summary, turns });
+                    }}
+                    characterMemoryByNpc={characterMemoryByNpc}
                   />
                 </div>
               </div>
@@ -1189,6 +1413,7 @@ export default function App(): ReactElement {
               <TopBrightHud
                 state={gameState}
                 needIconsSet={uiVariants.needIconsSet}
+                suppressFloatingSchedule
               />
             </div>
 

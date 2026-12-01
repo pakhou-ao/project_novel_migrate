@@ -17,7 +17,7 @@ import {
   type DebugPlaceholderSlot,
 } from '../assets/assetResolver.ts';
 import { ChibiHeadSticker } from '../primitives/GlassPrimitives.tsx';
-import { ChevronLeftIcon, CloseIcon, TransitSvg } from '../primitives/VectorIcons.tsx';
+import { CloseIcon, TransitSvg } from '../primitives/VectorIcons.tsx';
 import { SceneWeatherParticlesCanvas } from '../scene/lab/IsoSceneActorsAndWeather.tsx';
 import { resolveSkyWeatherLighting } from '../scene/scene-stylization.ts';
 import { computeClippedCityRouteUv, type RouteVenueAnchor } from './cityRouteSolver.ts';
@@ -68,6 +68,8 @@ const SCALE_L1A_REL = 2.35;
 const SCALE_L1B_MIN_REL = 2.85;
 
 function clampNumber(val: number, min: number, max: number): number {
+  const deadzone = 1e-5;
+  if (min >= max - deadzone) return min;
   return Math.max(min, Math.min(max, val));
 }
 
@@ -967,7 +969,7 @@ function VenueMapShowcaseCard({
               type="button"
               disabled={isTravelling || !isOpenNow || !transitAvailable}
               onClick={() => onMoveVenue(false)}
-              className="py-2 px-3 rounded-full text-[12px] font-bold flex items-center justify-center gap-1.5 border cursor-pointer transition hover:bg-white active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="py-2 px-3 rounded-full text-[12px] font-bold flex items-center justify-center gap-1.5 border cursor-pointer transition hover:bg-white active:scale-[0.98] disabled:opacity-45 disabled:saturate-50"
               style={{
                 backgroundColor: 'rgba(255, 255, 255, 0.84)',
                 borderColor: 'rgba(255, 255, 255, 0.98)',
@@ -984,7 +986,7 @@ function VenueMapShowcaseCard({
               type="button"
               disabled={isTravelling || !isOpenNow || cash < taxiFare}
               onClick={() => onMoveVenue(true)}
-              className="py-2 px-3 rounded-full text-[12px] font-extrabold text-white flex items-center justify-center gap-1.5 border cursor-pointer transition hover:brightness-105 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="py-2 px-3 rounded-full text-[12px] font-extrabold text-white flex items-center justify-center gap-1.5 border cursor-pointer transition hover:brightness-105 active:scale-[0.98] disabled:opacity-45 disabled:saturate-50"
               style={{
                 background: theme.buttonGradient,
                 borderColor: 'rgba(255, 255, 255, 0.85)',
@@ -1042,8 +1044,10 @@ export function TokyoCityMapCanvas({
   );
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [hoveredDistrictId, setHoveredDistrictId] = useState<string | null>(null);
+  const [previewDistrictId, setPreviewDistrictId] = useState<string | null>(null);
   const [activeDistrictId, setActiveDistrictId] = useState<string | null>(null);
   const [selectedVenueId, setSelectedVenueId] = useState<string | null>(focusVenueId ?? null);
+  const worldLayerRef = useRef<HTMLDivElement | null>(null);
   const [activeTravel, setActiveTravel] = useState<{
     venue: VenueDef;
     useTaxi: boolean;
@@ -1074,6 +1078,7 @@ export function TokyoCityMapCanvas({
   const travelFinishTimerRef = useRef<number | null>(null);
   const wheelSpringRef = useRef<{
     active: boolean;
+    clearSelection: boolean;
     targetZoom: number;
     targetPanX: number;
     targetPanY: number;
@@ -1084,6 +1089,7 @@ export function TokyoCityMapCanvas({
     rafId: number | null;
   }>({
     active: false,
+    clearSelection: false,
     targetZoom: zoom,
     targetPanX: 0,
     targetPanY: 0,
@@ -1093,6 +1099,14 @@ export function TokyoCityMapCanvas({
     lastTs: 0,
     rafId: null,
   });
+
+  const applyMatrixTransform = useCallback((panX: number, panY: number, z: number) => {
+    const el = worldLayerRef.current;
+    if (el) {
+      const s = z.toFixed(5);
+      el.style.transform = `matrix3d(${s}, 0, 0, 0, 0, ${s}, 0, 0, 0, 0, 1, 0, ${panX.toFixed(2)}, ${panY.toFixed(2)}, 0, 1)`;
+    }
+  }, []);
 
   const stopWheelSpring = useCallback(() => {
     const ws = wheelSpringRef.current;
@@ -1127,11 +1141,14 @@ export function TokyoCityMapCanvas({
 
   const clampPan = useCallback((rawX: number, rawY: number, targetZoom: number) => {
     const vp = viewportRef.current;
-    const maxPanX = Math.max(0, (DIORAMA_W * targetZoom - vp.width) / 2);
-    const maxPanY = Math.max(0, (DIORAMA_H * targetZoom - vp.height) / 2);
+    const deadzone = 0.5;
+    const worldW = DIORAMA_W * targetZoom;
+    const worldH = DIORAMA_H * targetZoom;
+    const maxPanX = worldW <= vp.width ? 0 : (worldW - vp.width) * 0.5;
+    const maxPanY = worldH <= vp.height ? 0 : (worldH - vp.height) * 0.5;
     return {
-      x: clampNumber(rawX, -maxPanX, maxPanX),
-      y: clampNumber(rawY, -maxPanY, maxPanY),
+      x: maxPanX <= deadzone ? 0 : clampNumber(rawX, -maxPanX, maxPanX),
+      y: maxPanY <= deadzone ? 0 : clampNumber(rawY, -maxPanY, maxPanY),
     };
   }, []);
 
@@ -1161,6 +1178,7 @@ export function TokyoCityMapCanvas({
         const clamped = clampPan(nextX, nextY, nextZoom);
         zoomRef.current = nextZoom;
         panRef.current = clamped;
+        applyMatrixTransform(clamped.x, clamped.y, nextZoom);
         setZoom(nextZoom);
         setPan(clamped);
         if (t < 1) {
@@ -1172,7 +1190,7 @@ export function TokyoCityMapCanvas({
 
       animFrameRef.current = window.requestAnimationFrame(step);
     },
-    [clampPan, stopAnimation]
+    [applyMatrixTransform, clampPan, stopAnimation]
   );
 
   // Measure untransformed layout box (clientWidth/clientHeight) so Phone scale transitions never corrupt minZoom
@@ -1234,6 +1252,7 @@ export function TokyoCityMapCanvas({
 
   const focusDistrict = useCallback(
     (dist: MapDistrictLayout) => {
+      setPreviewDistrictId(null);
       setActiveDistrictId(dist.id);
       setSelectedVenueId(null);
       const { centerU, centerV, targetRelZoom } = computeDistrictSmartFraming(
@@ -1250,6 +1269,7 @@ export function TokyoCityMapCanvas({
 
   const resetToOverview = useCallback(() => {
     hasInteractedRef.current = false;
+    setPreviewDistrictId(null);
     setActiveDistrictId(null);
     setSelectedVenueId(null);
     animateToView(minZoomRef.current, 0, 0, 320);
@@ -1321,8 +1341,14 @@ export function TokyoCityMapCanvas({
       if (ws.rafId !== null) return;
       ws.lastTs = performance.now();
       const tick = (now: number) => {
-        const dt = Math.min(0.05, Math.max(0.001, (now - ws.lastTs) / 1000));
+        const dt = clampNumber((now - ws.lastTs) / 1000, 0.001, 0.05);
         ws.lastTs = now;
+        if (ws.clearSelection) {
+          ws.clearSelection = false;
+          setActiveDistrictId(null);
+          setSelectedVenueId(null);
+          setPreviewDistrictId(null);
+        }
         const resZ = stepCriticallyDampedSpring1D(
           zoomRef.current,
           ws.targetZoom,
@@ -1351,6 +1377,7 @@ export function TokyoCityMapCanvas({
         const clampedPan = clampPan(resX.value, resY.value, clampedZoom);
         zoomRef.current = clampedZoom;
         panRef.current = clampedPan;
+        applyMatrixTransform(clampedPan.x, clampedPan.y, clampedZoom);
         setZoom(clampedZoom);
         setPan(clampedPan);
 
@@ -1363,6 +1390,7 @@ export function TokyoCityMapCanvas({
           const finalPan = clampPan(ws.targetPanX, ws.targetPanY, finalZ);
           zoomRef.current = finalZ;
           panRef.current = finalPan;
+          applyMatrixTransform(finalPan.x, finalPan.y, finalZ);
           setZoom(finalZ);
           setPan(finalPan);
           ws.active = false;
@@ -1409,8 +1437,7 @@ export function TokyoCityMapCanvas({
         nextZoom
       );
       if (isNearOverview) {
-        setActiveDistrictId(null);
-        setSelectedVenueId(null);
+        ws.clearSelection = true;
       }
 
       ws.active = true;
@@ -1432,7 +1459,7 @@ export function TokyoCityMapCanvas({
       clearSnapTimer();
       stopWheelSpring();
     };
-  }, [clampPan, clearSnapTimer, snapToNearestScale, stopWheelSpring]);
+  }, [applyMatrixTransform, clampPan, clearSnapTimer, snapToNearestScale, stopWheelSpring]);
 
   const relZoom = zoom / Math.max(0.0001, minZoom);
   // 4-Scale LOD thresholds: L0a (colored icon) -> L0b (expanded name rect) -> L1a (pins) -> L1b (appreciation)
@@ -1483,24 +1510,23 @@ export function TokyoCityMapCanvas({
     [minZoom, registries.venues.venues, unlockedSet, viewport]
   );
 
-  const currentCenterDistrict = useMemo(() => {
-    if (activeDistrictId) {
-      const explicit = MAP_LAYOUT.districts.find((d) => d.id === activeDistrictId);
-      if (explicit) return explicit;
-    }
-    const centerU = (0.5 - pan.x / Math.max(1, DIORAMA_W * zoom)) * 100;
-    const centerV = (0.5 - pan.y / Math.max(1, DIORAMA_H * zoom)) * 100;
-    let best = MAP_LAYOUT.districts[0];
-    let bestDist = Infinity;
-    for (const item of districtSmartCenters) {
-      const distSq = (item.centerU - centerU) ** 2 + (item.centerV - centerV) ** 2;
-      if (distSq < bestDist) {
-        bestDist = distSq;
-        best = item.dist;
+  const handleDistrictTap = useCallback(
+    (dist: MapDistrictLayout) => {
+      clearSnapTimer();
+      if (previewDistrictId === dist.id || activeDistrictId === dist.id) {
+        focusDistrict(dist);
+        return;
       }
-    }
-    return best;
-  }, [activeDistrictId, districtSmartCenters, pan.x, pan.y, zoom]);
+      setPreviewDistrictId(dist.id);
+      setSelectedVenueId(null);
+    },
+    [activeDistrictId, clearSnapTimer, focusDistrict, previewDistrictId]
+  );
+
+  const previewDistrict = useMemo(
+    () => (previewDistrictId ? MAP_LAYOUT.districts.find((d) => d.id === previewDistrictId) ?? null : null),
+    [previewDistrictId]
+  );
 
   const cal = registries.gameplay.calendarAndTime;
   const currentVenue =
@@ -1744,8 +1770,14 @@ export function TokyoCityMapCanvas({
             );
             zoomRef.current = nextZ;
             panRef.current = nextPan;
-            setZoom(nextZ);
-            setPan(nextPan);
+            applyMatrixTransform(nextPan.x, nextPan.y, nextZ);
+            if (panRafRef.current === null) {
+              panRafRef.current = window.requestAnimationFrame(() => {
+                panRafRef.current = null;
+                setZoom(zoomRef.current);
+                setPan(panRef.current);
+              });
+            }
           }
           pinchDistRef.current = dist;
           pinchMidRef.current = mid;
@@ -1756,9 +1788,11 @@ export function TokyoCityMapCanvas({
           if (dragDistRef.current > 2) hasInteractedRef.current = true;
           const nextPan = clampPan(panRef.current.x + dx, panRef.current.y + dy, zoomRef.current);
           panRef.current = nextPan;
+          applyMatrixTransform(nextPan.x, nextPan.y, zoomRef.current);
           if (panRafRef.current === null) {
             panRafRef.current = window.requestAnimationFrame(() => {
               panRafRef.current = null;
+              setZoom(zoomRef.current);
               setPan(panRef.current);
             });
           }
@@ -1784,15 +1818,20 @@ export function TokyoCityMapCanvas({
       onClick={() => {
         if (dragDistRef.current > 6) return;
         if (selectedVenueId) setSelectedVenueId(null);
+        if (previewDistrictId) setPreviewDistrictId(null);
       }}
     >
       {/* Unified Smooth Dual-LOD World Layer (L0 Always Mounted + Seamless L2 Crossfade) */}
       <div
+        ref={worldLayerRef}
         className="absolute left-1/2 top-1/2 origin-center will-change-transform pointer-events-none"
         style={{
           width: DIORAMA_W,
           height: DIORAMA_H,
-          transform: `translate3d(calc(-50% + ${pan.x.toFixed(2)}px), calc(-50% + ${pan.y.toFixed(2)}px), 0) scale(${zoom.toFixed(5)})`,
+          marginLeft: -DIORAMA_W * 0.5,
+          marginTop: -DIORAMA_H * 0.5,
+          transformOrigin: '50% 50%',
+          transform: `matrix3d(${zoom.toFixed(5)}, 0, 0, 0, 0, ${zoom.toFixed(5)}, 0, 0, 0, 0, 1, 0, ${pan.x.toFixed(2)}, ${pan.y.toFixed(2)}, 0, 1)`,
         }}
       >
         <img
@@ -1855,15 +1894,16 @@ export function TokyoCityMapCanvas({
             {MAP_LAYOUT.districts.map((dist) => {
               const isCurrent = dist.venueIds.includes(currentVenue.id);
               const isHovered = hoveredDistrictId === dist.id;
+              const isPreview = previewDistrictId === dist.id;
               const isActive = activeDistrictId === dist.id;
-              const { fill, stroke } = getDistrictToneRgba(isCurrent || isHovered, isActive);
+              const { fill, stroke } = getDistrictToneRgba(isCurrent || isHovered || isPreview, isActive || isPreview);
               return (
                 <path
                   key={dist.id}
                   d={dist.svgPathD}
                   fill={fill}
                   stroke={stroke}
-                  strokeWidth={isCurrent || isActive ? 2.0 : isHovered ? 1.6 : 1.05}
+                  strokeWidth={isCurrent || isActive || isPreview ? 2.2 : isHovered ? 1.6 : 1.05}
                   vectorEffect="non-scaling-stroke"
                   strokeLinejoin="round"
                   opacity={0.92}
@@ -1873,7 +1913,7 @@ export function TokyoCityMapCanvas({
                   onClick={(e) => {
                     if (dragDistRef.current > 6 || inL2Interactive) return;
                     e.stopPropagation();
-                    focusDistrict(dist);
+                    handleDistrictTap(dist);
                   }}
                 />
               );
@@ -1958,6 +1998,7 @@ export function TokyoCityMapCanvas({
             if (sx < -82 || sx > viewport.width + 82 || sy < -48 || sy > viewport.height + 48) return null;
             const containsCurrent = dist.venueIds.includes(currentVenue.id);
             const isActiveDist = activeDistrictId === dist.id;
+            const isPreviewDist = previewDistrictId === dist.id;
             const unlockedList = dist.venueIds.filter((vid) => unlockedSet.has(vid));
             const unlockedCount = unlockedList.length;
             const hasOpenVenue = unlockedList.some((vid) => {
@@ -1991,8 +2032,7 @@ export function TokyoCityMapCanvas({
                   onClick={(e) => {
                     if (dragDistRef.current > 6 || inL2Interactive) return;
                     e.stopPropagation();
-                    clearSnapTimer();
-                    focusDistrict(dist);
+                    handleDistrictTap(dist);
                   }}
                   className={`relative border-[1.5px] flex items-center whitespace-nowrap cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 active:scale-95 overflow-visible ${
                     isL0bExpanded
@@ -2001,10 +2041,14 @@ export function TokyoCityMapCanvas({
                   }`}
                   style={{
                     background: dTheme.cardGradient,
-                    borderColor: containsCurrent || isActiveDist ? dTheme.activeBorder : 'rgba(255, 255, 255, 0.96)',
-                    boxShadow: containsCurrent
-                      ? `0 10px 22px ${dTheme.glowRgba}, 0 0 0 1.5px rgba(255,255,255,0.85)`
-                      : `0 6px 16px rgba(43, 58, 66, 0.14)`,
+                    borderColor:
+                      containsCurrent || isActiveDist || isPreviewDist
+                        ? dTheme.activeBorder
+                        : 'rgba(255, 255, 255, 0.96)',
+                    boxShadow:
+                      containsCurrent || isPreviewDist
+                        ? `0 10px 22px ${dTheme.glowRgba}, 0 0 0 1.5px rgba(255,255,255,0.85)`
+                        : `0 6px 16px rgba(43, 58, 66, 0.14)`,
                   }}
                 >
                   {/* Top-Right Availability Status Dot */}
@@ -2015,6 +2059,23 @@ export function TokyoCityMapCanvas({
                       backgroundColor: unlockedCount === 0 ? '#CBD5E1' : hasOpenVenue ? '#4EC198' : '#F4B97A',
                     }}
                   />
+                  {/* Protagonist Chibi Head Sticker on Current District Marker */}
+                  {containsCurrent && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -bottom-2 -left-2.5 z-20 rounded-full p-[1.5px] pointer-events-none"
+                      style={{
+                        background: 'linear-gradient(135deg, #F4B97A 0%, #52B495 100%)',
+                        boxShadow: '0 4px 10px rgba(82, 180, 149, 0.35)',
+                      }}
+                    >
+                      <ChibiHeadSticker
+                        src={protagonistUrls.isoUrl}
+                        alt="店主"
+                        size={28}
+                      />
+                    </span>
+                  )}
                   {/* Colored Region Icon (Always visible in L0a & L0b) */}
                   <span aria-hidden="true" className="opacity-85 shrink-0">
                     <DistrictWatermarkSvg code={dist.code} color={dTheme.watermarkHex} />
@@ -2033,33 +2094,110 @@ export function TokyoCityMapCanvas({
             );
           })}
 
-        {/* L2 Crisp Gradient Teardrop Venue Pins + Enlarged Head Avatars (`Q3` + `#2`, `#3` Zero-Flash) */}
+        {/* L2 Crisp Gradient Teardrop Venue Pins + Enlarged Head Avatars (`Q3` + `#2`, `#3` Zero-Flash + Zero Pin Overlap) */}
         {l2PinAlpha > 0.02 &&
-          Object.entries(MAP_LAYOUT.venues).map(([vid, anchor]) => {
-            const vDef = registries.venues.venues.find((v) => v.id === vid);
-            if (!vDef) return null;
-            const isUnlocked = unlockedSet.has(vid);
-            if (!isUnlocked && vDef.accessTier === 'private') {
-              return null;
+          (() => {
+            const visiblePins: Array<{
+              vid: string;
+              anchor: MapVenueAnchor;
+              vDef: VenueDef;
+              sx: number;
+              sy: number;
+              scale: number;
+              isCurrent: boolean;
+              isSelected: boolean;
+              isUnlocked: boolean;
+              hasAttention: boolean;
+              pinNpcs: DebugPlaceholderSlot[];
+              leftW: number;
+              rightW: number;
+              topH: number;
+            }> = [];
+            for (const [vid, anchor] of Object.entries(MAP_LAYOUT.venues)) {
+              const vDef = registries.venues.venues.find((v) => v.id === vid);
+              if (!vDef) continue;
+              const isUnlocked = unlockedSet.has(vid);
+              if (!isUnlocked && vDef.accessTier === 'private') continue;
+              const { sx, sy } = projectToScreen(anchor.pinU, anchor.pinV);
+              if (sx < 18 || sx > viewport.width - 18 || sy < 58 || sy > viewport.height - 8) continue;
+              const isCurrent = state.location.venueId === vid;
+              const isSelected = selectedVenueId === vid;
+              const hasAttention = attentionVenueIds.has(vid);
+              const pinNpcs = isUnlocked ? npcsByVenueId.get(vid) ?? [] : [];
+              const scale = isSelected ? venuePinScale * 1.15 : isCurrent ? venuePinScale * 1.06 : venuePinScale;
+              const leftW = (isCurrent ? 33 : hasAttention ? 27 : 23) * scale + 3;
+              const rightW = (pinNpcs.length > 0 ? 33 : hasAttention ? 24 : 23) * scale + 3;
+              const topH = (hasAttention ? 60 : 56) * scale + 3;
+              visiblePins.push({
+                vid,
+                anchor,
+                vDef,
+                sx,
+                sy,
+                scale,
+                isCurrent,
+                isSelected,
+                isUnlocked,
+                hasAttention,
+                pinNpcs,
+                leftW,
+                rightW,
+                topH,
+              });
             }
-            const { sx, sy } = projectToScreen(anchor.pinU, anchor.pinV);
-            if (sx < -72 || sx > viewport.width + 72 || sy < -54 || sy > viewport.height + 54) return null;
+            // Deterministic 16-pass MTV pairwise AABB separation using per-pin asymmetric extents
+            const pinDeadzone = 0.5;
+            const clampPinCoords = (p: (typeof visiblePins)[number]) => {
+              const minSx = p.leftW + 4;
+              const maxSx = viewport.width - p.rightW - 4;
+              const minSy = Math.max(58, p.topH + 8);
+              const maxSy = viewport.height - 8;
+              p.sx = clampNumber(p.sx, minSx, Math.max(minSx + pinDeadzone, maxSx));
+              p.sy = clampNumber(p.sy, minSy, Math.max(minSy + pinDeadzone, maxSy));
+            };
+            for (const pin of visiblePins) {
+              clampPinCoords(pin);
+            }
+            for (let pass = 0; pass < 16; pass += 1) {
+              for (let i = 0; i < visiblePins.length; i += 1) {
+                for (let j = i + 1; j < visiblePins.length; j += 1) {
+                  const a = visiblePins[i];
+                  const b = visiblePins[j];
+                  const overlapX = Math.min(a.sx + a.rightW, b.sx + b.rightW) - Math.max(a.sx - a.leftW, b.sx - b.leftW);
+                  const overlapY = Math.min(a.sy, b.sy) - Math.max(a.sy - a.topH, b.sy - b.topH);
+                  if (overlapX > 0 && overlapY > 0) {
+                    const separateHorizontal = overlapX <= overlapY * 1.15;
+                    const sep = (separateHorizontal ? overlapX : overlapY) + 1.5;
+                    const moveA = a.isSelected ? 0 : b.isSelected ? 1 : 0.5;
+                    const moveB = 1 - moveA;
+                    if (separateHorizontal) {
+                      const dx = b.sx - a.sx;
+                      const dir = dx > 0 ? 1 : dx < 0 ? -1 : i < j ? 1 : -1;
+                      a.sx -= dir * sep * moveA;
+                      b.sx += dir * sep * moveB;
+                    } else {
+                      const dy = b.sy - a.sy;
+                      const dir = dy > 0 ? 1 : dy < 0 ? -1 : i < j ? 1 : -1;
+                      a.sy -= dir * sep * moveA;
+                      b.sy += dir * sep * moveB;
+                    }
+                    clampPinCoords(a);
+                    clampPinCoords(b);
+                  }
+                }
+              }
+            }
+            return visiblePins.map(({ vid, anchor, vDef, sx, sy, scale, isCurrent, isSelected, isUnlocked, hasAttention, pinNpcs }) => {
+              const isOpenVenue = isVenueOpenAt(vDef, state.clock.minuteOfDay, cal);
+              const glyphKind = resolveVenueGlyph(vid);
+              const categoryColor = VENUE_TYPE_COLOR[glyphKind];
+              const pinGrad = VENUE_TYPE_GRADIENTS[glyphKind];
+              const pinGradId = `vpin_g_${vid}`;
+              const activeLook = isSelected || isCurrent;
+              const pinStroke = activeLook ? '#FFFFFF' : isUnlocked ? categoryColor : '#A9B7D4';
+              const glyphColor = activeLook ? '#FFFFFF' : isUnlocked ? categoryColor : '#7E8DA8';
 
-            const isCurrent = state.location.venueId === vid;
-            const isSelected = selectedVenueId === vid;
-            const isOpenVenue = isVenueOpenAt(vDef, state.clock.minuteOfDay, cal);
-            const hasAttention = attentionVenueIds.has(vid);
-            const pinNpcs = isUnlocked ? npcsByVenueId.get(vid) ?? [] : [];
-            const glyphKind = resolveVenueGlyph(vid);
-            const categoryColor = VENUE_TYPE_COLOR[glyphKind];
-            const pinGrad = VENUE_TYPE_GRADIENTS[glyphKind];
-            const pinGradId = `vpin_g_${vid}`;
-            const activeLook = isSelected || isCurrent;
-            const pinStroke = activeLook ? '#FFFFFF' : isUnlocked ? categoryColor : '#A9B7D4';
-            const glyphColor = activeLook ? '#FFFFFF' : isUnlocked ? categoryColor : '#7E8DA8';
-            const scale = isSelected ? venuePinScale * 1.18 : isCurrent ? venuePinScale * 1.08 : venuePinScale;
-
-            return (
+              return (
               <div
                 key={`vpin_wrap_${vid}`}
                 style={{
@@ -2088,8 +2226,11 @@ export function TokyoCityMapCanvas({
                   onClick={(e) => {
                     if (dragDistRef.current > 6 || !inL2Interactive) return;
                     e.stopPropagation();
+                    setPreviewDistrictId(null);
+                    const nextZoomRel =
+                      selectedVenueId === vid ? Math.max(3.6, relZoom) : Math.max(2.95, relZoom);
                     setSelectedVenueId(vid);
-                    focusMapCoord(anchor.pinU, anchor.pinV, Math.max(2.95, relZoom), 0.38);
+                    focusMapCoord(anchor.pinU, anchor.pinV, nextZoomRel, 0.38);
                   }}
                   style={{ transformOrigin: '50% 100%' }}
                   className="relative flex flex-col items-center border-0 bg-transparent p-0 cursor-pointer"
@@ -2124,15 +2265,22 @@ export function TokyoCityMapCanvas({
                     />
                   )}
 
+                  {/* Protagonist Chibi Head Sticker on Current Venue Pin (`isCurrent`) */}
                   {isCurrent && (
                     <span
                       aria-hidden="true"
-                      className="absolute -bottom-1 w-4 h-1.5 rounded-full"
+                      className="absolute bottom-1 -left-2.5 z-20 rounded-full p-[1.5px] pointer-events-none"
                       style={{
-                        backgroundColor: '#52B495',
-                        boxShadow: '0 0 0 3px rgba(82, 180, 149, 0.28)',
+                        background: 'linear-gradient(135deg, #F4B97A 0%, #52B495 100%)',
+                        boxShadow: '0 4px 10px rgba(82, 180, 149, 0.38)',
                       }}
-                    />
+                    >
+                      <ChibiHeadSticker
+                        src={protagonistUrls.isoUrl}
+                        alt="店主"
+                        size={28}
+                      />
+                    </span>
                   )}
                   <svg width="46" height="56" viewBox="0 0 34 42" fill="none" className="drop-shadow-md">
                     <defs>
@@ -2174,8 +2322,9 @@ export function TokyoCityMapCanvas({
                   </svg>
                 </button>
               </div>
-            );
-          })}
+              );
+            });
+          })()}
 
         {/* Animated Transit Traveller Pod During Route Flight (`#13`) */}
         {activeTravel && travelPointPx && (
@@ -2216,14 +2365,15 @@ export function TokyoCityMapCanvas({
         )}
       </div>
 
-      {/* Decluttered Top Floating Navigation Bar (`Q1`: Zero Redundant Stepper, Single Optional Close ×) */}
+      {/* Decluttered Top Floating Navigation Bar (`Q1`: Zero Redundant Stepper, L7 Viewfinder Reset, Single Optional Close ×) */}
       <div className="absolute top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
         <div className="flex items-center gap-1.5 pointer-events-auto">
           {relZoom > 1.35 ? (
             <button
               type="button"
               onClick={resetToOverview}
-              className="px-3 py-1.5 rounded-full text-[12px] font-bold flex items-center gap-1 shadow-sm border cursor-pointer transition hover:bg-white"
+              aria-label="全局"
+              className="w-8 h-8 rounded-full flex items-center justify-center shadow-sm border cursor-pointer transition hover:bg-white active:scale-95"
               style={{
                 backgroundColor: 'rgba(255,255,255,0.92)',
                 backdropFilter: 'blur(14px)',
@@ -2231,24 +2381,17 @@ export function TokyoCityMapCanvas({
                 color: 'var(--nagi-ink)',
               }}
             >
-              <ChevronLeftIcon size={14} />
-              <span>全局 · {currentCenterDistrict.shortLabel}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
-          ) : (
-            <div
-              className="px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm border"
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.90)',
-                backdropFilter: 'blur(14px)',
-                borderColor: 'rgba(255,255,255,0.96)',
-              }}
-            >
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--nagi-positive)' }} />
-              <span className="text-[12px] font-bold" style={{ color: 'var(--nagi-ink)' }}>
-                {currentVenue.name}
-              </span>
-            </div>
-          )}
+          ) : null}
         </div>
 
         {onCloseModal && (
@@ -2294,55 +2437,49 @@ export function TokyoCityMapCanvas({
           onMoveVenue={(useTaxi) => startVenueTravel(selectedVenue, useTaxi)}
           onClose={() => setSelectedVenueId(null)}
         />
-      ) : (
+      ) : previewDistrict && !inL2Interactive ? (
         (() => {
-          const curGlyph = resolveVenueGlyph(currentVenue.id);
-          const curTheme = VENUE_SHOWCASE_THEMES[curGlyph];
+          const previewTheme = DISTRICT_CARD_THEMES[previewDistrict.code] ?? DISTRICT_CARD_THEMES.GINZA;
           return (
             <div className="absolute bottom-3 left-3 right-3 z-30 flex justify-center pointer-events-none">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedVenueId(currentVenue.id);
-                  const anchor = MAP_LAYOUT.venues[currentVenue.id];
-                  if (anchor) {
-                    focusMapCoord(anchor.pinU, anchor.pinV, Math.max(2.95, relZoom), 0.38);
-                  }
-                }}
-                className="nagi-pop-in pointer-events-auto h-11 pl-2 pr-4 rounded-full border shadow-lg flex items-center gap-2 cursor-pointer transition hover:scale-[1.02] active:scale-95"
+              <div
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="nagi-pop-in pointer-events-auto h-10 pl-3 pr-1.5 rounded-full border shadow-lg flex items-center gap-2.5"
                 style={{
-                  background: curTheme.cardGradient,
+                  background: previewTheme.cardGradient,
                   backdropFilter: 'blur(16px)',
                   WebkitBackdropFilter: 'blur(16px)',
                   borderColor: 'rgba(255, 255, 255, 0.98)',
-                  boxShadow: `0 10px 24px ${curTheme.glowRgba}, 0 0 0 1px rgba(255,255,255,0.6)`,
+                  boxShadow: `0 10px 24px ${previewTheme.glowRgba}`,
                 }}
               >
-                <span
-                  className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 overflow-hidden border border-white"
-                  style={{ background: curTheme.podGradient }}
+                <DistrictWatermarkSvg code={previewDistrict.code} color={previewTheme.watermarkHex} />
+                <span className="text-[13px] font-extrabold whitespace-nowrap" style={{ color: previewTheme.inkHex }}>
+                  {previewDistrict.label}
+                </span>
+                <button
+                  type="button"
+                  aria-label="進入區域"
+                  onClick={() => focusDistrict(previewDistrict)}
+                  className="w-7 h-7 rounded-full flex items-center justify-center border border-white/90 text-white cursor-pointer transition hover:scale-105 active:scale-95"
+                  style={{ backgroundColor: previewTheme.watermarkHex }}
                 >
-                  <VenueCustomIllustrationSvg
-                    venueId={currentVenue.id}
-                    glyphKind={curGlyph}
-                    isUnlocked
-                    size={22}
-                  />
-                </span>
-                <span className="text-[12.5px] font-extrabold truncate" style={{ color: 'var(--nagi-ink)' }}>
-                  {currentVenue.name}
-                </span>
-                <span
-                  className="px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0"
-                  style={{ backgroundColor: curTheme.badgeBg, color: curTheme.badgeInk }}
-                >
-                  {currentCenterDistrict.shortLabel}
-                </span>
-              </button>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M5 12h14M13 6l6 6-6 6"
+                      stroke="currentColor"
+                      strokeWidth="2.3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
             </div>
           );
         })()
-      )}
+      ) : null}
     </div>
   );
 }

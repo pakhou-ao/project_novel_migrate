@@ -78,8 +78,8 @@ function AnimalBodySvg({ id, className = 'w-5 h-5' }: { id: AnimalId; className?
           <path d="M23.5 13 L22.5 7 L19.5 10.5 Z" fill="#CBD5E1" />
           <ellipse cx="16" cy="18.5" rx="10" ry="8.5" fill="#94A3B8" stroke="#334155" strokeWidth="1.4" />
           <path d="M9 19 C11 16.5 14 17 16 19 C18 17 21 16.5 23 19 C23 23.5 20 26.5 16 26.5 C12 26.5 9 23.5 9 19 Z" fill="#F8FAFC" />
-          <circle cx="12" cy="16.5" r="1.4" fill="#0F172A" />
-          <circle cx="20" cy="16.5" r="1.4" fill="#0F172A" />
+          <circle cx="12" cy="16.5" r="1.4" fill="#1E293B" />
+          <circle cx="20" cy="16.5" r="1.4" fill="#1E293B" />
           <circle cx="10" cy="19.5" r="1.5" fill="#FDA4AF" opacity="0.75" />
           <circle cx="22" cy="19.5" r="1.5" fill="#FDA4AF" opacity="0.75" />
           <polygon points="14.5,19.5 17.5,19.5 16,21.4" fill="#1E293B" />
@@ -341,6 +341,12 @@ const PSYCH_SURVEY: ReadonlyArray<{ q: string; options: readonly PsychOption[] }
   },
 ];
 
+function clampBounded(value: number, minBound: number, maxBound: number, deadzone = 0.0001): number {
+  if (minBound >= maxBound) return minBound;
+  if (Math.abs(value - minBound) < deadzone) return minBound;
+  return Math.max(minBound, Math.min(maxBound, value));
+}
+
 function computePersonalityProfile(answers: Array<PsychOption | null>): {
   mbti: string;
   alignTitle: string;
@@ -362,7 +368,7 @@ function computePersonalityProfile(answers: Array<PsychOption | null>): {
   const l3 = f >= 0 ? 'F' : 'T';
   const l4 = nice >= 1 ? 'J' : 'P';
   const mbti = `${l1}${l2}${l3}${l4}`;
-  const angelPct = count === 0 ? 50 : Math.max(12, Math.min(96, Math.round(50 + (nice / Math.max(1, count)) * 42)));
+  const angelPct = count === 0 ? 50 : clampBounded(Math.round(50 + (nice / Math.max(1, count)) * 42), 12, 96);
   const alignTitle =
     angelPct >= 75 ? '守序暖陽 · 天使系' : angelPct >= 50 ? '中立溫潤 · 治癒系' : angelPct >= 32 ? '危險迷人 · 傲嬌系' : '混亂魅惑 · 腹黑系';
   return { mbti, alignTitle, angelPct };
@@ -408,7 +414,7 @@ function oklabToSrgb(L: number, a: number, b: number): [number, number, number] 
   const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
   const bl = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
   const enc = (u: number) => {
-    const c = Math.max(0, Math.min(1, u));
+    const c = clampBounded(u, 0, 1);
     return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
   };
   return [enc(r), enc(g), enc(bl)];
@@ -431,7 +437,15 @@ function computeSwatchPair(sb: SkinBrightSpec, tb: (typeof TONE_BIASES)[number])
   };
 }
 
-export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: () => void }): ReactElement {
+export function SimsBodyCreatorView({
+  onBackToWorkbench,
+  onApplyBodyProfile,
+  embedded = false,
+}: {
+  onBackToWorkbench: () => void;
+  onApplyBodyProfile?: (profile: { musclePct: number; fatPct: number; globalScalePct: number }) => void;
+  embedded?: boolean;
+}): ReactElement {
   const [stepIdx, setStepIdx] = useState(0);
   const [bodyMode] = useState<'discrete' | 'morph'>('discrete');
   const [morphTab, setMorphTab] = useState<'global' | 'muscle' | 'fat'>('global');
@@ -495,12 +509,29 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
   const [activeCharUrl, setActiveCharUrl] = useState<string | null>(null);
   const [busyMsg, setBusyMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [shareDrawerOpen, setShareDrawerOpen] = useState(false);
+  const [shareCardUrl, setShareCardUrl] = useState<string | null>(null);
+  const [copiedPresetCode, setCopiedPresetCode] = useState(false);
+  const [redeemInput, setRedeemInput] = useState('');
+  const [redeemBusy, setRedeemBusy] = useState(false);
+  const [redeemStatus, setRedeemStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const prefetchedSigRef = useRef<string>('');
+  const pointerRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pointerRafRef.current !== null) {
+        window.cancelAnimationFrame(pointerRafRef.current);
+        pointerRafRef.current = null;
+      }
+    };
+  }, []);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const idPhotoCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const offCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const decodeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const bodyRefSnapshotRef = useRef<string | undefined>(undefined);
   const cacheRef = useRef<Map<string, MatrixPreparedBody>>(new Map());
   const loadingSetRef = useRef<Set<string>>(new Set());
   const animUVRef = useRef<[number, number]>([4, 1]); // continuous float [0..6, 0..4] (default col=5, fat=1)
@@ -522,8 +553,8 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
   );
 
   const getBodyKey = useCallback((col1to7: number, fat0to4: number) => {
-    const col = Math.max(1, Math.min(7, col1to7));
-    const fat = Math.max(0, Math.min(4, fat0to4));
+    const col = clampBounded(col1to7, 1, 7);
+    const fat = clampBounded(fat0to4, 0, 4);
     const fSpec = FAT_TIERS[fat];
     const key = `${fSpec.group}_${String(col).padStart(2, '0')}`;
     return { key, url: `/sims-bodies/${key}_${fSpec.suffix}.png`, col, fat };
@@ -597,8 +628,8 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
         c.height = CANVAS_H;
         offCanvasRef.current = c;
       }
-      const cu = Math.max(0, Math.min(6, u));
-      const cvPos = Math.max(0, Math.min(4, v));
+      const cu = clampBounded(u, 0, 6);
+      const cvPos = clampBounded(v, 0, 4);
       const c0 = Math.floor(cu);
       const c1 = Math.min(6, c0 + 1);
       const r0 = Math.floor(cvPos);
@@ -804,14 +835,22 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
 
   async function handleGenerateAllInOne(): Promise<void> {
     if (busyMsg || !callApi) return;
-    setBusyMsg('正在為他完成整尊造型...');
+    setBusyMsg('正在為他完成整尊造型 (0s)...');
     setErrMsg(null);
+    const t0 = Date.now();
+    const timer = window.setInterval(() => {
+      const sec = Math.floor((Date.now() - t0) / 1000);
+      setBusyMsg(`正在為他完成整尊造型 (${sec}s)...`);
+    }, 1000);
+    const ac = new AbortController();
+    const abortTimer = window.setTimeout(() => ac.abort(), 78000);
     try {
       // Export clean white-bg reference snapshot of current configured body + skin + height + leg proportion
-      const refDataUrl = canvasRef.current ? canvasRef.current.toDataURL('image/png') : undefined;
+      const refDataUrl = canvasRef.current ? canvasRef.current.toDataURL('image/png') : bodyRefSnapshotRef.current;
       const res = await fetch(`${PROXY_BASE}/api/sims/generate-character`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: ac.signal,
         body: JSON.stringify({
           facePrompt: facePrompt.trim(),
           clothesPrompt: clothesPrompt.trim(),
@@ -825,11 +864,16 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
         setCharList((prev) => [data.item, ...prev]);
         setActiveCharUrl(data.item.url);
       } else {
-        setErrMsg(data?.error ?? '生成失敗');
+        setActiveCharUrl((prev) => prev ?? charList[0]?.url ?? selectedCostume.url);
+        setErrMsg(data?.error ?? '生成失敗（已顯示預設造型）');
       }
-    } catch {
-      setErrMsg('請先啟動本機 Proxy (5185)');
+    } catch (e) {
+      setActiveCharUrl((prev) => prev ?? charList[0]?.url ?? selectedCostume.url);
+      const isAbort = e instanceof DOMException && e.name === 'AbortError';
+      setErrMsg(isAbort ? '生成逾時（已顯示預設造型）' : '請先啟動本機 Proxy (5185)（已顯示預設造型）');
     } finally {
+      window.clearInterval(timer);
+      window.clearTimeout(abortTimer);
       setBusyMsg(null);
     }
   }
@@ -846,7 +890,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
     setManualZoom(true);
     setSmoothZoom((prev) => {
       const cur = prev ?? baseCam.scale;
-      return Math.max(1, Math.min(2.6, Number((cur + dir * 0.35).toFixed(2))));
+      return clampBounded(Number((cur + dir * 0.35).toFixed(2)), 1, 2.6);
     });
   };
   const toggleZoom = () => {
@@ -855,12 +899,138 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
     setZoomPreset((prev) => (prev === 'full' ? 'portrait' : 'full'));
   };
 
+  const bodyPresetCode = `NAGI-BODY-${muscleCol}${fatIdx}-${brightIdx}${toneIdx}-${heightCm}`;
+
+  const generateBodyShareCard = useCallback(() => {
+    const card = document.createElement('canvas');
+    card.width = 720;
+    card.height = 960;
+    const ctx = card.getContext('2d');
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 720, 960);
+    grad.addColorStop(0, '#F5F9FA');
+    grad.addColorStop(0.55, '#E9F2F5');
+    grad.addColorStop(1, '#F9F3EA');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 720, 960);
+
+    // Bright glass frame
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.beginPath();
+    ctx.roundRect(36, 36, 648, 888, 36);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(69,104,114,0.22)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Header badge
+    ctx.fillStyle = '#456872';
+    ctx.font = 'bold 22px system-ui, sans-serif';
+    ctx.fillText('NAGI · BODY LAB 塑形鏡', 68, 92);
+
+    // Body snapshot from main canvas
+    const srcCanvas = canvasRef.current;
+    if (srcCanvas) {
+      const drawW = 430;
+      const drawH = Math.round((CANVAS_H / CANVAS_W) * drawW);
+      const drawX = Math.round((720 - drawW) * 0.5);
+      const drawY = 115;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(drawX, drawY, drawW, Math.min(620, drawH), 24);
+      ctx.clip();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(drawX, drawY, drawW, 620);
+      ctx.drawImage(srcCanvas, drawX, drawY, drawW, drawH);
+      ctx.restore();
+    }
+
+    // Bottom spec panel
+    ctx.fillStyle = '#1E2C34';
+    ctx.font = 'bold 34px system-ui, sans-serif';
+    ctx.fillText(charName || '凪 Nagi', 68, 792);
+
+    ctx.fillStyle = '#456872';
+    ctx.font = 'bold 22px system-ui, sans-serif';
+    ctx.fillText(`${bodyAnimal.label} · ${fatSpec.label} · ${heightCm} cm · ${brightSpec.id}`, 68, 834);
+
+    ctx.fillStyle = 'rgba(69,104,114,0.12)';
+    ctx.beginPath();
+    ctx.roundRect(68, 856, 584, 46, 14);
+    ctx.fill();
+
+    ctx.fillStyle = '#2B3A42';
+    ctx.font = 'bold 20px ui-monospace, monospace';
+    ctx.fillText(bodyPresetCode, 88, 886);
+
+    setShareCardUrl(card.toDataURL('image/png'));
+  }, [bodyAnimal.label, bodyPresetCode, brightSpec.id, charName, fatSpec.label, heightCm]);
+
+  const handleOpenShareDrawer = () => {
+    generateBodyShareCard();
+    setCopiedPresetCode(false);
+    setShareDrawerOpen(true);
+  };
+
+  const handleCopyPresetCode = async () => {
+    try {
+      await navigator.clipboard.writeText(bodyPresetCode);
+      setCopiedPresetCode(true);
+      window.setTimeout(() => setCopiedPresetCode(false), 1800);
+    } catch {
+      setCopiedPresetCode(false);
+    }
+  };
+
+  const handleRedeemCode = async () => {
+    const clean = redeemInput.trim().toUpperCase();
+    if (!clean || redeemBusy) return;
+    setRedeemBusy(true);
+    setRedeemStatus(null);
+    const endpoint = import.meta.env.DEV ? '/__atlas_lab/redeem-check' : '/api/ai-gate';
+    const bodyPayload = import.meta.env.DEV
+      ? { code: clean }
+      : { action: 'redeem', code: clean };
+    try {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyPayload),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+        remaining?: number;
+      };
+      if (resp.ok && data.ok) {
+        setRedeemStatus({
+          ok: true,
+          text: data.message ?? `兌換成功（剩餘 ${data.remaining ?? 0} 次）`,
+        });
+      } else {
+        setRedeemStatus({
+          ok: false,
+          text: data.message ?? data.error ?? '兌換失敗',
+        });
+      }
+    } catch {
+      setRedeemStatus({ ok: false, text: '連線失敗' });
+    } finally {
+      setRedeemBusy(false);
+    }
+  };
+
   const stageBgClass =
     backdrop === 'dark'
-      ? 'bg-[#12161D]'
+      ? 'bg-gradient-to-b from-[#DCE6F0] to-[#C8D6E5]'
       : backdrop === 'mist'
       ? 'bg-gradient-to-b from-[#FAF8F5] to-[#EAEFF5]'
       : 'bg-white';
+
+  const copyCodeBtnLabel = copiedPresetCode ? '已複製' : '複製代碼';
+  const redeemBtnLabel = redeemBusy ? '驗證中' : '兌換';
 
   const { basePoly, expandPoly } = useMemo(() => {
     if (!morphReady || !morphAssetsRef.current) return { basePoly: [], expandPoly: [] };
@@ -946,17 +1116,14 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
     return undefined;
   }, [stepIdx, callApi]);
 
-  return (
-    <div
-      className="min-h-[100dvh] w-full sm:p-4 flex items-center justify-center"
-      style={{
-        background: 'linear-gradient(145deg, #F6F3EE 0%, #E9EEF4 55%, #F4EFEA 100%)',
-        color: 'var(--nagi-ink)',
-      }}
-    >
-      {/* Main-Game 9:16 Phone Viewport Shell (exact 392x780 ratio) */}
+  const shell = (
       <div
-        className={`w-full max-w-[392px] h-[100dvh] sm:h-[min(780px,94dvh)] sm:rounded-[36px] sm:border sm:border-white/90 sm:shadow-[0_24px_70px_rgba(43,58,66,0.16)] overflow-hidden relative flex flex-col ${stageBgClass}`}
+        className={
+          embedded
+            ? `w-full h-full relative flex flex-col overflow-hidden ${stageBgClass}`
+            : `w-full max-w-[392px] h-[100dvh] sm:h-[min(780px,94dvh)] sm:rounded-[36px] sm:border sm:border-white/90 sm:shadow-[0_24px_70px_rgba(43,58,66,0.16)] overflow-hidden relative flex flex-col ${stageBgClass}`
+        }
+        style={{ color: 'var(--nagi-ink)' }}
       >
         <style>{`
           @keyframes nagiDossierIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -986,10 +1153,17 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
           className="relative flex-1 min-h-0 flex flex-col items-center justify-center px-2 pt-11 pb-1 overflow-hidden"
           onWheel={(e) => {
             if (stepIdx <= 1) return;
-            setManualZoom(true);
-            setSmoothZoom((prev) => {
-              const cur = prev ?? baseCam.scale;
-              return Math.max(1, Math.min(2.6, Number((cur - Math.sign(e.deltaY) * 0.16).toFixed(2))));
+            const dy = e.deltaY;
+            if (pointerRafRef.current !== null) {
+              window.cancelAnimationFrame(pointerRafRef.current);
+            }
+            pointerRafRef.current = window.requestAnimationFrame(() => {
+              pointerRafRef.current = null;
+              setManualZoom(true);
+              setSmoothZoom((prev) => {
+                const cur = prev ?? baseCam.scale;
+                return clampBounded(Number((cur - Math.sign(dy) * 0.16).toFixed(2)), 1, 2.6);
+              });
             });
           }}
         >
@@ -1069,9 +1243,11 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
           )}
 
           <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
-            <GlassCapsule onClick={onBackToWorkbench} className="w-9 h-9 justify-center">
-              <ChevronLeftIcon className="w-4 h-4" />
-            </GlassCapsule>
+            {!embedded && (
+              <GlassCapsule onClick={onBackToWorkbench} className="w-9 h-9 justify-center">
+                <ChevronLeftIcon className="w-4 h-4" />
+              </GlassCapsule>
+            )}
             <GlassCapsule className="h-9 px-1.5 gap-0.5">
               <button
                 type="button"
@@ -1104,6 +1280,13 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
           <div className="absolute top-3.5 right-3 z-20 flex items-center gap-1.5">
             <button
               type="button"
+              onClick={handleOpenShareDrawer}
+              className="h-6 px-2 rounded-full text-[10px] font-bold border bg-white/85 border-black/10 hover:bg-white transition cursor-pointer"
+            >
+              分享
+            </button>
+            <button
+              type="button"
               onClick={() => setCallApi((v) => !v)}
               className={`h-6 px-2 rounded-full text-[10px] font-bold border transition cursor-pointer ${
                 callApi
@@ -1117,7 +1300,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
             {([
               ['light', '#FFFFFF'],
               ['mist', 'linear-gradient(135deg,#FAF8F5,#E2E8F0)'],
-              ['dark', '#12161D'],
+              ['dark', 'linear-gradient(135deg,#DCE6F0,#C8D6E5)'],
             ] as const).map(([key, bg]) => (
               <button
                 key={key}
@@ -1197,18 +1380,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
           </div>
           )}
 
-          {activeCharUrl ? (
-            <img
-              src={activeCharUrl}
-              alt="Finished Character"
-              onClick={toggleZoom}
-              className="relative z-10 h-full w-auto max-w-full object-contain select-none cursor-zoom-in transition-transform duration-300 ease-out"
-              style={{
-                transform: `scale(${activeCam.scale})`,
-                transformOrigin: `50% ${activeCam.originY}`,
-              }}
-            />
-          ) : stepIdx === 2 ? (() => {
+          {stepIdx === 2 ? (() => {
             const activeBookIdx = Math.max(
               0,
               LOOKBOOK_BOOKS.findIndex((b) => (b.costumeIds as readonly string[]).includes(selectedCostumeId))
@@ -1248,7 +1420,14 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
               }}
               onPointerMove={(e) => {
                 if (lookDragStartRef.current === null || e.buttons !== 1) return;
-                setLookDragX(Math.max(-140, Math.min(140, e.clientX - lookDragStartRef.current)));
+                const nextX = clampBounded(e.clientX - lookDragStartRef.current, -140, 140);
+                if (pointerRafRef.current !== null) {
+                  window.cancelAnimationFrame(pointerRafRef.current);
+                }
+                pointerRafRef.current = window.requestAnimationFrame(() => {
+                  pointerRafRef.current = null;
+                  setLookDragX(nextX);
+                });
               }}
               onPointerUp={(e) => {
                 if (lookDragStartRef.current === null) return;
@@ -1482,6 +1661,9 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                     <img
                       src={activeCharUrl ?? selectedCostume.url}
                       alt={charName}
+                      onError={() => {
+                        if (activeCharUrl !== selectedCostume.url) setActiveCharUrl(selectedCostume.url);
+                      }}
                       className="absolute inset-0 h-full w-full object-contain select-none pointer-events-none"
                       style={{ clipPath: `inset(0 0 ${Math.max(0, 100 - revealProgress)}% 0)` }}
                     />
@@ -1535,6 +1717,9 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                     <img
                       src={activeCharUrl ?? selectedCostume.url}
                       alt={charName}
+                      onError={() => {
+                        if (activeCharUrl !== selectedCostume.url) setActiveCharUrl(selectedCostume.url);
+                      }}
                       className="h-full w-auto max-w-full object-contain drop-shadow-[0_16px_26px_rgba(43,58,66,0.18)] select-none"
                     />
                   </div>
@@ -1688,27 +1873,34 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                     className={`absolute inset-0 ${plineDrawMode ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'}`}
                     onPointerMove={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
-                      const rawX = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width));
-                      const rawY = Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / rect.height));
+                      const rawX = clampBounded((e.clientX - rect.left) / rect.width, 0.05, 0.95);
+                      const rawY = clampBounded((e.clientY - rect.top) / rect.height, 0.05, 0.95);
                       const snapX = Math.abs(rawX - CENTER_X) < 0.012 ? CENTER_X : rawX;
                       const rx = Number(snapX.toFixed(4));
                       const ry = Number(rawY.toFixed(4));
-                      if (plineDrawMode) {
-                        setPlineHover([rx, ry]);
-                        return;
+                      const buttons = e.buttons;
+                      if (pointerRafRef.current !== null) {
+                        window.cancelAnimationFrame(pointerRafRef.current);
                       }
-                      if (e.buttons !== 1) return;
-                      if (dragPlineIdx !== null) {
-                        const nextPts = selPline.points.map((pt, idx) =>
-                          idx === dragPlineIdx ? ([rx, ry] as [number, number]) : pt
-                        );
-                        updateSelPline({ points: nextPts });
-                        return;
-                      }
-                      const maxX = selSeg.mirror ? 0.495 : 0.85;
-                      const nx = Math.max(0.15, Math.min(maxX, rawX));
-                      const ny = Math.max(0.14, Math.min(0.90, rawY));
-                      updateSelSeg(dragJoint === 'a' ? { ax: Number(nx.toFixed(3)), ay: Number(ny.toFixed(3)) } : { bx: Number(nx.toFixed(3)), by: Number(ny.toFixed(3)) });
+                      pointerRafRef.current = window.requestAnimationFrame(() => {
+                        pointerRafRef.current = null;
+                        if (plineDrawMode) {
+                          setPlineHover([rx, ry]);
+                          return;
+                        }
+                        if (buttons !== 1) return;
+                        if (dragPlineIdx !== null) {
+                          const nextPts = selPline.points.map((pt, idx) =>
+                            idx === dragPlineIdx ? ([rx, ry] as [number, number]) : pt
+                          );
+                          updateSelPline({ points: nextPts });
+                          return;
+                        }
+                        const maxX = selSeg.mirror ? 0.495 : 0.85;
+                        const nx = clampBounded(rawX, 0.15, maxX);
+                        const ny = clampBounded(rawY, 0.14, 0.90);
+                        updateSelSeg(dragJoint === 'a' ? { ax: Number(nx.toFixed(3)), ay: Number(ny.toFixed(3)) } : { bx: Number(nx.toFixed(3)), by: Number(ny.toFixed(3)) });
+                      });
                     }}
                     onPointerUp={() => setDragPlineIdx(null)}
                     onPointerLeave={() => setPlineHover(null)}
@@ -2128,9 +2320,9 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
               <button
                 type="button"
                 onClick={applyAtelier}
-                className="shrink-0 h-9 rounded-full text-xs font-extrabold bg-[var(--nagi-accent-soft)] border border-[var(--nagi-accent)] cursor-pointer hover:brightness-95 transition"
+                className="shrink-0 h-9 px-3 rounded-full text-xs font-extrabold bg-[var(--nagi-accent-soft)] border border-[var(--nagi-accent)] cursor-pointer hover:brightness-95 transition"
               >
-                套用至畫報
+                套用靈感
               </button>
             </div>
             );
@@ -2233,7 +2425,15 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                         </div>
                       )}
 
-                      {morphTab === 'muscle' && (
+                      {morphTab === 'muscle' && (() => {
+                        const globalOverlayLabel = overlayGlobalInMuscle ? '疊加全局' : '暫停全局';
+                        const handleToggleLabel = showHandles ? '藏骨架' : '顯骨架';
+                        const segMirrorLabel = selSeg.mirror ? '鏡像開' : '鏡像關';
+                        const plineDrawLabel = plineDrawMode ? '繪製中' : '繼續繪';
+                        const plineMirrorLabel = selPline.mirror ? '對稱開' : '對稱關';
+                        const plineClosedLabel = selPline.closed ? '已封閉' : '開放線';
+                        const boundaryLabel = showBoundaryFrame ? '輪廓開' : '輪廓關';
+                        return (
                         <div className="rounded-xl bg-white/55 p-3 border border-black/5 flex flex-col gap-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5">
@@ -2246,7 +2446,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                                     : 'bg-amber-400/20 border-amber-500/60 text-amber-900'
                                 }`}
                               >
-                                {overlayGlobalInMuscle ? '已疊加全局' : '已暫停全局 Scaling'}
+                                {globalOverlayLabel}
                               </button>
                               <button
                                 type="button"
@@ -2255,7 +2455,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                                   showHandles ? 'bg-[var(--nagi-accent-soft)] border-[var(--nagi-accent)]' : 'bg-white/70 border-black/10'
                                 }`}
                               >
-                                {showHandles ? '隱藏骨架框' : '顯示骨架框'}
+                                {handleToggleLabel}
                               </button>
                             </div>
                             <div className="flex items-center gap-1">
@@ -2361,7 +2561,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                                   selSeg.mirror ? 'bg-[var(--nagi-accent-soft)] border-[var(--nagi-accent)]' : 'bg-white/70 border-black/10'
                                 }`}
                               >
-                                {selSeg.mirror ? '左右鏡像：開' : '左右鏡像：關（中軸）'}
+                                {segMirrorLabel}
                               </button>
                             </div>
                           </div>
@@ -2398,7 +2598,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                                       : 'bg-white/75 border-black/10'
                                   }`}
                                 >
-                                  {plineDrawMode ? '繪製中（點畫布）' : '繼續繪製'}
+                                  {plineDrawLabel}
                                 </button>
                                 <button
                                   type="button"
@@ -2435,7 +2635,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                                   selPline.mirror ? 'bg-[var(--nagi-accent-soft)] border-[var(--nagi-accent)]' : 'bg-white/75 border-black/10'
                                 }`}
                               >
-                                {selPline.mirror ? '對稱鏡像：開' : '對稱鏡像：關'}
+                                {plineMirrorLabel}
                               </button>
                               <button
                                 type="button"
@@ -2444,7 +2644,7 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                                   selPline.closed ? 'bg-[var(--nagi-accent-soft)] border-[var(--nagi-accent)]' : 'bg-white/75 border-black/10'
                                 }`}
                               >
-                                {selPline.closed ? '已封閉' : '開放折線'}
+                                {plineClosedLabel}
                               </button>
                               <button
                                 type="button"
@@ -2469,12 +2669,13 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                                   showBoundaryFrame ? 'bg-indigo-500/15 border-indigo-500/60 text-indigo-800' : 'bg-white/70 border-black/10'
                                 }`}
                               >
-                                {showBoundaryFrame ? '自動輪廓：開' : '自動輪廓：關'}
+                                {boundaryLabel}
                               </button>
                             </div>
                           </div>
                         </div>
-                      )}
+                        );
+                      })()}
                     </div>
                   ) : (
                     <>
@@ -2502,26 +2703,34 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                             setActiveCharUrl(null);
                             const rect = e.currentTarget.getBoundingClientRect();
                             const pad = 16;
-                            const px = Math.max(0, Math.min(1, (e.clientX - rect.left - pad) / (rect.width - pad * 2)));
-                            const py = Math.max(0, Math.min(1, (e.clientY - rect.top - pad) / (rect.height - pad * 2)));
+                            const px = clampBounded((e.clientX - rect.left - pad) / (rect.width - pad * 2), 0, 1);
+                            const py = clampBounded((e.clientY - rect.top - pad) / (rect.height - pad * 2), 0, 1);
                             setPadDragXY([px, py]);
-                            setMuscleCol(Math.max(1, Math.min(7, Math.round(1 + px * 6))));
-                            setFatIdx(Math.max(0, Math.min(4, Math.round(py * 4))));
+                            setMuscleCol(clampBounded(Math.round(1 + px * 6), 1, 7));
+                            setFatIdx(clampBounded(Math.round(py * 4), 0, 4));
                             targetUVRef.current = [px * 6, py * 4];
                             startMorphLoop();
                           }}
                           onPointerMove={(e) => {
                             if (e.buttons !== 1) return;
-                            setActiveCharUrl(null);
                             const rect = e.currentTarget.getBoundingClientRect();
                             const pad = 16;
-                            const px = Math.max(0, Math.min(1, (e.clientX - rect.left - pad) / (rect.width - pad * 2)));
-                            const py = Math.max(0, Math.min(1, (e.clientY - rect.top - pad) / (rect.height - pad * 2)));
-                            setPadDragXY([px, py]);
-                            setMuscleCol(Math.max(1, Math.min(7, Math.round(1 + px * 6))));
-                            setFatIdx(Math.max(0, Math.min(4, Math.round(py * 4))));
+                            const px = clampBounded((e.clientX - rect.left - pad) / (rect.width - pad * 2), 0, 1);
+                            const py = clampBounded((e.clientY - rect.top - pad) / (rect.height - pad * 2), 0, 1);
+                            const nextCol = clampBounded(Math.round(1 + px * 6), 1, 7);
+                            const nextFat = clampBounded(Math.round(py * 4), 0, 4);
                             targetUVRef.current = [px * 6, py * 4];
                             startMorphLoop();
+                            if (pointerRafRef.current !== null) {
+                              window.cancelAnimationFrame(pointerRafRef.current);
+                            }
+                            pointerRafRef.current = window.requestAnimationFrame(() => {
+                              pointerRafRef.current = null;
+                              setActiveCharUrl(null);
+                              setPadDragXY([px, py]);
+                              setMuscleCol(nextCol);
+                              setFatIdx(nextFat);
+                            });
                           }}
                           onPointerUp={() => {
                             setPadDragXY(null);
@@ -2627,15 +2836,22 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                       onPointerDown={(e) => {
                         setActiveCharUrl(null);
                         const rect = e.currentTarget.getBoundingClientRect();
-                        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                        const pct = clampBounded((e.clientX - rect.left) / rect.width, 0, 1);
                         setHeightCm(Math.round(158 + pct * 40));
                       }}
                       onPointerMove={(e) => {
                         if (e.buttons !== 1) return;
-                        setActiveCharUrl(null);
                         const rect = e.currentTarget.getBoundingClientRect();
-                        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                        setHeightCm(Math.round(158 + pct * 40));
+                        const pct = clampBounded((e.clientX - rect.left) / rect.width, 0, 1);
+                        const nextHeight = Math.round(158 + pct * 40);
+                        if (pointerRafRef.current !== null) {
+                          window.cancelAnimationFrame(pointerRafRef.current);
+                        }
+                        pointerRafRef.current = window.requestAnimationFrame(() => {
+                          pointerRafRef.current = null;
+                          setActiveCharUrl(null);
+                          setHeightCm(nextHeight);
+                        });
                       }}
                     >
                       {[160, 170, 180, 190, 198].map((v) => (
@@ -2657,15 +2873,22 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                       onPointerDown={(e) => {
                         setActiveCharUrl(null);
                         const rect = e.currentTarget.getBoundingClientRect();
-                        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                        const pct = clampBounded((e.clientX - rect.left) / rect.width, 0, 1);
                         setLegPct(Math.round((-2.5 + pct * 5) * 2) / 2);
                       }}
                       onPointerMove={(e) => {
                         if (e.buttons !== 1) return;
-                        setActiveCharUrl(null);
                         const rect = e.currentTarget.getBoundingClientRect();
-                        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                        setLegPct(Math.round((-2.5 + pct * 5) * 2) / 2);
+                        const pct = clampBounded((e.clientX - rect.left) / rect.width, 0, 1);
+                        const nextLeg = Math.round((-2.5 + pct * 5) * 2) / 2;
+                        if (pointerRafRef.current !== null) {
+                          window.cancelAnimationFrame(pointerRafRef.current);
+                        }
+                        pointerRafRef.current = window.requestAnimationFrame(() => {
+                          pointerRafRef.current = null;
+                          setActiveCharUrl(null);
+                          setLegPct(nextLeg);
+                        });
                       }}
                     >
                       {['-2.5', '-1.0', '0', '+1.0', '+2.5'].map((v) => (
@@ -2801,24 +3024,30 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
                   >
                     微調穿搭
                   </button>
-                  {callApi ? (
+                  {callApi && (
                     <button
                       type="button"
                       disabled={Boolean(busyMsg)}
                       onClick={() => void handleGenerateAllInOne()}
-                      className="flex-1 h-10 rounded-xl text-xs font-extrabold bg-[var(--nagi-accent-soft)] border border-[var(--nagi-accent)] hover:brightness-95 transition cursor-pointer disabled:opacity-50"
+                      className="h-10 px-3 rounded-xl text-xs font-bold bg-white/85 border border-black/10 hover:bg-white transition cursor-pointer disabled:opacity-50 shrink-0"
                     >
-                      {busyMsg ?? (activeCharUrl ? '重新生成立繪' : '立即生成立繪')}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={onBackToWorkbench}
-                      className="flex-1 h-10 rounded-xl text-xs font-extrabold bg-[var(--nagi-accent-soft)] border border-[var(--nagi-accent)] hover:brightness-95 transition cursor-pointer"
-                    >
-                      完成造型，進入體驗
+                      {(() => busyMsg ?? (activeCharUrl ? '重繪' : '生成'))()}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onApplyBodyProfile?.({
+                        musclePct: Math.round(((muscleCol - 1) / 6) * 100),
+                        fatPct: Math.round((fatIdx / 4) * 100),
+                        globalScalePct,
+                      });
+                      onBackToWorkbench();
+                    }}
+                    className="flex-1 h-10 rounded-xl text-xs font-extrabold bg-[var(--nagi-accent-soft)] border border-[var(--nagi-accent)] hover:brightness-95 transition cursor-pointer"
+                  >
+                    完成套用
+                  </button>
                   {errMsg && <div className="text-xs font-semibold text-rose-600">{errMsg}</div>}
                 </div>
               )}
@@ -2838,14 +3067,17 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
             <button
               type="button"
               disabled={stepIdx === SURVEY_STEPS.length - 1}
-              onClick={() =>
+              onClick={() => {
+                if (canvasRef.current) {
+                  bodyRefSnapshotRef.current = canvasRef.current.toDataURL('image/png');
+                }
                 setStepIdx((s) => {
                   const next = Math.min(SURVEY_STEPS.length - 1, s + 1);
                   if (next === 3) setHoloProgress(0);
                   if (next === 6) setRevealProgress(0);
                   return next;
-                })
-              }
+                });
+              }}
               className="h-9 px-5 rounded-full text-xs font-bold bg-[var(--nagi-accent-soft)] border border-[var(--nagi-accent)] disabled:opacity-30 cursor-pointer"
             >
               下一步
@@ -2853,7 +3085,110 @@ export function SimsBodyCreatorView({ onBackToWorkbench }: { onBackToWorkbench: 
           </div>
         </div>
         )}
+
+        {/* Flush Share Card & NAGI-XXXX Redeem Code Drawer */}
+        {shareDrawerOpen && (
+          <>
+            <div
+              className="absolute inset-0 z-30"
+              style={{ backgroundColor: 'rgba(24, 34, 50, 0.16)' }}
+              onClick={() => setShareDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 z-40 rounded-t-2xl border-t bg-white/95 backdrop-blur-md p-3.5 shadow-[0_-10px_28px_rgba(24,34,50,0.14)] space-y-3"
+              style={{ borderColor: 'rgba(69,104,114,0.18)' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-extrabold" style={{ color: 'var(--nagi-ink)' }}>
+                  分享卡與兌換碼
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShareDrawerOpen(false)}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/5 hover:bg-black/10 cursor-pointer"
+                >
+                  關閉
+                </button>
+              </div>
+
+              {shareCardUrl && (
+                <div className="flex items-center gap-3 p-2 rounded-2xl border border-black/8 bg-white/75">
+                  <img
+                    src={shareCardUrl}
+                    alt="塑形鏡分享卡"
+                    className="w-16 h-21 rounded-xl object-cover border border-black/10 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="text-[11px] font-mono font-bold truncate" style={{ color: 'var(--nagi-accent)' }}>
+                      {bodyPresetCode}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyPresetCode()}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[var(--nagi-accent-soft)] border border-[var(--nagi-accent)] cursor-pointer"
+                      >
+                        {copyCodeBtnLabel}
+                      </button>
+                      <a
+                        href={shareCardUrl}
+                        download={`${bodyPresetCode}.png`}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-black/12 hover:bg-black/5"
+                        style={{ color: 'var(--nagi-ink)' }}
+                      >
+                        下載卡圖
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={redeemInput}
+                  onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
+                  placeholder="輸入 NAGI-XXXX 兌換碼"
+                  className="flex-1 min-w-0 h-9 px-3 rounded-xl border border-black/12 bg-white text-[12px] font-mono outline-none focus:border-[var(--nagi-accent)]"
+                  style={{ color: 'var(--nagi-ink)' }}
+                />
+                <button
+                  type="button"
+                  disabled={!redeemInput.trim() || redeemBusy}
+                  onClick={() => void handleRedeemCode()}
+                  className="h-9 px-3.5 rounded-xl text-[12px] font-bold text-white cursor-pointer disabled:opacity-40 shrink-0"
+                  style={{ backgroundColor: 'var(--nagi-accent)' }}
+                >
+                  {redeemBtnLabel}
+                </button>
+              </div>
+
+              {redeemStatus && (
+                <div
+                  className={`text-[11px] font-bold px-2.5 py-1.5 rounded-xl ${
+                    redeemStatus.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'
+                  }`}
+                >
+                  {redeemStatus.text}
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
+  );
+  if (embedded) return shell;
+  return (
+    <div
+      className="min-h-[100dvh] w-full sm:p-4 flex items-center justify-center"
+      style={{
+        background: 'linear-gradient(145deg, #F6F3EE 0%, #E9EEF4 55%, #F4EFEA 100%)',
+        color: 'var(--nagi-ink)',
+      }}
+    >
+      {shell}
     </div>
   );
 }

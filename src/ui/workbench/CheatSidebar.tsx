@@ -1,7 +1,8 @@
-import { useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import type { GameAction, GameState, WeatherKind } from '../../core/types.ts';
 import { INITIAL_DEBUG_VENUES } from '../assets/assetResolver.ts';
 import type { PhoneAppTab } from '../phone/BrightPhoneOs.tsx';
+import { loadSkipMiniGames, persistSkipMiniGames } from '../phone/SettingsStylizedPanel.tsx';
 import { BrightButton, GlassPanel } from '../primitives/GlassPrimitives.tsx';
 import { CloseIcon } from '../primitives/VectorIcons.tsx';
 
@@ -50,6 +51,8 @@ export function CheatSidebar({
   onOpenRosterView,
   onOpenAtlasLab,
   onOpenBuildMode,
+  onStartNewOnboarding,
+  onOpenSettlement,
   onCollapse,
   embedded = false,
 }: {
@@ -77,11 +80,23 @@ export function CheatSidebar({
   onOpenRosterView: () => void;
   onOpenAtlasLab?: () => void;
   onOpenBuildMode?: () => void;
+  onStartNewOnboarding?: () => void;
+  onOpenSettlement?: () => void;
   onCollapse?: () => void;
   embedded?: boolean;
 }): ReactElement {
   const [activeTab, setActiveTab] = useState<CheatSidebarTab>('world');
   const [phoneMenuOpen, setPhoneMenuOpen] = useState<boolean>(false);
+  const [skipMiniGames, setSkipMiniGames] = useState<boolean>(() => loadSkipMiniGames());
+
+  useEffect(() => {
+    const onSettingsSync = () => setSkipMiniGames(loadSkipMiniGames());
+    window.addEventListener('nagi:gameplay-settings', onSettingsSync);
+    return () => window.removeEventListener('nagi:gameplay-settings', onSettingsSync);
+  }, []);
+
+  const godModeLabel = state.godModeBuild ? '免費建造' : '正常建造';
+  const miniGameLabel = skipMiniGames ? '略過互動' : '完整互動';
 
   const activePhoneLabel =
     PHONE_QUICK_TABS.find((t) => t.id === phoneApp)?.label ?? '桌面';
@@ -192,6 +207,7 @@ export function CheatSidebar({
               <div className="grid grid-cols-3 gap-1">
                 {INITIAL_DEBUG_VENUES.map((vid) => {
                   const active = state.location.venueId === vid;
+                  const shortVenue = vid === 'ginza_boss_loft' ? '閣樓' : vid === 'spa_hq' ? '本店' : '錢湯';
                   return (
                     <button
                       key={vid}
@@ -203,7 +219,7 @@ export function CheatSidebar({
                         color: active ? '#FFFFFF' : 'var(--nagi-ink)',
                       }}
                     >
-                      {vid === 'ginza_boss_loft' ? '閣樓' : vid === 'spa_hq' ? '本店' : '錢湯'}
+                      {shortVenue}
                     </button>
                   );
                 })}
@@ -386,6 +402,42 @@ export function CheatSidebar({
 
             <div className="space-y-1.5 pt-2.5 border-t border-slate-900/8">
               <div className="text-[12px] font-bold" style={{ color: 'var(--nagi-ink-secondary)' }}>
+                便利開關
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onDispatch({ type: 'TOGGLE_GOD_MODE_BUILD' })}
+                  className="py-1.5 px-2 rounded-xl text-[12px] font-bold cursor-pointer transition border"
+                  style={{
+                    backgroundColor: state.godModeBuild ? 'var(--nagi-card-gold)' : 'rgba(24,34,50,0.06)',
+                    borderColor: state.godModeBuild ? 'rgba(184,144,102,0.45)' : 'transparent',
+                    color: state.godModeBuild ? '#7D5524' : 'var(--nagi-ink)',
+                  }}
+                >
+                  {godModeLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !skipMiniGames;
+                    persistSkipMiniGames(next);
+                    setSkipMiniGames(next);
+                  }}
+                  className="py-1.5 px-2 rounded-xl text-[12px] font-bold cursor-pointer transition border"
+                  style={{
+                    backgroundColor: skipMiniGames ? 'var(--nagi-card-mint)' : 'rgba(24,34,50,0.06)',
+                    borderColor: skipMiniGames ? 'rgba(74,147,121,0.42)' : 'transparent',
+                    color: skipMiniGames ? '#2B6E56' : 'var(--nagi-ink)',
+                  }}
+                >
+                  {miniGameLabel}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 pt-2.5 border-t border-slate-900/8">
+              <div className="text-[12px] font-bold" style={{ color: 'var(--nagi-ink-secondary)' }}>
                 工具
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -405,6 +457,16 @@ export function CheatSidebar({
                 {onOpenAtlasLab && (
                   <BrightButton variant="soft" className="text-[12px]" onClick={onOpenAtlasLab}>
                     AI 測速
+                  </BrightButton>
+                )}
+                {onStartNewOnboarding && (
+                  <BrightButton variant="soft" className="text-[12px]" onClick={onStartNewOnboarding}>
+                    新局引導
+                  </BrightButton>
+                )}
+                {onOpenSettlement && (
+                  <BrightButton variant="soft" className="text-[12px]" onClick={onOpenSettlement}>
+                    結算單
                   </BrightButton>
                 )}
               </div>

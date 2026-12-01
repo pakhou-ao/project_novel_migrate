@@ -831,8 +831,19 @@
     ]
   },
   "socialCheck": {
-    "mode": "dice",
-    "dieSides": 8,
+    "mode": "dice_2d4_sliding_baseline",
+    "baseDiceCount": 2,
+    "dieFaces": 4,
+    "dieSides": 4,
+    "scaleMax": 8,
+    "initialBasePass": 5,
+    "minPassThreshold": 3,
+    "maxPassThreshold": 8,
+    "dayBaselineSteps": [
+      { "minElapsedDays": 0, "delta": 0 },
+      { "minElapsedDays": 7, "delta": 1 },
+      { "minElapsedDays": 21, "delta": 2 }
+    ],
     "stats": [
       {
         "id": "tech",

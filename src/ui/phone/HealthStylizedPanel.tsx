@@ -1,8 +1,23 @@
-import type { ReactElement } from 'react';
-import type { GameState } from '../../core/types.ts';
+import { useState, type ReactElement } from 'react';
+import type { GameAction, GameState } from '../../core/types.ts';
 import { getProtagonistPlaceholderUrls } from '../assets/assetResolver.ts';
 import { computeProtagonistMood } from '../hud/MoodBuffBar.tsx';
-import { NeedGlyphSvg } from '../primitives/VectorIcons.tsx';
+import { ClockSlotIcon, NeedGlyphSvg } from '../primitives/VectorIcons.tsx';
+
+const ALARM_PRESETS = [
+  { min: 390, label: '06:30' },
+  { min: 420, label: '07:00' },
+  { min: 450, label: '07:30' },
+  { min: 480, label: '08:00' },
+  { min: 540, label: '09:00' },
+] as const;
+
+function clampWithDeadzone(val: number, minB: number, maxB: number, deadzone = 0.001): number {
+  if (minB >= maxB) return minB;
+  if (Math.abs(val - minB) < deadzone) return minB;
+  if (Math.abs(val - maxB) < deadzone) return maxB;
+  return Math.max(minB, Math.min(maxB, val));
+}
 
 interface NeedDetailSpec {
   id: 'energy' | 'satiety' | 'hygiene';
@@ -41,7 +56,7 @@ function GaugeArcCard({
 }): ReactElement {
   const r = 19;
   const circ = 2 * Math.PI * r;
-  const pct = Math.max(0, Math.min(100, spec.value)) / 100;
+  const pct = clampWithDeadzone(spec.value, 0, 100) / 100;
   const offset = circ * (1 - pct);
 
   return (
@@ -107,14 +122,17 @@ function GaugeArcCard({
 export function HealthStylizedPanel({
   state,
   iconSet = 'set_a',
+  onDispatch,
 }: {
   state: GameState;
   iconSet?: 'set_a' | 'set_b';
+  onDispatch?: (action: GameAction) => void;
 }): ReactElement {
+  const [alarmExpanded, setAlarmExpanded] = useState<boolean>(false);
   const { needs } = state;
   const protagonist = getProtagonistPlaceholderUrls();
   const mood = computeProtagonistMood(state);
-  const composure = Math.max(0, Math.min(100, Math.round(100 - needs.tension)));
+  const composure = clampWithDeadzone(Math.round(100 - needs.tension), 0, 100);
 
   const specs: NeedDetailSpec[] = [
     {
@@ -260,17 +278,63 @@ export function HealthStylizedPanel({
             </div>
           </div>
 
-          <div
-            className="px-2.5 py-1 rounded-full text-[10.5px] font-semibold tabular-nums border border-white/85"
+          <button
+            type="button"
+            onClick={() => setAlarmExpanded((v) => !v)}
+            className="px-2.5 py-1 rounded-full text-[10.5px] font-bold tabular-nums border border-white/85 flex items-center gap-1 cursor-pointer transition hover:brightness-95"
             style={{
-              backgroundColor: 'rgba(255,255,255,0.76)',
-              color: 'var(--nagi-ink-muted)',
+              backgroundColor: alarmExpanded ? 'var(--nagi-card-gold)' : 'rgba(255,255,255,0.78)',
+              color: alarmExpanded ? '#7D5524' : 'var(--nagi-ink-muted)',
             }}
           >
-            起床 {alarmHHMM} · {state.clock.timeHHMM}
-          </div>
+            <ClockSlotIcon size={11} />
+            <span>起床 {alarmHHMM}</span>
+          </button>
         </div>
       </div>
+
+      {alarmExpanded && (
+        <div
+          className="nagi-dropdown-pop rounded-[20px] p-3 border space-y-2 shadow-xs"
+          style={{
+            backgroundColor: 'rgba(255,255,255,0.9)',
+            borderColor: 'rgba(184,144,102,0.32)',
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-bold flex items-center gap-1.5" style={{ color: 'var(--nagi-ink-secondary)' }}>
+              <ClockSlotIcon size={13} />
+              <span>起床鬧鐘設定</span>
+            </span>
+            <span className="text-[11px] font-extrabold tabular-nums" style={{ color: 'var(--nagi-warm)' }}>
+              {alarmHHMM}
+            </span>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {ALARM_PRESETS.map((p) => {
+              const active = needs.alarmMinuteOfDay === p.min;
+              return (
+                <button
+                  key={p.min}
+                  type="button"
+                  onClick={() => {
+                    onDispatch?.({ type: 'SET_ALARM', alarmMinuteOfDay: p.min });
+                    setAlarmExpanded(false);
+                  }}
+                  className="py-1.5 rounded-xl text-[11px] font-bold tabular-nums cursor-pointer transition border"
+                  style={{
+                    backgroundColor: active ? 'var(--nagi-warm)' : 'rgba(24,34,50,0.04)',
+                    borderColor: active ? 'var(--nagi-warm)' : 'transparent',
+                    color: active ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 3 Fast-Draining Daily Physiology Gauges */}
       <div className="grid grid-cols-3 gap-2">

@@ -55,11 +55,13 @@ import { WebglIsoSceneCanvas, type SceneChibiActorSpec } from './lab/WebglIsoSce
 import { useChibiWalkController, type ChibiWalkController } from './chibi/useChibiWalkController.ts';
 import { findRoomZoneAtUv } from './chibi/chibiWalkNav.ts';
 import { ChibiEmotionBubble, type ChibiEmotionBurst } from './ChibiEmotionBubble.tsx';
+import { playChibiGreeting } from '../audio/voiceCuePlayer.ts';
 import { useTopBannerClearancePx } from './useTopBannerClearance.ts';
 import {
   buildStateToGameHotspots,
   buildStateToGamePlacedProps,
   buildStateToVenueNav,
+  propagateEssentialLocks,
   resolveSafeLoftSpawnXZ,
   skyToBuildTimePreset,
   worldXZToIsoUv,
@@ -145,13 +147,20 @@ function resolveSafeMinZoom(
   return Math.max(SCENE_MIN_ZOOM, coverX * 1.03, coverY * 1.03);
 }
 
+function clampWithDeadzone(val: number, minB: number, maxB: number, deadzone = 0.001): number {
+  if (minB >= maxB) return minB;
+  if (Math.abs(val - minB) < deadzone) return minB;
+  if (Math.abs(val - maxB) < deadzone) return maxB;
+  return Math.max(minB, Math.min(maxB, val));
+}
+
 function clampSceneZoom(
   rawZoom: number,
   stageSize: { w: number; h: number },
   worldDims: { w: number; h: number }
 ): number {
   const minZoom = resolveSafeMinZoom(stageSize, worldDims);
-  return Number(Math.max(minZoom, Math.min(SCENE_MAX_ZOOM, rawZoom)).toFixed(3));
+  return Number(clampWithDeadzone(rawZoom, minZoom, SCENE_MAX_ZOOM).toFixed(3));
 }
 
 function clampScenePanPx(
@@ -168,8 +177,8 @@ function clampScenePanPx(
   const maxX = Math.max(0, (scaledW - stageSize.w) * 0.5 - edgeCushionX);
   const maxY = Math.max(0, (scaledH - stageSize.h) * 0.5 - edgeCushionY);
   return {
-    x: Math.max(-maxX, Math.min(maxX, panX)),
-    y: Math.max(-maxY, Math.min(maxY, panY)),
+    x: clampWithDeadzone(panX, -maxX, maxX, 0.25),
+    y: clampWithDeadzone(panY, -maxY, maxY, 0.25),
   };
 }
 
@@ -289,8 +298,10 @@ export function RoomSceneStage({
   onRecordActionAnchor,
   onPreviewAction,
   emotionBurst = null,
+  skyOverride = null,
   isHomeBuildOpen = false,
   onChangeHomeBuildOpen,
+  onCorridorQuickSwitch,
 }: {
   state: GameState;
   registries: RegistryBundle;
@@ -310,8 +321,10 @@ export function RoomSceneStage({
   onRecordActionAnchor?: (pct: { xPct: number; yPct: number }) => void;
   onPreviewAction?: (action: GameAction | null) => void;
   emotionBurst?: ChibiEmotionBurst | null;
+  skyOverride?: 'sun' | 'dawn' | 'sunset' | 'moon' | null;
   isHomeBuildOpen?: boolean;
   onChangeHomeBuildOpen?: (open: boolean) => void;
+  onCorridorQuickSwitch?: () => void;
 }): ReactElement {
   const [labActive, setLabActive] = useState<boolean>(() => isSceneModeQueryActive());
   const [params, setParams] = useState<SceneLabParams>(() => loadPersistedSceneParams());
@@ -397,10 +410,23 @@ export function RoomSceneStage({
     setLabActive(false);
   }, []);
 
+  const focusRafRef = useRef<number | null>(null);
+  const clearFocusingRaf = useCallback(() => {
+    if (focusRafRef.current !== null) return;
+    focusRafRef.current = window.requestAnimationFrame(() => {
+      focusRafRef.current = null;
+      setIsCameraFocusing(false);
+    });
+  }, []);
+
   useEffect(() => {
     return () => {
       stopCameraSpring();
       suppressHotspotClickRef.current = false;
+      if (focusRafRef.current !== null) {
+        window.cancelAnimationFrame(focusRafRef.current);
+        focusRafRef.current = null;
+      }
       if (entryTimerRef.current !== null) {
         window.clearTimeout(entryTimerRef.current);
         entryTimerRef.current = null;
@@ -411,15 +437,29 @@ export function RoomSceneStage({
   const fallbackBgUrl = getRoomPlaceholderUrl(currentZone.id);
   const fallbackOccUrl = getRoomOccluderPlaceholderUrl(currentZone.id);
 
-  const isLive3dLoft = currentVenue.id === 'ginza_boss_loft';
+  const canBuildVenue =
+    currentVenue.id === 'ginza_boss_loft' ||
+    currentVenue.isBuildable ||
+    Boolean(state.godModeBuild);
+  const serializedVenueBuild =
+    currentVenue.id === 'ginza_boss_loft'
+      ? state.homeBuild
+      : state.venueBuilds?.[currentVenue.id];
+  const hasVenueBuild =
+    currentVenue.id === 'ginza_boss_loft' || Boolean(state.venueBuilds?.[currentVenue.id]);
+  const isLive3dLoft = hasVenueBuild || (canBuildVenue && isHomeBuildOpen);
   const homeBuildActive = isLive3dLoft && isHomeBuildOpen;
   const persistedLoftState = useMemo(
-    () => deserializeHomeBuildState(state.homeBuild),
-    [state.homeBuild]
+    () =>
+      propagateEssentialLocks(
+        deserializeHomeBuildState(serializedVenueBuild),
+        currentVenue.id
+      ),
+    [currentVenue.id, serializedVenueBuild]
   );
   const [draftLoftState, setDraftLoftState] = useState<SimsBuildState>(() => persistedLoftState);
   const [draftPresetId, setDraftPresetId] = useState<string>(
-    state.homeBuild?.presetId ?? 'loft_standard'
+    serializedVenueBuild?.presetId ?? 'loft_standard'
   );
   const [homeBuildCam, setHomeBuildCam] = useState<BuildCameraState>({
     panX: 0.0,
@@ -440,6 +480,7 @@ export function RoomSceneStage({
     cellToRoom: loftCellToRoom,
     onUpdateBuildState: setDraftLoftState,
     onChangePresetId: setDraftPresetId,
+    venueId: currentVenue.id,
   });
   const resetHomeBuildHistoryRef = useRef(homeBuildCtrl.resetHistory);
   resetHomeBuildHistoryRef.current = homeBuildCtrl.resetHistory;
@@ -450,11 +491,11 @@ export function RoomSceneStage({
     prevHomeBuildActiveRef.current = homeBuildActive;
     if (homeBuildActive && !wasActive) {
       setDraftLoftState(persistedLoftState);
-      setDraftPresetId(state.homeBuild?.presetId ?? 'loft_standard');
+      setDraftPresetId(serializedVenueBuild?.presetId ?? 'loft_standard');
       setHomeBuildCam({ panX: 0.0, panZ: -0.3, orthoHalfH: 8.8 });
       resetHomeBuildHistoryRef.current();
     }
-  }, [homeBuildActive, persistedLoftState, state.homeBuild?.presetId]);
+  }, [homeBuildActive, persistedLoftState, serializedVenueBuild?.presetId]);
 
   const rawBundle = useMemo(
     () =>
@@ -486,9 +527,9 @@ export function RoomSceneStage({
       bossUv: worldXZToIsoUv(safeSpawn[0], safeSpawn[1], oh, ar),
       guestUv: worldXZToIsoUv(3.5, 0.2, oh, ar),
       placedProps: buildStateToGamePlacedProps(activeLoftBuildState, loftCellToRoom, oh, ar),
-      venueNav: buildStateToVenueNav(activeLoftBuildState, loftRooms, loftCellToRoom),
+      venueNav: buildStateToVenueNav(activeLoftBuildState, loftRooms, loftCellToRoom, currentVenue.id),
     };
-  }, [activeLoftBuildState, isLive3dLoft, loftCellToRoom, loftRooms, rawBundle]);
+  }, [activeLoftBuildState, currentVenue.id, isLive3dLoft, loftCellToRoom, loftRooms, rawBundle]);
 
   const stageRootRef = useRef<HTMLDivElement | null>(null);
   const stageAreaRef = useRef<HTMLDivElement | null>(null);
@@ -568,7 +609,7 @@ export function RoomSceneStage({
     rt.lastMs = performance.now();
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - rt.lastMs) / 1000));
+      const dt = clampWithDeadzone((now - rt.lastMs) / 1000, 0.001, 0.05, 0.0001);
       rt.lastMs = now;
       const curStage = stageSizeRef.current;
       const curWorld = worldBoxDimsRef.current;
@@ -745,8 +786,13 @@ export function RoomSceneStage({
       }
       const rt = camRuntimeRef.current;
       rt.mode = 'manual_hold';
-      setIsCameraFocusing(false);
-      const factor = Math.max(0.78, Math.min(1.28, Math.exp(-e.deltaY * 0.0016)));
+      if (focusRafRef.current === null) {
+        focusRafRef.current = window.requestAnimationFrame(() => {
+          focusRafRef.current = null;
+          setIsCameraFocusing(false);
+        });
+      }
+      const factor = clampWithDeadzone(Math.exp(-e.deltaY * 0.0016), 0.78, 1.28, 0.001);
       rt.targetZoom = clampSceneZoom(
         rt.targetZoom * factor,
         stageSizeRef.current,
@@ -932,10 +978,27 @@ export function RoomSceneStage({
     [activeLoftBuildState, baseFurnitureHotspots, bundle.aspectRatio, bundle.orthoHeightUnits, isLive3dLoft]
   );
 
-  const activeHotspot = useMemo(
-    () => furnitureHotspots.find((h) => h.id === activeHotspotId) ?? null,
-    [activeHotspotId, furnitureHotspots]
-  );
+  const activeHotspot = useMemo(() => {
+    const primary = furnitureHotspots.find((h) => h.id === activeHotspotId) ?? null;
+    if (!primary) return null;
+    const coLocated = furnitureHotspots.filter(
+      (h) =>
+        h.id !== primary.id &&
+        Math.hypot(h.uv[0] - primary.uv[0], h.uv[1] - primary.uv[1]) < 0.045
+    );
+    if (coLocated.length === 0) return primary;
+    const seenIds = new Set(primary.actions.map((a) => a.id));
+    const mergedActions = [...primary.actions];
+    for (const child of coLocated) {
+      for (const act of child.actions) {
+        if (!seenIds.has(act.id)) {
+          seenIds.add(act.id);
+          mergedActions.push(act);
+        }
+      }
+    }
+    return { ...primary, actions: mergedActions };
+  }, [activeHotspotId, furnitureHotspots]);
 
   const effectiveNpcs = useMemo<VenueNpcTrigger[]>(
     () =>
@@ -979,7 +1042,13 @@ export function RoomSceneStage({
           }
           stopCameraSpring();
           camRuntimeRef.current.mode = 'manual_hold';
-          setIsCameraFocusing(false);
+          clearFocusingRaf();
+          if (focusRafRef.current === null) {
+            focusRafRef.current = window.requestAnimationFrame(() => {
+              focusRafRef.current = null;
+              setIsCameraFocusing(false);
+            });
+          }
         }
         if (moved) {
           const nextPan = clampScenePanPx(
@@ -1204,7 +1273,7 @@ export function RoomSceneStage({
   );
   beginEntryRef.current = beginSmoothRoomEntry;
 
-  const activeSky = state.clock.skyIcon;
+  const activeSky = skyOverride ?? state.clock.skyIcon;
   const activeWeather = state.clock.weather;
   const skyPreset = resolveSkyWeatherLighting(activeSky, activeWeather);
   const selectedAdjCenterUv =
@@ -1282,26 +1351,31 @@ export function RoomSceneStage({
   const noopBuild = useCallback(() => {}, []);
 
   const handleEnterHomeBuild = useCallback(() => {
-    if (!isLive3dLoft || !currentVenue.isBuildable) return;
+    if (!canBuildVenue) return;
     dismissAllFloatingUi();
     stopCameraSpring();
     onChangeHomeBuildOpen?.(true);
-  }, [currentVenue.isBuildable, dismissAllFloatingUi, isLive3dLoft, onChangeHomeBuildOpen, stopCameraSpring]);
+  }, [canBuildVenue, dismissAllFloatingUi, onChangeHomeBuildOpen, stopCameraSpring]);
 
   const handleExitHomeBuild = useCallback(() => {
     const cleanState = homeBuildCtrl.prepareCleanStateForExit();
     const nextSerialized = serializeHomeBuildState(cleanState, draftPresetId);
-    onDispatch({ type: 'SAVE_HOME_BUILD', homeBuild: nextSerialized });
+    if (currentVenue.id === 'ginza_boss_loft') {
+      onDispatch({ type: 'SAVE_HOME_BUILD', homeBuild: nextSerialized });
+    } else {
+      onDispatch({ type: 'SAVE_VENUE_BUILD', venueId: currentVenue.id, buildState: nextSerialized });
+    }
     const safeXZ = resolveSafeLoftSpawnXZ(cleanState);
     walkCtrl.setActorUvImmediate(
       'boss',
       worldXZToIsoUv(safeXZ[0], safeXZ[1], bundle.orthoHeightUnits, bundle.aspectRatio)
     );
     onChangeHomeBuildOpen?.(false);
-    onPushToast('已儲存閣樓配置');
+    onPushToast(currentVenue.id === 'ginza_boss_loft' ? '已儲存閣樓配置' : '已儲存場館配置');
   }, [
     bundle.aspectRatio,
     bundle.orthoHeightUnits,
+    currentVenue.id,
     draftPresetId,
     homeBuildCtrl,
     onChangeHomeBuildOpen,
@@ -1482,6 +1556,7 @@ export function RoomSceneStage({
                   walkCtrl.commandBossWalkToAnchor(guestUv);
                   nudgeCameraForTargetUv(guestUv, 'furniture');
                   setActiveNpcId(selectedNpc.npcId);
+                  playChibiGreeting(selectedNpc.npcId);
                 } else {
                   dismissAllFloatingUi();
                 }
@@ -1547,6 +1622,7 @@ export function RoomSceneStage({
                   tabIndex={0}
                   aria-label={hs.label}
                   title={hs.label}
+                  data-onboarding-target={hs.iconKind === 'treatment_bed' ? 'hotspot-treatment-bed' : undefined}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (suppressHotspotClickRef.current) return;
@@ -1628,8 +1704,8 @@ export function RoomSceneStage({
           <div
             className="nagi-pop-in absolute z-30 pointer-events-none -translate-x-1/2 whitespace-nowrap"
             style={{
-              left: Math.max(48, Math.min(stageSize.w - 48, guestScreenPos.sx)),
-              top: Math.max(topOffsetPx + 24, Math.min(stageSize.h - 28, guestScreenPos.sy + 4)),
+              left: clampWithDeadzone(guestScreenPos.sx, 48, stageSize.w - 48, 0.5),
+              top: clampWithDeadzone(guestScreenPos.sy + 4, topOffsetPx + 24, stageSize.h - 28, 0.5),
             }}
           >
             <div
@@ -1684,8 +1760,8 @@ export function RoomSceneStage({
           <div
             className="nagi-pop-in absolute z-30 pointer-events-none -translate-x-1/2 whitespace-nowrap"
             style={{
-              left: Math.max(48, Math.min(stageSize.w - 48, bossScreenPos.sx)),
-              top: Math.max(topOffsetPx + 24, Math.min(stageSize.h - 28, bossScreenPos.sy + 4)),
+              left: clampWithDeadzone(bossScreenPos.sx, 48, stageSize.w - 48, 0.5),
+              top: clampWithDeadzone(bossScreenPos.sy + 4, topOffsetPx + 24, stageSize.h - 28, 0.5),
             }}
           >
             <div
@@ -1763,54 +1839,74 @@ export function RoomSceneStage({
         </div>
       )}
 
-      {/* Low-Interference Translucent Top Location Tag + Wall Preview & Home Build Entry */}
-      {!homeBuildActive && (
-        <div
-          className="absolute left-3 right-3 flex items-center justify-between gap-2 z-20 pointer-events-none transition-[top] duration-200"
-          style={{ top: topOffsetPx }}
-        >
-          <div
-            className="px-2.5 py-1 rounded-full flex items-center gap-1.5 pointer-events-auto min-w-0 max-w-[54%] border shadow-sm"
-            style={{
-              backgroundColor: 'rgba(255, 253, 249, 0.72)',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
-              borderColor: 'rgba(255, 255, 255, 0.92)',
-            }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: '#6ECBAE' }} />
-            <span className="block truncate text-[11.5px] font-bold whitespace-nowrap" style={{ color: 'var(--nagi-ink)' }}>
-              {getConciseVenueAlias(currentVenue.id, currentVenue.name)}
-            </span>
-          </div>
-
-          {isLive3dLoft && currentVenue.isBuildable && (
-            <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
-              <WallPreviewTogglePill
-                compact
-                settings={loftBuildSettings}
-                onChangeSettings={(patch) => setBuildShadingPatch((prev) => ({ ...prev, ...patch }))}
-              />
-              <button
-                type="button"
-                data-enter-home-build="true"
-                onClick={handleEnterHomeBuild}
-                className="pointer-events-auto h-7 px-2.5 rounded-full flex items-center gap-1 border shadow-sm text-[11.5px] font-bold cursor-pointer transition hover:scale-105 active:scale-95 shrink-0 whitespace-nowrap"
-                style={{
-                  backgroundColor: 'rgba(255, 253, 249, 0.88)',
-                  backdropFilter: 'blur(12px)',
-                  WebkitBackdropFilter: 'blur(12px)',
-                  borderColor: 'rgba(255, 255, 255, 0.96)',
-                  color: 'var(--nagi-ink)',
-                }}
-              >
-                <BuildHammerBadgeIcon size={13} />
-                <span>建造</span>
-              </button>
+      {/* Wall Preview, Corridor Instant Switch & Home Build Entry (Top-left location text pill removed per 原 #3) */}
+      {!homeBuildActive &&
+        (currentVenue.id === 'ginza_boss_loft' || currentVenue.id === 'spa_hq' || canBuildVenue) && (() => {
+          const isCorridorVenue =
+            currentVenue.id === 'ginza_boss_loft' || currentVenue.id === 'spa_hq';
+          const corridorLabel = currentVenue.id === 'ginza_boss_loft' ? '前往本店' : '前往私宅';
+          return (
+            <div
+              className="absolute left-3 right-3 flex items-center justify-end gap-2 z-20 pointer-events-none transition-[top] duration-200"
+              style={{ top: topOffsetPx }}
+            >
+              <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
+                {isCorridorVenue && (
+                  <button
+                    type="button"
+                    data-onboarding-target="corridor-switch"
+                    onClick={() => {
+                      if (onCorridorQuickSwitch) {
+                        onCorridorQuickSwitch();
+                      } else {
+                        onDispatch({ type: 'SWITCH_HOME_SALON_CORRIDOR' });
+                      }
+                    }}
+                    className="pointer-events-auto h-7 px-2.5 rounded-full flex items-center gap-1 border shadow-sm text-[11.5px] font-bold cursor-pointer transition hover:scale-105 active:scale-95 shrink-0 whitespace-nowrap"
+                    style={{
+                      backgroundColor: 'rgba(255, 253, 249, 0.90)',
+                      backdropFilter: 'blur(12px)',
+                      WebkitBackdropFilter: 'blur(12px)',
+                      borderColor: 'rgba(74, 147, 121, 0.34)',
+                      color: 'var(--nagi-ink)',
+                    }}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <rect x="3" y="3" width="6.5" height="14" rx="1.4" stroke="#3F8D7B" strokeWidth="1.7" />
+                      <path d="M11 10h6M14.5 7l2.5 3-2.5 3" stroke="#3F8D7B" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span>{corridorLabel}</span>
+                  </button>
+                )}
+                {canBuildVenue && isLive3dLoft && (
+                  <WallPreviewTogglePill
+                    compact
+                    settings={loftBuildSettings}
+                    onChangeSettings={(patch) => setBuildShadingPatch((prev) => ({ ...prev, ...patch }))}
+                  />
+                )}
+                {canBuildVenue && (
+                  <button
+                    type="button"
+                    data-enter-home-build="true"
+                    onClick={handleEnterHomeBuild}
+                    className="pointer-events-auto h-7 px-2.5 rounded-full flex items-center gap-1 border shadow-sm text-[11.5px] font-bold cursor-pointer transition hover:scale-105 active:scale-95 shrink-0 whitespace-nowrap"
+                    style={{
+                      backgroundColor: 'rgba(255, 253, 249, 0.88)',
+                      backdropFilter: 'blur(12px)',
+                      WebkitBackdropFilter: 'blur(12px)',
+                      borderColor: 'rgba(255, 255, 255, 0.96)',
+                      color: 'var(--nagi-ink)',
+                    }}
+                  >
+                    <BuildHammerBadgeIcon size={13} />
+                    <span>建造</span>
+                  </button>
+                )}
+              </div>
             </div>
-          )}
-        </div>
-      )}
+          );
+        })()}
 
       {/* Mobile-First P2+ Stacked In-Game Home Build Overlay */}
       {homeBuildActive && (
@@ -1824,6 +1920,10 @@ export function RoomSceneStage({
           topOffsetPx={topOffsetPx}
           lookY={1.2}
           onExitBuildMode={handleExitHomeBuild}
+          onDiscardAndExit={() => {
+            setDraftLoftState(persistedLoftState);
+            onChangeHomeBuildOpen?.(false);
+          }}
         />
       )}
 
@@ -1832,8 +1932,8 @@ export function RoomSceneStage({
         <div
           data-floating-ui="true"
           style={{
-            left: Math.max(84, Math.min(stageSize.w - 84, selectedAdjScreenPos.sx)),
-            top: Math.max(topOffsetPx + 74, Math.min(stageSize.h - 76, selectedAdjScreenPos.sy)),
+            left: clampWithDeadzone(selectedAdjScreenPos.sx, 84, stageSize.w - 84, 0.5),
+            top: clampWithDeadzone(selectedAdjScreenPos.sy, topOffsetPx + 74, stageSize.h - 76, 0.5),
             transform: 'translate(-50%, -50%)',
           }}
           className="absolute z-30 pointer-events-auto"

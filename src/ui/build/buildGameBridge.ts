@@ -7,12 +7,81 @@ import type {
 } from '../scene/bakedVenueManifest.ts';
 import type { ResolvedFurnitureHotspot } from '../scene/roomFurnitureHotspots.ts';
 import {
+  resolveVenueGridBounds,
+  type BuildGridBounds,
+  type BuildVenueTier,
+} from './buildModeCoreTypes.ts';
+import {
   cellKey,
   resolveSpriteMeta,
   type DetectedRoomRegion,
   type SimsBuildState,
   type TimeOfDayPreset,
 } from './buildModeTypes.ts';
+
+export type { BuildGridBounds, BuildVenueTier };
+
+export function resolveVenueBuildGridBounds(
+  venueId = 'ginza_boss_loft',
+  tierOverride?: BuildVenueTier
+): BuildGridBounds {
+  return resolveVenueGridBounds(venueId, tierOverride);
+}
+
+const ESSENTIAL_CATALOGS_BY_VENUE: Readonly<Record<string, ReadonlySet<string>>> = {
+  ginza_boss_loft: new Set([
+    'f003_hinoki_cold_plunge_barrel',
+    'f107_cashmere_throw_lounge_daybed',
+  ]),
+  spa_hq: new Set([
+    'f107_cashmere_throw_lounge_daybed',
+    'f003_hinoki_cold_plunge_barrel',
+  ]),
+  canal_sento: new Set([
+    'f003_hinoki_cold_plunge_barrel',
+    'f054_hinoki_cypress_steam_bench',
+  ]),
+};
+
+export function isCatalogEssentialForVenue(venueId: string, catalogId: string): boolean {
+  const set = ESSENTIAL_CATALOGS_BY_VENUE[venueId] ?? ESSENTIAL_CATALOGS_BY_VENUE.ginza_boss_loft;
+  return set.has(catalogId);
+}
+
+export function propagateEssentialLocks(
+  state: SimsBuildState,
+  venueId = state.venueId ?? 'ginza_boss_loft'
+): SimsBuildState {
+  const bounds = state.bounds ?? resolveVenueGridBounds(venueId, state.gridTier);
+  const lockedCatalogSeen = new Set<string>();
+  let changed = state.venueId !== venueId || !state.bounds;
+
+  const nextProps = state.props.map((p) => {
+    if (p.lockedEssential === true) {
+      lockedCatalogSeen.add(p.catalogId);
+      return p;
+    }
+    if (p.lockedEssential === false) {
+      return p;
+    }
+    const isSeeded = p.instanceId.startsWith('starter_') || p.instanceId.startsWith('loft_');
+    if (isSeeded && isCatalogEssentialForVenue(venueId, p.catalogId) && !lockedCatalogSeen.has(p.catalogId)) {
+      lockedCatalogSeen.add(p.catalogId);
+      changed = true;
+      return { ...p, lockedEssential: true };
+    }
+    return p;
+  });
+
+  if (!changed) return state;
+  return {
+    ...state,
+    venueId,
+    gridTier: bounds.tier,
+    bounds,
+    props: nextProps,
+  };
+}
 
 const CAM_RIGHT: readonly [number, number, number] = [0.70710677, 0.0, -0.70710677];
 const CAM_UP: readonly [number, number, number] = [-0.38864663, 0.8354087, -0.38864663];
@@ -44,11 +113,12 @@ export function skyToBuildTimePreset(sky: SkyIcon, hour: number): TimeOfDayPrese
 export function buildStateToVenueNav(
   state: SimsBuildState,
   rooms: ReadonlyArray<DetectedRoomRegion>,
-  cellToRoom: Map<string, DetectedRoomRegion>
+  cellToRoom: Map<string, DetectedRoomRegion>,
+  venueId = state.venueId ?? 'ginza_boss_loft'
 ): VenueNavGraph {
   const navRooms: Record<string, VenueRoomNavSpec> = {};
   const zoneIdForRoom = (r: DetectedRoomRegion) =>
-    r.index === 0 ? 'ginza_boss_loft' : `ginza_boss_loft__room_${r.index + 1}`;
+    r.index === 0 ? venueId : `${venueId}__room_${r.index + 1}`;
 
   for (const r of rooms) {
     const zid = zoneIdForRoom(r);
@@ -126,19 +196,21 @@ export function buildStateToGamePlacedProps(
   state: SimsBuildState,
   cellToRoom: Map<string, DetectedRoomRegion>,
   orthoHeightUnits = 24.0,
-  aspectRatio = 1.25
+  aspectRatio = 1.25,
+  venueId = state.venueId ?? 'ginza_boss_loft'
 ): PlacedPropInstance[] {
   const out: PlacedPropInstance[] = [];
   for (const p of state.props) {
     const meta = resolveSpriteMeta(p.catalogId, p.yawDeg);
     if (!meta) continue;
     const rm = cellToRoom.get(cellKey(Math.floor(p.wx), Math.floor(p.wz)));
-    const zoneId = !rm || rm.index === 0 ? 'ginza_boss_loft' : `ginza_boss_loft__room_${rm.index + 1}`;
+    const zoneId = !rm || rm.index === 0 ? venueId : `${venueId}__room_${rm.index + 1}`;
     const hx = meta.sizeX_m * 0.44;
     const hz = meta.sizeZ_m * 0.44;
+    const isSurfaceStacked = Boolean(p.hostPropId) || p.floorY > 0.01;
     out.push({
       instanceId: p.instanceId,
-      venueId: 'ginza_boss_loft',
+      venueId,
       spriteKey: meta.spriteKey,
       catalogId: p.catalogId,
       label: meta.labelZh,
@@ -149,7 +221,7 @@ export function buildStateToGamePlacedProps(
       shadowRadiusM: Math.max(meta.sizeX_m, meta.sizeZ_m) * 0.35,
       worldPosXZ: [p.wx, p.wz],
       worldBoxXZ: [p.wx - hx, p.wz - hz, p.wx + hx, p.wz + hz],
-      blocksWalk: true,
+      blocksWalk: !isSurfaceStacked,
       isLamp: meta.isLamp,
       isActiveRoom: true,
     });
@@ -161,31 +233,43 @@ export function buildStateToGameHotspots(
   state: SimsBuildState,
   baseHotspots: ReadonlyArray<ResolvedFurnitureHotspot>,
   orthoHeightUnits = 24.0,
-  aspectRatio = 1.25
+  aspectRatio = 1.25,
+  venueId = state.venueId ?? 'ginza_boss_loft'
 ): ResolvedFurnitureHotspot[] {
-  const findActionTemplate = (id: string) => baseHotspots.find((h) => h.id === id);
+  const findActionTemplate = (...ids: string[]) => {
+    for (const id of ids) {
+      const hit = baseHotspots.find((h) => h.id === id);
+      if (hit) return hit;
+    }
+    return undefined;
+  };
   const out: ResolvedFurnitureHotspot[] = [];
 
   for (const p of state.props) {
     let tpl: ResolvedFurnitureHotspot | undefined;
-    if (p.catalogId === 'f095_chesterfield_tufted_sofa_3seat') tpl = findActionTemplate('loft_sofa');
-    else if (p.catalogId === 'f107_cashmere_throw_lounge_daybed') tpl = findActionTemplate('loft_bed');
-    else if (p.catalogId === 'f003_hinoki_cold_plunge_barrel') tpl = findActionTemplate('loft_bath');
-    else if (p.catalogId === 'f054_hinoki_cypress_steam_bench') {
-      tpl = findActionTemplate('loft_bar') ?? findActionTemplate('loft_sofa');
+    if (p.catalogId === 'f095_chesterfield_tufted_sofa_3seat') {
+      tpl = findActionTemplate('loft_sofa', 'hq_rest_bed', 'sento_tatami');
+    } else if (p.catalogId === 'f107_cashmere_throw_lounge_daybed') {
+      tpl = findActionTemplate('loft_bed', 'hq_treat_bed', 'hq_rest_bed');
+    } else if (p.catalogId === 'f003_hinoki_cold_plunge_barrel') {
+      tpl = findActionTemplate('loft_bath', 'hq_vip_bath', 'sento_main_bath');
+    } else if (p.catalogId === 'f054_hinoki_cypress_steam_bench') {
+      tpl = findActionTemplate('loft_bar', 'hq_tea_nook', 'sento_sauna', 'loft_sofa');
     }
     if (!tpl) continue;
 
     out.push({
       ...tpl,
       id: `${tpl.id}__${p.instanceId}`,
-      zoneId: 'ginza_boss_loft',
+      zoneId: tpl.zoneId || venueId,
+      lockedEssential: Boolean(p.lockedEssential || tpl.lockedEssential),
       uv: worldXZToIsoUv(p.wx, p.wz, orthoHeightUnits, aspectRatio),
     });
   }
 
-  // Locate exterior doorway on the perimeter for exit to city map (`loft_door`)
-  const doorTpl = findActionTemplate('loft_door');
+  // Locate exterior doorway on the perimeter for exit to city map
+  const doorTpl = findActionTemplate('loft_door', 'hq_front_door', 'sento_door') ??
+    baseHotspots.find((h) => h.iconKind === 'door_exit');
   if (doorTpl) {
     const extDoors = new Map<string, Array<(typeof state.walls)[string]>>();
     for (const w of Object.values(state.walls)) {
@@ -232,7 +316,8 @@ export function buildStateToGameHotspots(
 
     out.push({
       ...doorTpl,
-      zoneId: 'ginza_boss_loft',
+      zoneId: doorTpl.zoneId || venueId,
+      lockedEssential: true,
       uv: worldXZToIsoUv(doorWx, doorWz, orthoHeightUnits, aspectRatio),
     });
   }
@@ -250,6 +335,7 @@ export function resolveSafeLoftSpawnXZ(
 ): [number, number] {
   const propBoxes = state.props
     .map((p) => {
+      if (p.hostPropId || p.floorY > 0.01) return null;
       const meta = resolveSpriteMeta(p.catalogId, p.yawDeg);
       if (!meta) return null;
       return {
@@ -275,9 +361,18 @@ export function resolveSafeLoftSpawnXZ(
       bestAnyDist = dist;
       bestAny = [cx, cz];
     }
+    const nearBackWall = Array.from(state.floorCells).some((other) => {
+      const [ox, oz] = other.split(',').map(Number);
+      return (ox === gx - 1 && oz === gz && !state.floorCells.has(`${gx - 1},${gz}`)) ||
+        (oz === gz - 1 && ox === gx && !state.floorCells.has(`${gx},${gz - 1}`));
+    });
+    const backWallPenalty =
+      (!state.floorCells.has(`${gx - 1},${gz}`) || !state.floorCells.has(`${gx},${gz - 1}`) || nearBackWall)
+        ? 0.48
+        : 0;
     const blocked = propBoxes.some((b) => cx >= b.x0 && cx <= b.x1 && cz >= b.z0 && cz <= b.z1);
-    if (!blocked && dist < bestClearDist) {
-      bestClearDist = dist;
+    if (!blocked && dist + backWallPenalty < bestClearDist) {
+      bestClearDist = dist + backWallPenalty;
       bestClear = [cx, cz];
     }
   }

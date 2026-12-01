@@ -1,12 +1,21 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactElement } from 'react';
+import {
+  synthesizePlayerDigest,
+  type CharacterMemoryState,
+  type RawMemoryEntry,
+} from '../../core/characterMemory.ts';
 import { decomposeWorldMinutes } from '../../core/clock.ts';
-import type { GameState, RegistryBundle } from '../../core/types.ts';
+import type { GameAction, GameState, RegistryBundle } from '../../core/types.ts';
 import type { DebugPlaceholderSlot } from '../assets/assetResolver.ts';
+import { requestNpcShortReply } from '../chat/deepseekNpcChat.ts';
 import { BrightButton, GlassPanel } from '../primitives/GlassPrimitives.tsx';
 import { CheckIcon, ClockSlotIcon } from '../primitives/VectorIcons.tsx';
 import { CraftedReservationTicketCard } from './PhoneAppLogos.tsx';
 
 export interface ThreadPreviewSpec {
+  id?: string;
+  messageId?: string;
+  npcId?: string;
   slot: DebugPlaceholderSlot;
   time: string;
   snippet: string;
@@ -22,6 +31,55 @@ interface ExtraChatMsg {
   sender: 'player' | 'client';
   text: string;
   time: string;
+  isSystemNote?: boolean;
+}
+
+const MAX_FREE_CHAT_TURNS = 10;
+const TYPING_BEAT_1_MS = 1250;
+const TYPING_BEAT_2_MS = 1550;
+const REPLY_TYPING_MS = 1250;
+const TYPING_SEEN_STORAGE_KEY = 'nagi_phone_typing_seen_v1';
+
+function loadRevealedMessageIds(): string[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(TYPING_SEEN_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string' && x.length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+const revealedMessageIds = new Set<string>(loadRevealedMessageIds());
+
+function persistRevealedMessageIds(): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(
+        TYPING_SEEN_STORAGE_KEY,
+        JSON.stringify(Array.from(revealedMessageIds))
+      );
+    }
+  } catch {
+    // ignore storage errors in restricted environments
+  }
+}
+
+function markMessageTypingSeen(msgId: string): void {
+  if (!msgId) return;
+  if (!revealedMessageIds.has(msgId)) {
+    revealedMessageIds.add(msgId);
+    persistRevealedMessageIds();
+  }
+}
+
+function clearAllRevealedMessageIds(): void {
+  revealedMessageIds.clear();
+  persistRevealedMessageIds();
 }
 
 type ThreadFilterKind = 'all' | 'unread' | 'booking' | 'regular';
@@ -179,11 +237,41 @@ function TypingDotsBubble(): ReactElement {
   );
 }
 
+function resolveRelationshipLabel(state: GameState, npcId: string): string {
+  const npc = state.npcs[npcId];
+  if (!npc) return '熟客';
+  if (npc.affinityStage >= 4) return '親近熟客';
+  if (npc.affinityStage >= 2) return '熟稔常客';
+  if (npc.met) return '認識不久';
+  return '預約新客';
+}
+
+function resolveMoodHint(state: GameState): string {
+  const t = state.needs.tension;
+  if (t >= 70) return '忙碌微緊繃';
+  if (state.needs.energy >= 65) return '輕鬆愉快';
+  return '平穩放鬆';
+}
+
+function buildFreeChatSummary(
+  npcName: string,
+  msgs: readonly ExtraChatMsg[],
+  turns: number
+): string {
+  const snippets = msgs
+    .filter((m) => !m.isSystemNote)
+    .slice(-4)
+    .map((m) => m.text.trim())
+    .filter(Boolean);
+  const tail = snippets.length > 0 ? snippets[snippets.length - 1].slice(0, 22) : '近況日常';
+  return `與${npcName}手機閒聊 ${turns} 回（${tail}）`;
+}
+
 /**
  * Authentic 2-Way Boutique Chat App (`UI_STANDARD` Rules 1-16):
- * - Scalable Frosted Filter Dropdown for growing character roster + breathable top padding
- * - Crisp `以下為新訊息` unread divider line separating history from incoming messages
- * - `+` Designed Gradient+Logo Topic Banner Sheet; Send button unlocks only after topic selection
+ * - Persisted single-play typing (`localStorage: nagi_phone_typing_seen_v1`) + auto `MARK_PHONE_READ`
+ * - Human-cadence typing timers (`1,250ms` + `1,550ms`, `1,250ms` reply) + tap-anywhere to skip
+ * - 10-Turn Dynamic "自由閒聊" mode wired to `requestNpcShortReply` + `CharacterMemory` digest
  */
 export function MessagesStylizedPanel({
   state,
@@ -198,6 +286,9 @@ export function MessagesStylizedPanel({
   typingReplayNonce,
   onAcceptBooking,
   onCounterBooking,
+  onDispatch,
+  onCommitFreeChatSummary,
+  characterMemoryByNpc,
 }: {
   state: GameState;
   registries: RegistryBundle;
@@ -211,8 +302,10 @@ export function MessagesStylizedPanel({
   typingReplayNonce: number;
   onAcceptBooking: () => void;
   onCounterBooking: (startMin: number, slotIdx: number) => void;
+  onDispatch?: (action: GameAction) => void;
+  onCommitFreeChatSummary?: (npcId: string, summary: string, turns: number) => void;
+  characterMemoryByNpc?: Record<string, CharacterMemoryState>;
 }): ReactElement {
-  const [seenThreads, setSeenThreads] = useState<Record<number, boolean>>({});
   const [typingStage, setTypingStage] = useState<0 | 1 | 2>(2);
   const [counterEditOpen, setCounterEditOpen] = useState<boolean>(false);
   const [selectedOffsetSlot, setSelectedOffsetSlot] = useState<number>(0);
@@ -223,6 +316,19 @@ export function MessagesStylizedPanel({
   const [phrasePopoverOpen, setPhrasePopoverOpen] = useState<boolean>(false);
   const [threadFilter, setThreadFilter] = useState<ThreadFilterKind>('all');
   const [filterDropdownOpen, setFilterDropdownOpen] = useState<boolean>(false);
+
+  // 10-turn Free Chat state per thread
+  const [freeChatActiveByThread, setFreeChatActiveByThread] = useState<Record<number, boolean>>({});
+  const [freeChatTurnByThread, setFreeChatTurnByThread] = useState<Record<number, number>>({});
+  const [freeChatClosedByThread, setFreeChatClosedByThread] = useState<Record<number, boolean>>({});
+
+  const typingTimersRef = useRef<{ t1: number | null; t2: number | null }>({ t1: null, t2: null });
+  const replyTimerRef = useRef<number | null>(null);
+  const pendingReplyRef = useRef<{ threadIdx: number; msgId: string; text: string; time: string } | null>(null);
+  const playingMsgIdRef = useRef<string | null>(null);
+  const prevReplayNonceRef = useRef<number>(typingReplayNonce);
+  const freeChatSessionMsgsRef = useRef<Record<number, ExtraChatMsg[]>>({});
+  const freeChatRequestGenRef = useRef<number>(0);
 
   const cal = registries.gameplay.calendarAndTime;
   const heroRoomUrl = '/_temp_placeholders/rooms/spa_hq_main_2k.webp';
@@ -251,68 +357,294 @@ export function MessagesStylizedPanel({
       : demoEndSnap.timeHHMM;
 
   useEffect(() => {
-    if (typingReplayNonce > 0) {
-      setSeenThreads({});
+    if (typingReplayNonce > 0 && typingReplayNonce !== prevReplayNonceRef.current) {
+      prevReplayNonceRef.current = typingReplayNonce;
+      clearAllRevealedMessageIds();
+      playingMsgIdRef.current = null;
     }
-  }, [typingReplayNonce, bookingCardStyle]);
+  }, [typingReplayNonce]);
 
   useEffect(() => {
-    // Reset composer selection when switching chats so player starts fresh
     setSelectedTopicIdx(null);
     setDraftText('');
     setPhrasePopoverOpen(false);
   }, [selectedThreadIdx]);
 
+  const currentOpenIdx = messagesFlow === 'two_level_a' ? selectedThreadIdx : 0;
+  const currentOpenThread = currentOpenIdx !== null ? threads[currentOpenIdx] ?? null : null;
+  const currentOpenMsgId = currentOpenThread
+    ? currentOpenThread.messageId ?? currentOpenThread.id ?? `thread_${currentOpenThread.slot.slotKey}`
+    : null;
+  const currentOpenUnread = Boolean(currentOpenThread?.unread);
+  const currentOpenInboxMsgId = currentOpenThread?.messageId;
+
   useEffect(() => {
-    const threadKey = messagesFlow === 'two_level_a' ? selectedThreadIdx : 0;
-    if (threadKey === null) return;
-    if (seenThreads[threadKey]) {
+    if (typingTimersRef.current.t1 !== null) {
+      window.clearTimeout(typingTimersRef.current.t1);
+      typingTimersRef.current.t1 = null;
+    }
+    if (typingTimersRef.current.t2 !== null) {
+      window.clearTimeout(typingTimersRef.current.t2);
+      typingTimersRef.current.t2 = null;
+    }
+
+    if (!currentOpenMsgId) return;
+
+    // Auto-dispatch MARK_PHONE_READ immediately on opening an unread message thread
+    if (currentOpenUnread && currentOpenInboxMsgId && onDispatch) {
+      onDispatch({ type: 'MARK_PHONE_READ', messageId: currentOpenInboxMsgId });
+    }
+
+    const alreadySeen = revealedMessageIds.has(currentOpenMsgId);
+    const shouldPlay =
+      !alreadySeen &&
+      (currentOpenUnread || playingMsgIdRef.current === currentOpenMsgId || typingReplayNonce > 0);
+
+    if (!shouldPlay) {
       setTypingStage(2);
       return;
     }
 
+    playingMsgIdRef.current = currentOpenMsgId;
     setTypingStage(0);
-    const t1 = window.setTimeout(() => setTypingStage(1), 340);
-    const t2 = window.setTimeout(() => {
+
+    typingTimersRef.current.t1 = window.setTimeout(() => {
+      typingTimersRef.current.t1 = null;
+      setTypingStage(1);
+    }, TYPING_BEAT_1_MS);
+
+    typingTimersRef.current.t2 = window.setTimeout(() => {
+      typingTimersRef.current.t2 = null;
       setTypingStage(2);
-      setSeenThreads((prev) => ({ ...prev, [threadKey]: true }));
-    }, 620);
+      markMessageTypingSeen(currentOpenMsgId);
+    }, TYPING_BEAT_1_MS + TYPING_BEAT_2_MS);
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      if (typingTimersRef.current.t1 !== null) {
+        window.clearTimeout(typingTimersRef.current.t1);
+        typingTimersRef.current.t1 = null;
+      }
+      if (typingTimersRef.current.t2 !== null) {
+        window.clearTimeout(typingTimersRef.current.t2);
+        typingTimersRef.current.t2 = null;
+      }
     };
-  }, [selectedThreadIdx, messagesFlow, typingReplayNonce, bookingCardStyle, seenThreads]);
+  }, [currentOpenMsgId, currentOpenUnread, currentOpenInboxMsgId, typingReplayNonce, bookingCardStyle, onDispatch]);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+        replyTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const commitFreeChatWrapUp = (threadIdx: number, turns: number) => {
+    const th = threads[threadIdx] ?? threads[0];
+    const npcId = th.npcId ?? th.slot.slotKey;
+    const sessionMsgs = freeChatSessionMsgsRef.current[threadIdx] ?? [];
+    const summary = buildFreeChatSummary(th.slot.displayName, sessionMsgs, turns);
+    setFreeChatActiveByThread((prev) => ({ ...prev, [threadIdx]: false }));
+    setFreeChatClosedByThread((prev) => ({ ...prev, [threadIdx]: true }));
+    setExtraByThread((prev) => ({
+      ...prev,
+      [threadIdx]: [
+        ...(prev[threadIdx] ?? []),
+        {
+          id: `fc-end-${threadIdx}-${Date.now()}`,
+          sender: 'client',
+          text: `自由閒聊已收尾（${turns}/${MAX_FREE_CHAT_TURNS}）`,
+          time: state.clock.timeHHMM,
+          isSystemNote: true,
+        },
+      ],
+    }));
+    onCommitFreeChatSummary?.(npcId, summary, turns);
+  };
+
+  const handleSkipActiveTyping = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const isTypingMsg = typingStage < 2;
+    const isTypingReply = replyTypingThread !== null && replyTypingThread === currentOpenIdx;
+    if (!isTypingMsg && !isTypingReply) return;
+
+    e.stopPropagation();
+
+    if (isTypingMsg && currentOpenMsgId) {
+      if (typingTimersRef.current.t1 !== null) {
+        window.clearTimeout(typingTimersRef.current.t1);
+        typingTimersRef.current.t1 = null;
+      }
+      if (typingTimersRef.current.t2 !== null) {
+        window.clearTimeout(typingTimersRef.current.t2);
+        typingTimersRef.current.t2 = null;
+      }
+      markMessageTypingSeen(currentOpenMsgId);
+      setTypingStage(2);
+    }
+
+    if (isTypingReply && pendingReplyRef.current) {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+        replyTimerRef.current = null;
+      }
+      const pending = pendingReplyRef.current;
+      pendingReplyRef.current = null;
+      setReplyTypingThread((cur) => (cur === pending.threadIdx ? null : cur));
+      setExtraByThread((prev) => ({
+        ...prev,
+        [pending.threadIdx]: [
+          ...(prev[pending.threadIdx] ?? []),
+          { id: `${pending.msgId}-r`, sender: 'client', text: pending.text, time: pending.time },
+        ],
+      }));
+    }
+  };
 
   const handleSendText = (threadIdx: number, rawText: string, fallbackReply = '好，我知道了！') => {
     const clean = rawText.trim();
     if (!clean || replyTypingThread === threadIdx) return;
 
+    const isFreeMode = Boolean(freeChatActiveByThread[threadIdx]);
+    const currentTurn = freeChatTurnByThread[threadIdx] ?? 0;
+    if (isFreeMode && currentTurn >= MAX_FREE_CHAT_TURNS) {
+      commitFreeChatWrapUp(threadIdx, currentTurn);
+      return;
+    }
+
     setPhrasePopoverOpen(false);
     setSelectedTopicIdx(null);
     setDraftText('');
+
     const msgId = `${threadIdx}-${Date.now()}`;
+    const playerMsg: ExtraChatMsg = {
+      id: msgId,
+      sender: 'player',
+      text: clean,
+      time: state.clock.timeHHMM,
+    };
+
     const prevExtras = extraByThread[threadIdx] ?? [];
-    const nextExtras: ExtraChatMsg[] = [
-      ...prevExtras,
-      { id: msgId, sender: 'player', text: clean, time: state.clock.timeHHMM },
-    ];
+    const nextExtras: ExtraChatMsg[] = [...prevExtras, playerMsg];
     setExtraByThread((prev) => ({
       ...prev,
       [threadIdx]: nextExtras,
     }));
     setReplyTypingThread(threadIdx);
 
-    window.setTimeout(() => {
-      setReplyTypingThread((cur) => (cur === threadIdx ? null : cur));
-      setExtraByThread((prev) => ({
-        ...prev,
-        [threadIdx]: [
-          ...(prev[threadIdx] ?? []),
-          { id: `${msgId}-r`, sender: 'client', text: fallbackReply, time: state.clock.timeHHMM },
-        ],
+    if (!isFreeMode) {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+      }
+      pendingReplyRef.current = {
+        threadIdx,
+        msgId,
+        text: fallbackReply,
+        time: state.clock.timeHHMM,
+      };
+      replyTimerRef.current = window.setTimeout(() => {
+        replyTimerRef.current = null;
+        pendingReplyRef.current = null;
+        setReplyTypingThread((cur) => (cur === threadIdx ? null : cur));
+        setExtraByThread((prev) => ({
+          ...prev,
+          [threadIdx]: [
+            ...(prev[threadIdx] ?? []),
+            { id: `${msgId}-r`, sender: 'client', text: fallbackReply, time: state.clock.timeHHMM },
+          ],
+        }));
+      }, REPLY_TYPING_MS);
+      return;
+    }
+
+    // 10-Turn Dynamic Free Chat via `requestNpcShortReply`
+    const th = threads[threadIdx] ?? threads[0];
+    const npcId = th.npcId ?? th.slot.slotKey;
+    const nextTurn = currentTurn + 1;
+    const prevSessionMsgs = freeChatSessionMsgsRef.current[threadIdx] ?? [];
+    const nextSessionWithPlayer = [...prevSessionMsgs, playerMsg];
+    freeChatSessionMsgsRef.current[threadIdx] = nextSessionWithPlayer;
+    setFreeChatTurnByThread((prev) => ({ ...prev, [threadIdx]: nextTurn }));
+
+    const mem = characterMemoryByNpc?.[npcId];
+    const fallbackLedger: RawMemoryEntry[] = mem?.rawLedger ?? [];
+    const playerDigest =
+      mem?.playerDigest && mem.playerDigest.length > 0
+        ? mem.playerDigest
+        : synthesizePlayerDigest(fallbackLedger);
+
+    const history = prevExtras
+      .filter((m) => !m.isSystemNote)
+      .slice(-8)
+      .map((m) => ({
+        sender: m.sender === 'player' ? ('player' as const) : ('npc' as const),
+        text: m.text,
       }));
-    }, 320);
+
+    const gen = ++freeChatRequestGenRef.current;
+    const startTs = performance.now();
+
+    void requestNpcShortReply({
+      npcId,
+      npcName: th.slot.displayName,
+      roleLabel: '熟客',
+      relationshipLabel: resolveRelationshipLabel(state, npcId),
+      moodHint: resolveMoodHint(state),
+      playerDigest,
+      turnIndex: nextTurn,
+      maxTurns: MAX_FREE_CHAT_TURNS,
+      venueName: '凪 本店',
+      mode: 'phone_text',
+      history,
+      userMessage: clean,
+    }).then((res) => {
+      if (freeChatRequestGenRef.current !== gen) return;
+      const elapsed = performance.now() - startTs;
+      const minWait = 0;
+      const maxWait = REPLY_TYPING_MS;
+      const deadzone = 0.5;
+      const rawWait = maxWait - elapsed;
+      const waitMs =
+        minWait >= maxWait || rawWait < minWait + deadzone
+          ? minWait
+          : Math.min(maxWait, Math.max(minWait, rawWait));
+
+      const applyReply = () => {
+        replyTimerRef.current = null;
+        pendingReplyRef.current = null;
+        const replyMsg: ExtraChatMsg = {
+          id: `${msgId}-r`,
+          sender: 'client',
+          text: res.reply,
+          time: state.clock.timeHHMM,
+        };
+        freeChatSessionMsgsRef.current[threadIdx] = [
+          ...(freeChatSessionMsgsRef.current[threadIdx] ?? []),
+          replyMsg,
+        ];
+        setReplyTypingThread((cur) => (cur === threadIdx ? null : cur));
+        setExtraByThread((prev) => ({
+          ...prev,
+          [threadIdx]: [...(prev[threadIdx] ?? []), replyMsg],
+        }));
+
+        if (nextTurn >= MAX_FREE_CHAT_TURNS) {
+          commitFreeChatWrapUp(threadIdx, nextTurn);
+        }
+      };
+
+      pendingReplyRef.current = {
+        threadIdx,
+        msgId,
+        text: res.reply,
+        time: state.clock.timeHHMM,
+      };
+      if (waitMs <= 40) {
+        applyReply();
+      } else {
+        replyTimerRef.current = window.setTimeout(applyReply, waitMs);
+      }
+    });
   };
 
   // LEVEL 1: THREAD LIST WITH SCALABLE FILTER DROPDOWN & BREATHABLE SPACING
@@ -329,6 +661,7 @@ export function MessagesStylizedPanel({
 
     const activeFilterLabel =
       THREAD_FILTER_OPTIONS.find((f) => f.id === threadFilter)?.label ?? '全部對話';
+    const filterArrow = filterDropdownOpen ? '▴' : '▾';
 
     return (
       <div className="h-full overflow-y-auto nagi-scroll px-3.5 pt-3 pb-4 space-y-3">
@@ -346,7 +679,7 @@ export function MessagesStylizedPanel({
           >
             <span>{activeFilterLabel}</span>
             <span className="text-[11px] opacity-60 tabular-nums">({filteredThreads.length})</span>
-            <span className="text-[10px] opacity-70">{filterDropdownOpen ? '▴' : '▾'}</span>
+            <span className="text-[10px] opacity-70">{filterArrow}</span>
           </button>
 
           {filterDropdownOpen && (
@@ -412,6 +745,7 @@ export function MessagesStylizedPanel({
                 <button
                   key={th.slot.slotKey}
                   type="button"
+                  data-onboarding-target={`msg-thread-${idx}`}
                   onClick={() => onSelectThread(idx)}
                   className="w-full px-3 py-2.5 rounded-2xl flex items-center gap-3 text-left transition active:scale-[0.99] cursor-pointer hover:bg-white/70"
                   style={{ backgroundColor: isUnread ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.42)' }}
@@ -481,6 +815,25 @@ export function MessagesStylizedPanel({
   const quickOptions = QUICK_REPLIES_BY_THREAD[activeIdx] ?? QUICK_REPLIES_BY_THREAD[0];
   const currentDraft = selectedTopicIdx !== null ? quickOptions[selectedTopicIdx] ?? null : null;
 
+  const isFreeChat = Boolean(freeChatActiveByThread[activeIdx]);
+  const freeTurn = freeChatTurnByThread[activeIdx] ?? 0;
+  const isFreeChatClosed = Boolean(freeChatClosedByThread[activeIdx]);
+  const freeChatToggleLabel = isFreeChat ? '結束閒聊' : '自由閒聊';
+  const wrapUpBtnLabel = '收尾';
+  const composerPlaceholder = isFreeChat ? '隨意聊聊…' : '傳訊或點 + 選話題…';
+
+  const handleToggleFreeChat = () => {
+    if (isFreeChat) {
+      commitFreeChatWrapUp(activeIdx, freeTurn);
+      return;
+    }
+    freeChatSessionMsgsRef.current[activeIdx] = [];
+    setFreeChatTurnByThread((prev) => ({ ...prev, [activeIdx]: 0 }));
+    setFreeChatClosedByThread((prev) => ({ ...prev, [activeIdx]: false }));
+    setFreeChatActiveByThread((prev) => ({ ...prev, [activeIdx]: true }));
+    setPhrasePopoverOpen(false);
+  };
+
   const renderLeftBubble = (text: string, time: string, showAvatar: boolean, muted = false) => (
     <div className={`flex items-end gap-2 ${muted ? 'opacity-80' : ''}`}>
       {showAvatar ? (
@@ -537,8 +890,69 @@ export function MessagesStylizedPanel({
 
   return (
     <div className="relative h-full overflow-hidden flex flex-col">
-      {/* Scrollable Chat History with comfortable top padding (`pt-3`) and bottom clearance (`pb-24`) */}
-      <div className="flex-1 overflow-y-auto nagi-scroll px-3.5 pt-3 pb-24 space-y-2.5">
+      {/* Compact Free Chat Mode Bar */}
+      <div
+        className="shrink-0 px-3.5 py-1.5 border-b flex items-center justify-between gap-2"
+        style={{
+          backgroundColor: 'rgba(255,255,255,0.68)',
+          borderColor: 'rgba(69,104,114,0.10)',
+        }}
+      >
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleToggleFreeChat}
+            className="px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition active:scale-95"
+            style={{
+              backgroundColor: isFreeChat ? 'var(--nagi-accent)' : 'rgba(255,255,255,0.88)',
+              borderColor: isFreeChat ? 'var(--nagi-accent)' : 'rgba(69,104,114,0.18)',
+              color: isFreeChat ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
+            }}
+          >
+            {freeChatToggleLabel}
+          </button>
+
+          {isFreeChat && (
+            <span
+              className="px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums"
+              style={{
+                backgroundColor: 'var(--nagi-accent-soft)',
+                color: 'var(--nagi-accent)',
+              }}
+            >
+              {freeTurn}/{MAX_FREE_CHAT_TURNS}
+            </span>
+          )}
+        </div>
+
+        {isFreeChat ? (
+          <button
+            type="button"
+            onClick={() => commitFreeChatWrapUp(activeIdx, freeTurn)}
+            className="px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition active:scale-95"
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.9)',
+              borderColor: 'rgba(184,144,102,0.34)',
+              color: '#8B5E2A',
+            }}
+          >
+            {wrapUpBtnLabel}
+          </button>
+        ) : (
+          isFreeChatClosed && (
+            <span className="text-[10.5px] font-semibold" style={{ color: 'var(--nagi-ink-muted)' }}>
+              已收尾
+            </span>
+          )
+        )}
+      </div>
+
+      {/* Scrollable Chat History (tap-anywhere during typing to skip & reveal all bubbles) */}
+      <div
+        onClick={handleSkipActiveTyping}
+        data-onboarding-target={typingStage < 2 ? 'msg-skip-typing' : undefined}
+        className="flex-1 overflow-y-auto nagi-scroll px-3.5 pt-3 pb-24 space-y-2.5"
+      >
         {/* Earlier Read History Bubble */}
         <div className="flex justify-center pb-0.5">
           <span
@@ -618,7 +1032,12 @@ export function MessagesStylizedPanel({
 
                     {bookingReplyState === 'pending' && (
                       <div className="flex items-center gap-2">
-                        <BrightButton variant="primary" className="flex-1 py-2" onClick={onAcceptBooking}>
+                        <BrightButton
+                          variant="primary"
+                          className="flex-1 py-2"
+                          dataOnboardingTarget="msg-accept-booking"
+                          onClick={onAcceptBooking}
+                        >
                           <CheckIcon size={15} />
                           <span>接單</span>
                         </BrightButton>
@@ -644,7 +1063,7 @@ export function MessagesStylizedPanel({
                                 type="button"
                                 disabled={slot.busyConflict}
                                 onClick={() => setSelectedOffsetSlot(idx)}
-                                className="px-2 py-1.5 rounded-xl text-[12px] font-bold tabular-nums border transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center gap-1"
+                                className="px-2 py-1.5 rounded-xl text-[12px] font-bold tabular-nums border transition cursor-pointer disabled:opacity-35 disabled:saturate-50 flex items-center justify-center gap-1"
                                 style={{
                                   backgroundColor: selected ? 'var(--nagi-accent)' : 'rgba(255,255,255,0.86)',
                                   color: selected ? '#FFFFFF' : 'var(--nagi-ink)',
@@ -692,9 +1111,20 @@ export function MessagesStylizedPanel({
                 )}
 
                 {extras.map((ex) =>
-                  ex.sender === 'player'
-                    ? <div key={ex.id}>{renderRightPlayerBubble(ex.text, ex.time)}</div>
-                    : <div key={ex.id}>{renderLeftBubble(ex.text, ex.time, true)}</div>
+                  ex.isSystemNote ? (
+                    <div key={ex.id} className="flex justify-center py-1">
+                      <span
+                        className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold"
+                        style={{ backgroundColor: 'rgba(69,104,114,0.09)', color: 'var(--nagi-accent)' }}
+                      >
+                        {ex.text}
+                      </span>
+                    </div>
+                  ) : ex.sender === 'player' ? (
+                    <div key={ex.id}>{renderRightPlayerBubble(ex.text, ex.time)}</div>
+                  ) : (
+                    <div key={ex.id}>{renderLeftBubble(ex.text, ex.time, true)}</div>
+                  )
                 )}
 
                 {replyTypingThread === activeIdx && (
@@ -714,7 +1144,7 @@ export function MessagesStylizedPanel({
       </div>
 
       {/* Designed Gradient + Vector Logo Topic Banner Sheet */}
-      {phrasePopoverOpen && (
+      {phrasePopoverOpen && !isFreeChat && (
         <>
           <div
             className="fixed inset-0 z-30"
@@ -780,18 +1210,20 @@ export function MessagesStylizedPanel({
           borderColor: 'rgba(255,255,255,0.96)',
         }}
       >
-        <button
-          type="button"
-          onClick={() => setPhrasePopoverOpen((v) => !v)}
-          aria-label="選擇話題"
-          className="w-7 h-7 rounded-full flex items-center justify-center text-[15px] font-bold shrink-0 cursor-pointer transition"
-          style={{
-            backgroundColor: phrasePopoverOpen ? 'var(--nagi-accent)' : 'rgba(24,34,50,0.07)',
-            color: phrasePopoverOpen ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
-          }}
-        >
-          +
-        </button>
+        {!isFreeChat && (
+          <button
+            type="button"
+            onClick={() => setPhrasePopoverOpen((v) => !v)}
+            aria-label="選擇話題"
+            className="w-7 h-7 rounded-full flex items-center justify-center text-[15px] font-bold shrink-0 cursor-pointer transition"
+            style={{
+              backgroundColor: phrasePopoverOpen ? 'var(--nagi-accent)' : 'rgba(24,34,50,0.07)',
+              color: phrasePopoverOpen ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
+            }}
+          >
+            +
+          </button>
+        )}
 
         <input
           type="text"
@@ -800,17 +1232,21 @@ export function MessagesStylizedPanel({
             setDraftText(e.target.value);
             if (selectedTopicIdx !== null) setSelectedTopicIdx(null);
           }}
-          disabled={replyTypingThread === activeIdx}
-          placeholder="傳訊或點 + 選話題…"
+          disabled={replyTypingThread === activeIdx || (isFreeChat && freeTurn >= MAX_FREE_CHAT_TURNS)}
+          placeholder={composerPlaceholder}
           className="flex-1 min-w-0 bg-transparent px-2 py-1 text-[12px] outline-none placeholder:text-slate-400"
           style={{ color: 'var(--nagi-ink)' }}
         />
 
         <button
           type="submit"
-          disabled={!draftText.trim() || replyTypingThread === activeIdx}
+          disabled={
+            !draftText.trim() ||
+            replyTypingThread === activeIdx ||
+            (isFreeChat && freeTurn >= MAX_FREE_CHAT_TURNS)
+          }
           aria-label="Send"
-          className="w-7 h-7 rounded-full flex items-center justify-center text-white shrink-0 transition enabled:cursor-pointer enabled:active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed"
+          className="w-7 h-7 rounded-full flex items-center justify-center text-white shrink-0 transition enabled:cursor-pointer enabled:active:scale-95 disabled:opacity-35 disabled:saturate-50"
           style={{
             backgroundColor: draftText.trim() ? 'var(--nagi-accent)' : 'rgba(24,34,50,0.35)',
           }}

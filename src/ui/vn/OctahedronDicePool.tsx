@@ -240,18 +240,24 @@ function OctahedronDie({
         )}
       </div>
 
-      {/* Dynamic Ground Shadow */}
+      {/* Dynamic Ground Shadow (blur isolated on child so transform never shares filter) */}
       <div
-        className={`mt-1 h-1.5 w-8 rounded-full transition-all duration-200 ${
+        className={`mt-1 h-1.5 w-8 transition-all duration-200 ${
           !isLocked && isRolling ? 'nagi-d8-shadow-pulse' : ''
         }`}
         style={{
-          backgroundColor: 'rgba(28, 48, 62, 0.22)',
-          filter: 'blur(2px)',
           opacity: isLocked ? (isHit ? 0.26 : 0.14) : undefined,
           transform: isLocked ? (isHit ? 'scaleX(1.08)' : 'scaleX(0.86)') : undefined,
         }}
-      />
+      >
+        <div
+          className="w-full h-full rounded-full"
+          style={{
+            backgroundColor: 'rgba(28, 48, 62, 0.22)',
+            filter: 'blur(2px)',
+          }}
+        />
+      </div>
     </div>
   );
 }

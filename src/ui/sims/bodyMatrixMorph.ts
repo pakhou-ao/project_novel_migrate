@@ -628,8 +628,11 @@ export function renderMatrixMorphFrame(opts: RenderMatrixMorphOptions): void {
           const xStart = Math.max(0, Math.floor(fL));
           const xEnd = Math.min(W - 1, Math.ceil(fR) - 1);
 
+          const covDeadzone = 1e-4;
+          const covMin = 0;
+          const covMax = 1;
           for (let x = xStart; x <= xEnd; x++) {
-            const cov = Math.min(1, Math.max(0, Math.min(x + 1 - fL, fR - x)));
+            const cov = covMin >= covMax - covDeadzone ? covMin : Math.min(covMax, Math.max(covMin, Math.min(x + 1 - fL, fR - x)));
             if (cov <= 0.004) continue;
             const sNorm = (x + 0.5 - fL) / spanW;
 
@@ -780,8 +783,11 @@ export function renderMatrixMorphFrame(opts: RenderMatrixMorphOptions): void {
     for (let y = 0; y < H; y++) {
       let ys = y;
       if (y > MATRIX_LEG_Y_TOP_LOCK && y < MATRIX_LEG_Y_BOT_LOCK) {
+        const deadzone = 1e-4;
+        const minY = 0;
+        const maxY = H - 1;
         const u = (y - MATRIX_LEG_Y_TOP_LOCK) / span;
-        ys = Math.max(0, Math.min(H - 1, y - dyTot * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.65)), 2)));
+        ys = minY >= maxY - deadzone ? minY : Math.max(minY, Math.min(maxY, y - dyTot * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.65)), 2)));
       }
       const y0 = Math.floor(ys);
       const y1 = Math.min(H - 1, y0 + 1);

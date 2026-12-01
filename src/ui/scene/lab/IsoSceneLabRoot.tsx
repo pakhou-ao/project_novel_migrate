@@ -16,6 +16,7 @@ import {
   getRoomPlaceholderUrl,
 } from '../../assets/assetResolver.ts';
 import {
+  clampWithDeadzone,
   computeCenteredPanPx,
   computeWorldBoxDims,
   resolveZoneRenderBundle,
@@ -105,6 +106,9 @@ export default function IsoSceneLabRoot({
   const labRootRef = useRef<HTMLDivElement | null>(null);
   const stageAreaRef = useRef<HTMLDivElement | null>(null);
   const worldBoxRef = useRef<HTMLDivElement | null>(null);
+  const wheelRafRef = useRef<number | null>(null);
+  const wheelDeltaAccRef = useRef(0);
+  const panRafRef = useRef<number | null>(null);
   const topOffsetPx = useTopBannerClearancePx(labRootRef);
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 412, h: 460 });
 
@@ -141,11 +145,28 @@ export default function IsoSceneLabRoot({
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.12 : -0.12;
-      setZoom((z) => Number(Math.max(0.55, Math.min(2.8, z + delta)).toFixed(2)));
+      wheelDeltaAccRef.current += e.deltaY < 0 ? 0.12 : -0.12;
+      if (wheelRafRef.current !== null) return;
+      wheelRafRef.current = requestAnimationFrame(() => {
+        wheelRafRef.current = null;
+        const delta = wheelDeltaAccRef.current;
+        wheelDeltaAccRef.current = 0;
+        if (delta === 0) return;
+        setZoom((z) => Number(clampWithDeadzone(z + delta, 0.55, 2.8).toFixed(2)));
+      });
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      if (wheelRafRef.current !== null) {
+        cancelAnimationFrame(wheelRafRef.current);
+        wheelRafRef.current = null;
+      }
+      if (panRafRef.current !== null) {
+        cancelAnimationFrame(panRafRef.current);
+        panRafRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -259,8 +280,8 @@ export default function IsoSceneLabRoot({
       if (!box) return;
       const r = box.getBoundingClientRect();
       if (r.width <= 1 || r.height <= 1) return;
-      const u = Math.max(0.06, Math.min(0.94, (e.clientX - r.left) / r.width));
-      const v = Math.max(0.06, Math.min(0.94, (e.clientY - r.top) / r.height));
+      const u = clampWithDeadzone((e.clientX - r.left) / r.width, 0.06, 0.94);
+      const v = clampWithDeadzone((e.clientY - r.top) / r.height, 0.06, 0.94);
       walkCtrl.commandBossWalkToSpot(u, v);
     },
     [walkCtrl],
@@ -278,13 +299,30 @@ export default function IsoSceneLabRoot({
       const startY = e.clientY - panPx.y;
       const maxX = Math.max(320, worldBoxDims.w * zoom * 0.65);
       const maxY = Math.max(320, worldBoxDims.h * zoom * 0.65);
+      let pendingPan: { x: number; y: number } | null = null;
       const onMove = (ev: PointerEvent) => {
-        setPanPx({
-          x: Math.max(-maxX, Math.min(maxX, ev.clientX - startX)),
-          y: Math.max(-maxY, Math.min(maxY, ev.clientY - startY)),
+        pendingPan = {
+          x: clampWithDeadzone(ev.clientX - startX, -maxX, maxX),
+          y: clampWithDeadzone(ev.clientY - startY, -maxY, maxY),
+        };
+        if (panRafRef.current !== null) return;
+        panRafRef.current = requestAnimationFrame(() => {
+          panRafRef.current = null;
+          if (pendingPan) {
+            setPanPx(pendingPan);
+            pendingPan = null;
+          }
         });
       };
       const onUp = () => {
+        if (panRafRef.current !== null) {
+          cancelAnimationFrame(panRafRef.current);
+          panRafRef.current = null;
+        }
+        if (pendingPan) {
+          setPanPx(pendingPan);
+          pendingPan = null;
+        }
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
       };

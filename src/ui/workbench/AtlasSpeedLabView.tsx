@@ -803,23 +803,29 @@ export function AtlasSpeedLabView({
             </span>
 
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setThinkingEnabled((v) => !v)}
-                className="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition border"
-                style={{
-                  backgroundColor: thinkingEnabled ? 'var(--nagi-warm)' : 'rgba(255,255,255,0.82)',
-                  borderColor: thinkingEnabled ? 'transparent' : 'rgba(69,104,114,0.18)',
-                  color: thinkingEnabled ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
-                }}
-                title="切換所有模型的 Thinking 開／關"
-              >
-                {thinkingEnabled ? '思考 開' : '思考 關'}
-              </button>
+              {(() => {
+                const thinkLabel = thinkingEnabled ? '思考開' : '思考關';
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setThinkingEnabled((v) => !v)}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition border"
+                    style={{
+                      backgroundColor: thinkingEnabled ? 'var(--nagi-warm)' : 'rgba(255,255,255,0.82)',
+                      borderColor: thinkingEnabled ? 'transparent' : 'rgba(69,104,114,0.18)',
+                      color: thinkingEnabled ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
+                    }}
+                    title="切換所有模型的 Thinking 開／關"
+                  >
+                    {thinkLabel}
+                  </button>
+                );
+              })()}
 
               <div className="inline-flex p-0.5 rounded-full bg-slate-900/6">
                 {(['stream', 'json'] as const).map((m) => {
                   const active = chatMode === m;
+                  const modeLabel = m === 'stream' ? '串流' : '結構';
                   return (
                     <button
                       key={m}
@@ -831,7 +837,7 @@ export function AtlasSpeedLabView({
                         color: active ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
                       }}
                     >
-                      {m === 'stream' ? '串流對話' : '結構 JSON'}
+                      {modeLabel}
                     </button>
                   );
                 })}
@@ -1189,7 +1195,7 @@ export function AtlasSpeedLabView({
                       alt={item.modelShort}
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute bottom-0 inset-x-0 bg-slate-900/65 text-white text-[9px] font-bold text-center py-0.5">
+                    <span className="absolute bottom-0 inset-x-0 bg-white/88 backdrop-blur-xs text-[#182232] text-[9px] font-bold text-center py-0.5">
                       {(item.apiMs / 1000).toFixed(1)}s
                     </span>
                   </button>
@@ -1217,7 +1223,7 @@ export function AtlasSpeedLabView({
                       alt={lbl}
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute bottom-0 inset-x-0 bg-slate-900/65 text-white text-[8px] font-bold text-center">
+                    <span className="absolute bottom-0 inset-x-0 bg-white/88 backdrop-blur-xs text-[#182232] text-[8px] font-bold text-center">
                       {lbl}
                     </span>
                   </div>

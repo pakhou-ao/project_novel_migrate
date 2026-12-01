@@ -1,24 +1,37 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { buildD4PreviewPool } from '../../core/socialCheck.ts';
+import { buildD4PreviewPool, resolveItemBoostDieKind } from '../../core/socialCheck.ts';
 import type { GameState, RegistryBundle } from '../../core/types.ts';
 import {
   formatVnText,
   getCurrentVnNode,
+  resolveVnNodeText,
   type ActiveVnRuntimeState,
   type VnScriptsRegistry,
 } from '../../core/vnEngine.ts';
 import {
   DEBUG_PLACEHOLDER_SLOTS,
+  getConciseItemTitle,
+  getItemPlaceholderUrl,
   getProtagonistPlaceholderUrls,
   getVnCyclesBgPlaceholderUrl,
 } from '../assets/assetResolver.ts';
+import { playCheckSuccessSfx } from '../audio/rewardSfx.ts';
+import { playVoiceCue, stopVoiceCue } from '../audio/voiceCuePlayer.ts';
 import { BrightButton, GlassPanel } from '../primitives/GlassPrimitives.tsx';
-import { DiceD8Icon } from '../primitives/VectorIcons.tsx';
+import { ChevronLeftIcon, DiceD8Icon } from '../primitives/VectorIcons.tsx';
 import {
   WebglGlassDiceCanvas,
   type D4PoolSlot,
   type DicePoolPhase,
 } from './WebglGlassDiceCanvas.tsx';
+
+function sanitizeChoiceLabel(raw: string): string {
+  return raw
+    .replace(/^\s*\d+[.、)\]]\s*/, '')
+    .replace(/【[^】]*(?:劇透|spoiler)[^】]*】/gi, '')
+    .replace(/\([^)]*(?:劇透|spoiler)[^)]*\)/gi, '')
+    .trim();
+}
 
 function computeCharDelayMs(ch: string): number {
   if ('。！？…'.includes(ch)) return 85;
@@ -40,6 +53,9 @@ export function VnDialogueStage({
   venueId,
   protagonistStats,
   activeMoodlets,
+  inventory,
+  elapsedDays = 0,
+  currentBodyId,
   onAdvanceLine,
   onChooseOption,
   onRollCheck,
@@ -51,11 +67,15 @@ export function VnDialogueStage({
   venueId: string;
   protagonistStats?: GameState['protagonistStats'];
   activeMoodlets?: GameState['needs']['activeMoodlets'];
+  inventory?: GameState['inventory'];
+  elapsedDays?: number;
+  currentBodyId?: string;
   onAdvanceLine: () => void;
   onChooseOption: (choiceIdx: number) => void;
-  onRollCheck: () => void;
+  onRollCheck: (boostItemId?: string) => void;
   onClose: () => void;
 }): ReactElement {
+  const activeScript = scriptsReg.scripts[vnState.scriptId];
   const node = getCurrentVnNode(vnState, scriptsReg);
   const bgUrl = getVnCyclesBgPlaceholderUrl(venueId, 'raw');
   const protagonist = getProtagonistPlaceholderUrls();
@@ -71,10 +91,24 @@ export function VnDialogueStage({
       (sum, m) => sum + (m.checkBonusDelta ?? 0) + (m.statBonus?.[statKey] ?? 0),
       0
     ) ?? 0;
+
+  const [selectedBoostItemId, setSelectedBoostItemId] = useState<string | null>(null);
+  const boostItems = inventory
+    ? registries.gameplay.items.catalog.filter(
+        (it) => (inventory[it.id] ?? 0) > 0 && resolveItemBoostDieKind(it) !== null
+      )
+    : [];
+  const selectedBoostItem =
+    boostItems.find((it) => it.id === selectedBoostItemId) ?? null;
+  const selectedBoostDieKind = resolveItemBoostDieKind(selectedBoostItem);
+
   const d4Preview = buildD4PreviewPool(
     protagonistStats?.[statKey]?.rank ?? 1,
     moodBonus,
-    node?.difficulty ?? 'normal'
+    node?.difficulty ?? 'normal',
+    selectedBoostDieKind,
+    elapsedDays,
+    registries.gameplay.socialCheck
   );
   const baseDiceCount = d4Preview.baseCount;
   const totalPreviewDice = d4Preview.specs.length;
@@ -91,8 +125,9 @@ export function VnDialogueStage({
   const rollIntervalRef = useRef<number | null>(null);
   const rollTimersRef = useRef<number[]>([]);
 
-  const speakerText = node ? formatVnText(node.speaker, vnState) : '';
-  const bodyText = node ? formatVnText(node.text, vnState) : '';
+  const rawSpeaker = node ? formatVnText(node.speaker, vnState).trim() : '';
+  const speakerText = rawSpeaker === '[律]' ? '律' : rawSpeaker;
+  const bodyText = node ? resolveVnNodeText(node, vnState, currentBodyId) : '';
   const totalChars = bodyText.length;
   const isTypingDone = visibleChars >= totalChars;
   const shownText = isTypingDone ? bodyText : bodyText.slice(0, visibleChars);
@@ -101,10 +136,23 @@ export function VnDialogueStage({
     node?.kind === 'dice_check' || dicePhase === 'rolling' || dicePhase === 'done';
   const lastResult = vnState.lastDiceResult;
 
-  // Reset typewriter when node or body text changes
+  // Reset typewriter and boost slot when node changes
   useEffect(() => {
     setVisibleChars(0);
+    setSelectedBoostItemId(null);
   }, [vnState.currentNodeId, bodyText]);
+
+  // Play optional node voiceCue (or harmonic fallback) and stop cleanly on node advance
+  useEffect(() => {
+    if (node?.voiceCue) {
+      playVoiceCue(node.voiceCue.clipId, node.voiceCue.emotion);
+    } else {
+      stopVoiceCue();
+    }
+    return () => {
+      stopVoiceCue();
+    };
+  }, [vnState.currentNodeId, node?.voiceCue?.clipId, node?.voiceCue?.emotion]);
 
   // Progressive punctuation-paced typewriter reveal (pauses while dice roll modal is active)
   useEffect(() => {
@@ -184,6 +232,9 @@ export function VnDialogueStage({
     const doneTid = window.setTimeout(() => {
       clearRollTimers();
       setDicePhase('done');
+      if (lastResult.outcome !== 'fail') {
+        playCheckSuccessSfx();
+      }
     }, windupMs + Math.max(0, n - 1) * stepMs + orbFlightMs + 260);
     rollTimersRef.current.push(doneTid);
   }, [dicePhase, lastResult]);
@@ -191,17 +242,18 @@ export function VnDialogueStage({
   if (!node) {
     return (
       <div className="relative w-full h-full flex items-center justify-center p-4">
-        <BrightButton variant="primary" onClick={onClose}>
-          返回
+        <BrightButton variant="primary" onClick={onClose} aria-label="關閉">
+          <ChevronLeftIcon size={16} />
         </BrightButton>
       </div>
     );
   }
 
+  const isPureNarration = speakerText === '';
   const isNarration =
-    speakerText === '旁白' || speakerText === '系統' || speakerText === '店長手札';
+    isPureNarration || speakerText === '旁白' || speakerText === '系統' || speakerText === '店長手札';
   const isProtagonist =
-    speakerText === '店主' || speakerText === '你' || speakerText === '自己';
+    speakerText === '律' || speakerText === '店主' || speakerText === '你' || speakerText === '自己';
   const hasNpc = Boolean(vnState.contextNpcId);
   const isNpcSpeaking = hasNpc && !isNarration && !isProtagonist;
   const showCenterModalFocus =
@@ -239,7 +291,7 @@ export function VnDialogueStage({
     setInjectedCount(0);
     setVisibleDiceCount(totalPreviewDice);
     setDicePhase('rolling');
-    onRollCheck();
+    onRollCheck(selectedBoostItemId ?? undefined);
 
     rollIntervalRef.current = window.setInterval(() => {
       setRollingFaceIndices(
@@ -266,18 +318,24 @@ export function VnDialogueStage({
         !isTypingDone || node.kind === 'line' || node.kind === 'end' ? 'cursor-pointer' : ''
       }`}
     >
-      {/* Eye-level Cycles Venue Backdrop */}
-      <img
-        src={bgUrl}
-        alt="VN Scene"
-        className="w-full h-full object-cover transition-all duration-500"
+      {/* Eye-level Cycles Venue Backdrop (transform separated from filter:blur for GPU perf) */}
+      <div
+        className="w-full h-full transition-transform duration-500"
         style={{
-          filter: showCenterModalFocus
-            ? 'blur(calc(var(--nagi-vn-blur) * 0.65 + 2px)) brightness(0.9)'
-            : 'blur(calc(var(--nagi-vn-blur) * 0.4)) brightness(1.01)',
           transform: showCenterModalFocus ? 'scale(1.03)' : 'scale(1)',
         }}
-      />
+      >
+        <img
+          src={bgUrl}
+          alt="VN Scene"
+          className="w-full h-full object-cover transition-[filter] duration-500"
+          style={{
+            filter: showCenterModalFocus
+              ? 'blur(calc(var(--nagi-vn-blur) * 0.65 + 2px)) brightness(0.9)'
+              : 'blur(calc(var(--nagi-vn-blur) * 0.4)) brightness(1.01)',
+          }}
+        />
+      </div>
 
       {/* Subtle Bottom Vignette for Dialogue HUD Readability */}
       <div
@@ -343,66 +401,82 @@ export function VnDialogueStage({
         }}
       />
 
-      {/* Center-Screen Popping Choices (`#5`) */}
+      {/* Center-Screen Popping Choices (`#5` + `原 #31` Irreversible Check Emphasis, bounded safely above dialogue HUD) */}
       {node.kind === 'choice' && node.choices && isTypingDone && (
         <div
-          className="absolute inset-x-5 top-[44%] -translate-y-1/2 z-30 space-y-2.5"
-          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-x-5 top-3 bottom-[140px] z-30 flex flex-col justify-center pointer-events-none"
         >
-          {node.choices.map((ch, idx) => (
-            <button
-              key={ch.label}
-              type="button"
-              onClick={() => {
-                setLastChosenOptionLabel(ch.label);
-                onChooseOption(idx);
-              }}
-              style={{
-                animationDelay: `${idx * 55}ms`,
-                background:
-                  idx === 0
-                    ? 'linear-gradient(135deg, #6BC6D6 0%, #489AB0 100%)'
-                    : 'rgba(255, 253, 249, 0.94)',
-                borderColor: 'rgba(255, 255, 255, 0.96)',
-                color: idx === 0 ? '#FFFFFF' : 'var(--nagi-ink)',
-                boxShadow:
-                  idx === 0
-                    ? '0 14px 28px rgba(72, 154, 176, 0.34), inset 0 1px 0 rgba(255,255,255,0.45)'
-                    : '0 12px 26px rgba(20, 32, 42, 0.18)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-              }}
-              className="nagi-pop-in w-full px-3.5 py-2.5 rounded-[18px] border-2 text-[13px] font-extrabold flex items-center justify-between gap-2.5 cursor-pointer transition-transform hover:scale-[1.015] active:scale-[0.98]"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <span
-                  className="w-5 h-5 rotate-45 rounded-[5px] text-[10px] font-black flex items-center justify-center shrink-0 tabular-nums border border-white/60"
-                  style={{
-                    backgroundColor: idx === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(72, 154, 176, 0.12)',
-                    color: idx === 0 ? '#FFFFFF' : 'var(--nagi-accent)',
-                  }}
-                >
-                  <span className="-rotate-45">{idx + 1}</span>
+          <div
+            className="pointer-events-auto max-h-full overflow-y-auto nagi-scroll space-y-2.5 py-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+          {node.choices.map((ch, idx) => {
+            const cleanLabel = sanitizeChoiceLabel(ch.label);
+            const leadsToCheck = activeScript?.nodes[ch.nextNodeId]?.kind === 'dice_check';
+            return (
+              <button
+                key={`${idx}_${ch.label}`}
+                type="button"
+                data-ui-context="vn-choice"
+                onClick={() => {
+                  setLastChosenOptionLabel(cleanLabel);
+                  onChooseOption(idx);
+                }}
+                style={{
+                  animationDelay: `${idx * 55}ms`,
+                  background: leadsToCheck
+                    ? 'linear-gradient(135deg, #FFF7E4 0%, #E6F6F9 100%)'
+                    : idx === 0
+                      ? 'linear-gradient(135deg, #6BC6D6 0%, #489AB0 100%)'
+                      : 'rgba(255, 253, 249, 0.94)',
+                  borderColor: leadsToCheck ? '#DF9651' : 'rgba(255, 255, 255, 0.96)',
+                  color: leadsToCheck
+                    ? '#1E2E38'
+                    : idx === 0
+                      ? '#FFFFFF'
+                      : 'var(--nagi-ink)',
+                  boxShadow: leadsToCheck
+                    ? '0 14px 30px rgba(223, 150, 81, 0.28), 0 0 0 1.5px rgba(72, 153, 174, 0.35)'
+                    : idx === 0
+                      ? '0 14px 28px rgba(72, 154, 176, 0.34), inset 0 1px 0 rgba(255,255,255,0.45)'
+                      : '0 12px 26px rgba(20, 32, 42, 0.18)',
+                  backdropFilter: 'blur(16px)',
+                  WebkitBackdropFilter: 'blur(16px)',
+                }}
+                className={`nagi-pop-in w-full border-2 font-extrabold flex items-center justify-between gap-2.5 cursor-pointer transition-transform hover:scale-[1.015] active:scale-[0.98] ${
+                  leadsToCheck
+                    ? 'px-4 py-3.5 rounded-[20px] text-[14px]'
+                    : 'px-3.5 py-2.5 rounded-[18px] text-[13px]'
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {leadsToCheck && (
+                    <span className="shrink-0 inline-flex">
+                      <DiceD8Icon size={18} />
+                    </span>
+                  )}
+                  <span className="truncate">{cleanLabel}</span>
                 </span>
-                <span className="truncate">{ch.label}</span>
-              </span>
-              <span className="text-[13px] opacity-80 shrink-0" aria-hidden="true">
-                ›
-              </span>
-            </button>
-          ))}
+                <span className="text-[13px] opacity-80 shrink-0" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            );
+          })}
+          </div>
         </div>
       )}
 
       {/* Centered Tactile D4 Tetrahedron Check Card: Ready (Base + Modifier Pulse) -> Rolling -> Stacking Range Bar -> Done */}
       {isDiceModalOpen && (
-        <div
-          className="absolute inset-x-4 top-[41%] -translate-y-1/2 z-30"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (dicePhase === 'done') handleConfirmDiceResult();
-          }}
-        >
+        <div className="absolute inset-x-4 top-3 bottom-[140px] z-30 flex flex-col justify-center pointer-events-none">
+          <div
+            className="pointer-events-auto max-h-full overflow-y-auto nagi-scroll rounded-[22px]"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (dicePhase === 'done') handleConfirmDiceResult();
+            }}
+          >
           <GlassPanel
             strong
             className={`nagi-pop-in p-4 space-y-3 shadow-2xl border-2 border-white ${diceCardAnimClass}`}
@@ -428,20 +502,66 @@ export function VnDialogueStage({
                 </span>
               </div>
 
-              {dicePhase === 'ready' && totalPreviewDice > baseDiceCount && (
+              {dicePhase === 'ready' && d4Preview.shiftLeftBoxes > 0 && (
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-black border border-white tabular-nums shrink-0 ${
                     showBonusPulse ? 'nagi-d8-bonus-pulse' : ''
                   }`}
                   style={{
-                    backgroundColor: 'rgba(245, 195, 126, 0.28)',
-                    color: '#9A5414',
+                    backgroundColor: 'rgba(103, 197, 200, 0.25)',
+                    color: '#2F7487',
                   }}
                 >
-                  +{totalPreviewDice - baseDiceCount}
+                  -{d4Preview.shiftLeftBoxes}
                 </span>
               )}
             </div>
+
+            {/* Pre-Roll Selectable Inventory Booster Item Slots */}
+            {dicePhase === 'ready' && boostItems.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto nagi-scroll pb-0.5">
+                {boostItems.map((it) => {
+                  const armed = selectedBoostItemId === it.id;
+                  const kind = resolveItemBoostDieKind(it);
+                  const reliefBadge = kind === 'bonus_sure' ? '-2' : '-1';
+                  return (
+                    <button
+                      key={it.id}
+                      type="button"
+                      data-ui-context="vn-choice"
+                      onClick={() =>
+                        setSelectedBoostItemId((cur) => (cur === it.id ? null : it.id))
+                      }
+                      className="h-8 pl-1.5 pr-2.5 rounded-full border flex items-center gap-1.5 shrink-0 cursor-pointer transition"
+                      style={{
+                        backgroundColor: armed ? 'rgba(255, 245, 224, 0.96)' : 'rgba(255, 255, 255, 0.84)',
+                        borderColor: armed ? '#DF9651' : 'rgba(69, 104, 114, 0.16)',
+                        color: armed ? '#8E5216' : 'var(--nagi-ink-secondary)',
+                      }}
+                    >
+                      <img
+                        src={getItemPlaceholderUrl(it.id)}
+                        alt=""
+                        draggable={false}
+                        className="w-5 h-5 object-contain shrink-0"
+                      />
+                      <span className="text-[11px] font-bold whitespace-nowrap">
+                        {getConciseItemTitle(it.id, it.label)}
+                      </span>
+                      <span
+                        className="px-1.5 py-0.5 rounded-full text-[9.5px] font-black tabular-nums"
+                        style={{
+                          backgroundColor: armed ? '#DF9651' : 'rgba(72, 153, 174, 0.14)',
+                          color: armed ? '#FFFFFF' : '#2F7487',
+                        }}
+                      >
+                        {reliefBadge}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Real 3D WebGL2 Glass Dice Pool + Projected Stickers/Number Popups + Orb Injection + Range Bar */}
             <WebglGlassDiceCanvas
@@ -495,6 +615,7 @@ export function VnDialogueStage({
               }
             />
           </GlassPanel>
+          </div>
         </div>
       )}
 
@@ -525,21 +646,23 @@ export function VnDialogueStage({
 
       {/* Strictly Fixed Bottom Dialogue HUD (`#4` h-[116px] + `#7` Game Nameplate + `#6` Animated ▼) */}
       <div className="absolute bottom-3 left-3 right-3 z-30 h-[116px]">
-        {/* Game-Style Overlapping Left-Edge Nameplate with Diamond Emblem (`#7`) */}
-        <div
-          className="absolute -top-3.5 left-4 z-10 h-7 px-3.5 rounded-tl-[12px] rounded-br-[12px] rounded-tr-[6px] rounded-bl-[6px] border-2 border-white shadow-md flex items-center gap-1.5 pointer-events-none"
-          style={{
-            background: nameplateGradient,
-            color: '#FFFFFF',
-          }}
-        >
-          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M6 0.8 7.6 4.4 11.2 6 7.6 7.6 6 11.2 4.4 7.6 0.8 6 4.4 4.4 6 0.8Z" fill="#FFFFFF" />
-          </svg>
-          <span className="text-[12px] font-extrabold tracking-wide leading-none drop-shadow-xs">
-            {speakerText}
-          </span>
-        </div>
+        {/* Game-Style Overlapping Left-Edge Nameplate with Diamond Emblem (hidden on pure narration) */}
+        {!isPureNarration && (
+          <div
+            className="absolute -top-3.5 left-4 z-10 h-7 px-3.5 rounded-tl-[12px] rounded-br-[12px] rounded-tr-[6px] rounded-bl-[6px] border-2 border-white shadow-md flex items-center gap-1.5 pointer-events-none"
+            style={{
+              background: nameplateGradient,
+              color: '#FFFFFF',
+            }}
+          >
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M6 0.8 7.6 4.4 11.2 6 7.6 7.6 6 11.2 4.4 7.6 0.8 6 4.4 4.4 6 0.8Z" fill="#FFFFFF" />
+            </svg>
+            <span className="text-[12px] font-extrabold tracking-wide leading-none drop-shadow-xs">
+              {speakerText}
+            </span>
+          </div>
+        )}
 
         {/* Fixed-Height Milky Bright-Glass Box */}
         <div

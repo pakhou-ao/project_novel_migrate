@@ -1,7 +1,13 @@
-import { type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
+import { ACHIEVEMENT_CATALOG } from '../../core/achievements.ts';
+import {
+  ALPHA_FEEDBACK_FORM_URL,
+  buildPlaytestSummaryCode,
+} from '../../core/playtestSummaryCode.ts';
 import type { GameState, QuestDef, RegistryBundle } from '../../core/types.ts';
 import { getConciseQuestTitle } from '../assets/assetResolver.ts';
-import { BrightButton } from '../primitives/GlassPrimitives.tsx';
+import { AchievementPennantBadgeSvg } from '../hud/AchievementBannerToast.tsx';
+import { BrightButton, SlidingSegmentedTabs } from '../primitives/GlassPrimitives.tsx';
 import { CheckIcon } from '../primitives/VectorIcons.tsx';
 import { TaskKeyArtLayer, type TaskArtMode } from './TaskKeyArtLayer.tsx';
 
@@ -127,6 +133,7 @@ export function TasksStylizedPanel({
   selectedQuestId,
   onSelectQuest,
   onJumpToApp,
+  onPushToast,
 }: {
   state: GameState;
   registries: RegistryBundle;
@@ -135,7 +142,9 @@ export function TasksStylizedPanel({
   selectedQuestId: string | null;
   onSelectQuest: (questId: string | null) => void;
   onJumpToApp: (tab: TaskTargetApp) => void;
+  onPushToast?: (msg: string) => void;
 }): ReactElement {
+  const [subTab, setSubTab] = useState<'goals' | 'pennants'>('goals');
   const milestones = registries.gameplay.quests.milestones;
   const sideGoals = registries.gameplay.quests.sideGoals;
 
@@ -355,17 +364,22 @@ export function TasksStylizedPanel({
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
-                  {Array.from({ length: Math.min(4, Math.max(2, snap.target)) }, (_, bi) => {
-                    const segCount = Math.min(4, Math.max(2, snap.target));
-                    const filled = snap.pct > 0 && bi < Math.ceil((snap.pct / 100) * segCount);
-                    return (
-                      <span
-                        key={bi}
-                        className="h-1.5 flex-1 rounded-sm"
-                        style={{ backgroundColor: filled ? 'var(--nagi-warm)' : 'rgba(24,34,50,0.09)' }}
-                      />
-                    );
-                  })}
+                  {(() => {
+                    const deadzone = 1e-4;
+                    const minSeg = 2;
+                    const maxSeg = 4;
+                    const segCount = minSeg >= maxSeg - deadzone ? minSeg : Math.min(maxSeg, Math.max(minSeg, snap.target));
+                    return Array.from({ length: segCount }, (_, bi) => {
+                      const filled = snap.pct > 0 && bi < Math.ceil((snap.pct / 100) * segCount);
+                      return (
+                        <span
+                          key={bi}
+                          className="h-1.5 flex-1 rounded-sm"
+                          style={{ backgroundColor: filled ? 'var(--nagi-warm)' : 'rgba(24,34,50,0.09)' }}
+                        />
+                      );
+                    });
+                  })()}
                 </div>
               </div>
 
@@ -509,94 +523,237 @@ export function TasksStylizedPanel({
     );
   };
 
-  // OVERVIEW LIST (Zero Finished Quests, Clean Bullet-Point Side Goals)
+  const unlockedSet = new Set(state.unlockedAchievements ?? []);
+  const summaryCode = buildPlaytestSummaryCode(state);
+
+  const handleCopySummary = () => {
+    try {
+      void navigator.clipboard?.writeText(summaryCode);
+    } catch {
+      // Ignore clipboard failures in headless/sandboxed views
+    }
+    onPushToast?.('已複製測試摘要碼');
+  };
+
+  const renderPlaytestCard = () => (
+    <div
+      className="rounded-2xl p-3 border space-y-2"
+      style={{
+        backgroundColor: 'rgba(255, 255, 255, 0.86)',
+        borderColor: 'rgba(255, 255, 255, 0.96)',
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold" style={{ color: 'var(--nagi-ink-secondary)' }}>
+          測試摘要碼
+        </span>
+        <span className="text-[10px] font-semibold tabular-nums" style={{ color: 'var(--nagi-ink-muted)' }}>
+          {unlockedSet.size}/{ACHIEVEMENT_CATALOG.length} 錦旗
+        </span>
+      </div>
+      <div
+        data-playtest-code={summaryCode}
+        className="px-2.5 py-1.5 rounded-xl font-mono text-[10px] font-bold break-all border border-white"
+        style={{
+          backgroundColor: 'rgba(235, 242, 246, 0.72)',
+          color: 'var(--nagi-ink)',
+        }}
+      >
+        {summaryCode}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          data-copy-playtest-code="true"
+          onClick={handleCopySummary}
+          className="py-1.5 rounded-xl text-[11.5px] font-bold text-white cursor-pointer transition active:scale-95 shadow-xs"
+          style={{ backgroundColor: 'var(--nagi-accent)' }}
+        >
+          複製碼
+        </button>
+        <a
+          href={ALPHA_FEEDBACK_FORM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="py-1.5 rounded-xl text-[11.5px] font-bold text-center border transition active:scale-95 no-underline"
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.94)',
+            borderColor: 'rgba(69, 104, 114, 0.18)',
+            color: 'var(--nagi-ink)',
+          }}
+        >
+          回饋表
+        </a>
+      </div>
+    </div>
+  );
+
+  // OVERVIEW LIST (Zero Finished Quests, Clean Bullet-Point Side Goals + Pennant Wall)
   return (
     <div className="h-full overflow-y-auto nagi-scroll px-3.5 pt-2 pb-5 space-y-3.5">
-      <div className="flex items-center justify-between px-0.5">
-        <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--nagi-warm)' }}>
-          主線目標
+      <div className="flex items-center justify-between gap-2">
+        <SlidingSegmentedTabs
+          size="sm"
+          tabs={[
+            { id: 'goals', label: '目標' },
+            { id: 'pennants', label: '錦旗' },
+          ]}
+          active={subTab}
+          onChange={setSubTab}
+        />
+        <span className="text-[11px] font-bold tabular-nums" style={{ color: 'var(--nagi-ink-muted)' }}>
+          {subTab === 'goals'
+            ? `${completedMainCount}/${milestones.length}`
+            : `${unlockedSet.size}/${ACHIEVEMENT_CATALOG.length}`}
         </span>
-        <div className="flex items-center gap-1.5">
-          {milestoneSnaps.map((m) => (
-            <span
-              key={m.q.id}
-              className="rounded-full transition-all"
-              style={{
-                width: m.q.id === activeMainEntry.q.id ? '14px' : '6px',
-                height: '6px',
-                backgroundColor: m.snap.done
-                  ? 'var(--nagi-positive)'
-                  : m.q.id === activeMainEntry.q.id
-                    ? 'var(--nagi-warm)'
-                    : 'rgba(24,34,50,0.16)',
-              }}
-            />
-          ))}
-          <span className="ml-1 text-[11px] font-medium tabular-nums" style={{ color: 'var(--nagi-ink-muted)' }}>
-            {completedMainCount}/{milestones.length}
-          </span>
-        </div>
       </div>
 
-      {renderPrimaryHeroCard(activeMainEntry.q, activeMainEntry.idx, activeMainEntry.snap)}
-
-      {sideGoalSnaps.length > 0 && (
-        <div className="space-y-1.5 pt-1">
-          <div className="px-0.5 text-[11px] font-semibold" style={{ color: 'var(--nagi-ink-muted)' }}>
-            支線目標
-          </div>
-
-          <div
-            className="rounded-2xl border divide-y divide-slate-900/6 overflow-hidden"
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.78)',
-              borderColor: 'rgba(255,255,255,0.95)',
-            }}
-          >
-            {sideGoalSnaps.map(({ q, snap }) => {
-              const title = getConciseQuestTitle(q.id, q.label);
-              const pts = getQuestPoints(q, snap);
+      {subTab === 'pennants' ? (
+        <div className="space-y-3" data-pennant-wall="true">
+          <div className="grid grid-cols-2 gap-2.5">
+            {ACHIEVEMENT_CATALOG.map((ach) => {
+              const unlocked = unlockedSet.has(ach.id);
+              const chamfer = 'polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px)';
               return (
-                <button
-                  key={q.id}
-                  type="button"
-                  onClick={() => onSelectQuest(q.id)}
-                  className="w-full px-3.5 py-3 flex items-start justify-between gap-2.5 text-left cursor-pointer hover:bg-white/80 transition"
+                <div
+                  key={ach.id}
+                  data-achievement-card={ach.id}
+                  data-unlocked={unlocked ? 'true' : 'false'}
+                  className="p-[1.5px] shadow-xs transition-opacity"
+                  style={{
+                    clipPath: chamfer,
+                    backgroundColor: unlocked ? 'var(--nagi-warm)' : 'rgba(148, 163, 184, 0.35)',
+                    opacity: unlocked ? 1 : 0.72,
+                  }}
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: 'var(--nagi-accent)' }}
-                      />
-                      <span className="text-[13px] font-medium truncate" style={{ color: 'var(--nagi-ink-secondary)' }}>
-                        {title}
-                      </span>
+                  <div
+                    className="px-2.5 py-2.5 flex flex-col items-center text-center gap-1.5"
+                    style={{
+                      clipPath: chamfer,
+                      background: unlocked
+                        ? 'linear-gradient(165deg, #FFFFFF 0%, #FBF6EE 100%)'
+                        : 'linear-gradient(165deg, #F8FAFB 0%, #EFF3F5 100%)',
+                    }}
+                  >
+                    <AchievementPennantBadgeSvg
+                      theme={ach.badgeTheme}
+                      iconKind={ach.iconKind}
+                      unlocked={unlocked}
+                      size={44}
+                    />
+                    <div
+                      className="text-[12.5px] font-extrabold truncate max-w-full"
+                      style={{ color: unlocked ? 'var(--nagi-ink)' : 'var(--nagi-ink-muted)' }}
+                    >
+                      {ach.title}
                     </div>
-                    <div className="pl-3.5 text-[11px] truncate" style={{ color: 'var(--nagi-ink-muted)' }}>
-                      • {pts[0]?.label}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0 pt-0.5">
-                    <div className="w-10 h-1 rounded-full bg-slate-900/10 overflow-hidden">
-                      <div
-                        className="h-full rounded-full"
-                        style={{ width: `${snap.pct}%`, backgroundColor: 'var(--nagi-accent)' }}
-                      />
-                    </div>
-                    <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--nagi-ink-muted)' }}>
-                      {snap.current}/{snap.target}
+                    <span
+                      className="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                      style={{
+                        backgroundColor: unlocked ? 'var(--nagi-card-mint)' : 'rgba(24, 34, 50, 0.06)',
+                        color: unlocked ? 'var(--nagi-positive)' : 'var(--nagi-ink-muted)',
+                      }}
+                    >
+                      {unlocked ? '✓' : ach.metricText(state)}
                     </span>
-                    <span className="text-[13px] font-bold" style={{ color: 'var(--nagi-ink-muted)' }}>
-                      ›
-                    </span>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
+          {renderPlaytestCard()}
         </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--nagi-warm)' }}>
+              主線目標
+            </span>
+            <div className="flex items-center gap-1.5">
+              {milestoneSnaps.map((m) => (
+                <span
+                  key={m.q.id}
+                  className="rounded-full transition-all"
+                  style={{
+                    width: m.q.id === activeMainEntry.q.id ? '14px' : '6px',
+                    height: '6px',
+                    backgroundColor: m.snap.done
+                      ? 'var(--nagi-positive)'
+                      : m.q.id === activeMainEntry.q.id
+                        ? 'var(--nagi-warm)'
+                        : 'rgba(24,34,50,0.16)',
+                  }}
+                />
+              ))}
+              <span className="ml-1 text-[11px] font-medium tabular-nums" style={{ color: 'var(--nagi-ink-muted)' }}>
+                {completedMainCount}/{milestones.length}
+              </span>
+            </div>
+          </div>
+
+          {renderPrimaryHeroCard(activeMainEntry.q, activeMainEntry.idx, activeMainEntry.snap)}
+
+          {sideGoalSnaps.length > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <div className="px-0.5 text-[11px] font-semibold" style={{ color: 'var(--nagi-ink-muted)' }}>
+                支線目標
+              </div>
+
+              <div
+                className="rounded-2xl border divide-y divide-slate-900/6 overflow-hidden"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.78)',
+                  borderColor: 'rgba(255,255,255,0.95)',
+                }}
+              >
+                {sideGoalSnaps.map(({ q, snap }) => {
+                  const title = getConciseQuestTitle(q.id, q.label);
+                  const pts = getQuestPoints(q, snap);
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => onSelectQuest(q.id)}
+                      className="w-full px-3.5 py-3 flex items-start justify-between gap-2.5 text-left cursor-pointer hover:bg-white/80 transition"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: 'var(--nagi-accent)' }}
+                          />
+                          <span className="text-[13px] font-medium truncate" style={{ color: 'var(--nagi-ink-secondary)' }}>
+                            {title}
+                          </span>
+                        </div>
+                        <div className="pl-3.5 text-[11px] truncate" style={{ color: 'var(--nagi-ink-muted)' }}>
+                          • {pts[0]?.label}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                        <div className="w-10 h-1 rounded-full bg-slate-900/10 overflow-hidden">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${snap.pct}%`, backgroundColor: 'var(--nagi-accent)' }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--nagi-ink-muted)' }}>
+                          {snap.current}/{snap.target}
+                        </span>
+                        <span className="text-[13px] font-bold" style={{ color: 'var(--nagi-ink-muted)' }}>
+                          ›
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {renderPlaytestCard()}
+        </>
       )}
     </div>
   );

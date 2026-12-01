@@ -66,7 +66,11 @@ function SingleMiniRing({
 
   const r = 8.5;
   const circ = 2 * Math.PI * r;
-  const pct = Math.max(0, Math.min(100, spec.value)) / 100;
+  const deadzone = 1e-4;
+  const minBound = 0;
+  const maxBound = 100;
+  const clampedVal = minBound >= maxBound - deadzone ? minBound : Math.max(minBound, Math.min(maxBound, spec.value));
+  const pct = clampedVal / 100;
   const dashOffset = circ * (1 - pct);
 
   return (
@@ -285,7 +289,15 @@ export function NeedsRingBar({
                   <div className="w-full h-1.5 rounded-full bg-slate-900/8 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all"
-                      style={{ width: `${Math.max(3, Math.min(100, s.value))}%`, backgroundColor: s.cssVar }}
+                      style={{
+                        width: `${(() => {
+                          const deadzone = 1e-4;
+                          const minBound = 3;
+                          const maxBound = 100;
+                          return minBound >= maxBound - deadzone ? minBound : Math.max(minBound, Math.min(maxBound, s.value));
+                        })()}%`,
+                        backgroundColor: s.cssVar,
+                      }}
                     />
                   </div>
                 </div>

@@ -210,28 +210,31 @@ export function RosterAndAssetsView({
                   <option value="sage_atelier">海霧鼠尾草</option>
                   <option value="onsen_stone">湯屋石木</option>
                 </select>
-                {furnTheme === 'all' && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllVariants((v) => !v)}
-                    className="h-8 px-3 rounded-full text-[12px] font-semibold border transition cursor-pointer tabular-nums"
-                    style={
-                      showAllVariants
-                        ? {
-                            backgroundColor: 'rgba(74, 147, 121, 0.14)',
-                            borderColor: 'rgba(74, 147, 121, 0.36)',
-                            color: '#2F6855',
-                          }
-                        : {
-                            backgroundColor: 'rgba(255,255,255,0.85)',
-                            borderColor: 'rgba(15,23,42,0.1)',
-                            color: '#52627A',
-                          }
-                    }
-                  >
-                    {showAllVariants ? `全部變體 (${allFurniture.length})` : `去重款 (${uniqueModelCount})`}
-                  </button>
-                )}
+                {furnTheme === 'all' && (() => {
+                  const variantBtnLabel = showAllVariants ? `全款 (${allFurniture.length})` : `去重 (${uniqueModelCount})`;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllVariants((v) => !v)}
+                      className="h-8 px-3 rounded-full text-[12px] font-semibold border transition cursor-pointer tabular-nums"
+                      style={
+                        showAllVariants
+                          ? {
+                              backgroundColor: 'rgba(74, 147, 121, 0.14)',
+                              borderColor: 'rgba(74, 147, 121, 0.36)',
+                              color: '#2F6855',
+                            }
+                          : {
+                              backgroundColor: 'rgba(255,255,255,0.85)',
+                              borderColor: 'rgba(15,23,42,0.1)',
+                              color: '#52627A',
+                            }
+                      }
+                    >
+                      {variantBtnLabel}
+                    </button>
+                  );
+                })()}
               </>
             )}
 

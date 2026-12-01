@@ -66,7 +66,11 @@ export function deserializeSaveEnvelope(rawJson: string): SaveEnvelopeV1 | null 
     ) {
       return null;
     }
-    return parsed as SaveEnvelopeV1;
+    const env = parsed as SaveEnvelopeV1;
+    if (!Array.isArray(env.state.unlockedAchievements)) {
+      env.state.unlockedAchievements = [];
+    }
+    return env;
   } catch {
     return null;
   }

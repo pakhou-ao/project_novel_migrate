@@ -333,6 +333,45 @@ export function AppLogoSquircleSvg({
           <circle cx="28" cy="42.5" r="4.2" fill="#FFFFFF" stroke="#F58B82" strokeWidth="2.4" />
         </svg>
       );
+
+    case 'sims':
+      return (
+        <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="nagi-flat-sims-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#5CD1C8" />
+              <stop offset="100%" stopColor="#3B93B8" />
+            </linearGradient>
+            <linearGradient id="nagi-flat-sims-mirror" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#E6F5F8" />
+            </linearGradient>
+          </defs>
+          <rect x="0.5" y="0.5" width="63" height="63" rx="15" fill="url(#nagi-flat-sims-bg)" />
+          {/* Sleek full-length mirror bezel & inner glass */}
+          <rect x="15" y="10" width="32" height="44" rx="10" fill="#B8EDE9" />
+          <rect x="17.5" y="12.5" width="27" height="39" rx="7.5" fill="url(#nagi-flat-sims-mirror)" />
+          {/* Left mirror bezel calibration ticks */}
+          <rect x="19.5" y="20" width="3.5" height="1.8" rx="0.9" fill="#5BBCC4" />
+          <rect x="19.5" y="25" width="5" height="1.8" rx="0.9" fill="#3B93B8" />
+          <rect x="19.5" y="30" width="3.5" height="1.8" rx="0.9" fill="#5BBCC4" />
+          <rect x="19.5" y="35" width="5" height="1.8" rx="0.9" fill="#3B93B8" />
+          {/* Stylized mannequin head & sculpted torso silhouette */}
+          <circle cx="32.5" cy="22.5" r="5" fill="#3B93B8" />
+          <path
+            d="M23 43.5c.6-6.2 4.3-10.5 9.5-10.5s8.9 4.3 9.5 10.5c.1 1.2-.8 2.2-2 2.2H25c-1.2 0-2.1-1-2-2.2Z"
+            fill="#3B93B8"
+          />
+          {/* Waist & shoulder calibration contour lines */}
+          <path d="M26.5 37.5h12" stroke="#9EE6DF" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M25 16.5l5.5-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
+          {/* Warm gold diamond sparkle accent */}
+          <path
+            d="m49 12 2 4.8L55.8 18.8 51 20.8 49 25.6l-2-4.8-4.8-2 4.8-2L49 12Z"
+            fill="#FDE68A"
+          />
+        </svg>
+      );
   }
 }
 

@@ -1,6 +1,7 @@
 import { computeCheckModifiersFromNeeds } from './needsAndBuffs.ts';
 import { addAffinityPoints, applyPervasiveMicroShift } from './relationships.ts';
 import { fnv1a32, type DeterministicRng } from './rng.ts';
+import { appendNpcMemory } from './session.ts';
 import {
   grantStatXp,
   resolveItemBoostDieKind,
@@ -85,6 +86,22 @@ export function applyPhysiqueDelta(
   if (muscleDelta === 0 && fatDelta === 0) return;
   physique.muscleMass = clampPct(physique.muscleMass + muscleDelta);
   physique.bodyFat = clampPct(physique.bodyFat + fatDelta);
+  const arch = resolvePhysiqueArchetype(physique.muscleMass, physique.bodyFat, gameplay);
+  physique.currentArchetypeId = arch.id;
+  physique.currentBodyId = arch.bodyId;
+  if (!physique.unlockedBodyIds.includes(arch.bodyId)) {
+    physique.unlockedBodyIds.push(arch.bodyId);
+  }
+}
+
+export function setPhysiqueProfile(
+  physique: ProtagonistPhysiqueState,
+  musclePct: number,
+  fatPct: number,
+  gameplay: GameplayConfigRegistry
+): void {
+  physique.muscleMass = clampPct(musclePct);
+  physique.bodyFat = clampPct(fatPct);
   const arch = resolvePhysiqueArchetype(physique.muscleMass, physique.bodyFat, gameplay);
   physique.currentArchetypeId = arch.id;
   physique.currentBodyId = arch.bodyId;
@@ -254,7 +271,8 @@ export function interviewForCareer(
     bonus + 1,
     career.interviewDifficulty,
     registries.gameplay.socialCheck,
-    boostDieKind
+    boostDieKind,
+    state.clock.elapsedDays
   );
 
   advanceTimeFn(30, false);
@@ -448,7 +466,9 @@ function finalizeCareerGig(
   const shareRatio = gig.mode === 'private_studio' ? career.studioShareRatio : career.venueShareRatio;
 
   const inSweetBand = Math.abs(gig.arousal - gig.sweetSpotCenter) <= 1 || gig.releasedCount > 0;
-  let tip = (gig.defense === 0 ? 3200 : 900) + (inSweetBand ? 2800 : 600);
+  const baseSharePay = Math.round(rawBase * shareRatio);
+  const sweetRaw = inSweetBand ? 2800 : 600;
+  let tip = (gig.defense === 0 ? 3200 : 900) + sweetRaw;
   if (gig.matchedPhysique) {
     tip = Math.round(tip * 1.3);
   }
@@ -456,15 +476,17 @@ function finalizeCareerGig(
     tip = Math.round(tip * 1.25);
   }
 
-  let totalTakeHome = Math.round(rawBase * shareRatio) + tip;
+  let totalTakeHome = baseSharePay + tip;
   if (gig.mode === 'private_studio' && state.agency.unlockedPerkIds.includes('perk_studio_crown')) {
     totalTakeHome = Math.round(totalTakeHome * 1.3);
   }
+  const studioCrownExtra = totalTakeHome - (baseSharePay + tip);
 
   let fameGain = gig.defense === 0 && inSweetBand ? 4 : 2;
   if (gig.matchedPhysique) fameGain += 1;
 
   // Resolve matching Agency VIP Bounty if accepted
+  let bountyCash = 0;
   if (gig.matchedBountyId) {
     const activeBounty = state.agency.weeklyBounties.find(
       (b) => b.bountyId === gig.matchedBountyId && b.status === 'accepted'
@@ -475,7 +497,8 @@ function finalizeCareerGig(
     if (activeBounty && bDef && gig.defense === 0) {
       activeBounty.status = 'completed';
       const bodyMatchMult = bDef.preferredBodyIds.includes(state.physique.currentBodyId) ? 1.25 : 1.0;
-      totalTakeHome += Math.round(bDef.rewardCash * bodyMatchMult);
+      bountyCash = Math.round(bDef.rewardCash * bodyMatchMult);
+      totalTakeHome += bountyCash;
       fameGain += bDef.rewardFame;
       state.metrics.agencyBountiesCompleted += 1;
       state.eventLog.push({
@@ -510,6 +533,14 @@ function finalizeCareerGig(
       registries.gameplay.relationships
     );
     state.metrics.totalSliderMicroShifts += shifted;
+    appendNpcMemory(
+      npc,
+      state.worldMinutes,
+      gig.venueId,
+      'career_gig',
+      `${career.id}:${gig.mode}`,
+      `${state.clock.dateKey} 兼職現場互動（${career.shortLabel}）`
+    );
   }
 
   grantStatXp(state.protagonistStats, career.primaryStat, 2, registries.gameplay.socialCheck);
@@ -543,6 +574,12 @@ function finalizeCareerGig(
       payout: totalTakeHome,
       fameTier: state.agency.fameTier,
       bodyId: state.physique.currentBodyId,
+    },
+    payoutBreakdown: {
+      basePay: baseSharePay,
+      sweetBandBonus: sweetRaw,
+      extraBonus: bountyCash + studioCrownExtra,
+      tipBonus: Math.max(0, tip - sweetRaw),
     },
   });
 }
@@ -600,7 +637,8 @@ export function playCareerGigTurn(
       needMod + (gig.matchedPhysique ? 1 : 0),
       'normal',
       registries.gameplay.socialCheck,
-      boostDieKind
+      boostDieKind,
+      state.clock.elapsedDays
     );
     checkBonusArousal =
       checkResult.outcome === 'crit' ? 2 : checkResult.outcome === 'success' ? 1 : -1;
@@ -711,7 +749,8 @@ export function shootAgencyPortrait(
     0,
     'normal',
     registries.gameplay.socialCheck,
-    boostDieKind
+    boostDieKind,
+    state.clock.elapsedDays
   );
 
   const curBody = state.physique.currentBodyId;

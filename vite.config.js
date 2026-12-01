@@ -472,6 +472,53 @@ function buildImagePayload(model, prompt, scenario) {
   }
 }
 
+const devRedeemQuotas = new Map([
+  ["NAGI-TEST", 5],
+  ["NAGI-NAGI", 5],
+  ["NAGI-BODY", 5],
+  ["NAGI-2026", 5],
+  ["NAGI-EMPTY", 0],
+]);
+
+function buildDevOfflineNpcReply({ npcId, npcName, relationshipLabel, moodHint, turnIndex, maxTurns, userMessage }) {
+  const msg = String(userMessage || "").trim();
+  if (Number(maxTurns) > 0 && Number(turnIndex) >= Number(maxTurns)) {
+    if (String(npcId).includes("slot_2") || String(npcName).includes("蓮司")) {
+      return "時間也差不多了，先忙你的吧，下次見面再細聊。";
+    }
+    if (String(npcId).includes("slot_3") || String(npcName).includes("健二")) {
+      return "聊得挺順的，今天就先到這，有空再約去吹風。";
+    }
+    return "今天跟你聊完輕鬆不少，那我先去忙一下，回頭見。";
+  }
+  if (/累|忙|加班|工作|疲/.test(msg)) {
+    return String(npcName).includes("蓮司")
+      ? "最近案子確實有點趕，等這波結束我再去你那邊按一下。"
+      : "辛苦了，別撐過頭，晚上記得早點泡個澡放鬆。";
+  }
+  if (/茶|喝|咖啡|吃|飯|酒/.test(msg)) {
+    return String(npcName).includes("健二")
+      ? "剛好我也想找點東西墊肚子，下次順路一起去喝一杯吧。"
+      : "聽起來很不錯，下回有空的話我帶點小點心過去。";
+  }
+  if (/約|時段|時間|明天|週末|禮拜/.test(msg)) {
+    return "我先記在行程裡，確定好空檔再傳訊息跟你敲時間。";
+  }
+  const pool = [
+    String(moodHint || "").includes("溫")
+      ? "剛剛好我也正在滑手機，跟你聊幾句心情穩多了。"
+      : "嗯嗯，我懂你的意思，這陣子步調慢一點其實比較舒服。",
+    `其實${String(relationshipLabel || "熟客")}這樣聊起來挺放鬆的，最近還順利嗎？`,
+    "沒事沒事，手邊事情告一段落我就比較有空回你了。",
+    "說得也是，等天氣再涼一點，去街角散個步應該很不錯。",
+  ];
+  const hash = Array.from(`${npcId}:${npcName}:${msg}`).reduce(
+    (acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0,
+    Number(turnIndex) || 1
+  );
+  return pool[hash % pool.length];
+}
+
 function atlasSpeedLabPlugin() {
   return {
     name: "nagi-atlas-speed-lab",
@@ -493,31 +540,104 @@ function atlasSpeedLabPlugin() {
           });
         }
 
-        if (req.method === "POST" && pathname === "/npc-chat") {
-          if (!deepseekKey) {
-            return sendJson(res, 400, { ok: false, error: "MISSING_DEEPSEEK_KEY" });
-          }
+        if (req.method === "POST" && pathname === "/redeem-check") {
           try {
             const body = await readJsonBody(req);
+            const rawCode = String(body?.code || "").trim().toUpperCase();
+            if (!/^NAGI-[A-Z0-9]{4,12}$/.test(rawCode)) {
+              return sendJson(res, 400, {
+                ok: false,
+                error: "INVALID_CODE",
+                message: "格式需為 NAGI-XXXX",
+              });
+            }
+            const cur = devRedeemQuotas.has(rawCode) ? devRedeemQuotas.get(rawCode) : 3;
+            if (cur <= 0) {
+              return sendJson(res, 429, {
+                ok: false,
+                error: "QUOTA_EXHAUSTED",
+                code: rawCode,
+                remaining: 0,
+                message: "此兌換碼次數已用盡",
+              });
+            }
+            const nextRemaining = cur - 1;
+            devRedeemQuotas.set(rawCode, nextRemaining);
+            return sendJson(res, 200, {
+              ok: true,
+              code: rawCode,
+              remaining: nextRemaining,
+              tier: "body_lab_bonus",
+              message: `兌換成功（剩餘 ${nextRemaining} 次）`,
+            });
+          } catch {
+            return sendJson(res, 400, { ok: false, error: "BAD_REQUEST" });
+          }
+        }
+
+        if (req.method === "POST" && pathname === "/npc-chat") {
+          try {
+            const body = await readJsonBody(req);
+            const npcId = String(body?.npcId || "npc_unknown").slice(0, 32);
             const npcName = String(body?.npcName || "常客").slice(0, 24);
             const roleLabel = String(body?.roleLabel || "熟客").slice(0, 24);
+            const relationshipLabel = String(body?.relationshipLabel || roleLabel || "熟客").slice(0, 24);
+            const moodHint = String(body?.moodHint || "平穩放鬆").slice(0, 24);
+            const playerDigest = Array.isArray(body?.playerDigest)
+              ? body.playerDigest.filter((s) => typeof s === "string" && s.trim()).slice(0, 6)
+              : [];
+            const turnIndex = Math.max(1, Number(body?.turnIndex) || 1);
+            const maxTurns = Math.max(1, Math.min(20, Number(body?.maxTurns) || 10));
             const venueName = String(body?.venueName || "凪 本店").slice(0, 32);
             const mode = body?.mode === "phone_text" ? "phone_text" : "in_person";
-            const userMessage = String(body?.userMessage || "").trim().slice(0, 200);
+            const userMessage = String(body?.userMessage || "").trim().slice(0, 240);
             if (!userMessage) {
               return sendJson(res, 400, { ok: false, error: "EMPTY_MESSAGE" });
             }
 
-            const rawHistory = Array.isArray(body?.history) ? body.history.slice(-6) : [];
+            if (!deepseekKey) {
+              const offline = buildDevOfflineNpcReply({
+                npcId,
+                npcName,
+                relationshipLabel,
+                moodHint,
+                turnIndex,
+                maxTurns,
+                userMessage,
+              });
+              return sendJson(res, 200, {
+                ok: true,
+                reply: offline,
+                viaLlm: false,
+                model: "offline-fallback",
+              });
+            }
+
+            const digestBlock =
+              playerDigest.length > 0
+                ? `你對對方的近期印象（自然記在心裡即可，切勿逐字背誦）：${playerDigest.join("；")}。`
+                : "";
+            const pacingHint =
+              turnIndex >= maxTurns
+                ? `這是本輪閒聊最後一句（第 ${turnIndex}/${maxTurns} 回），請自然地道別收尾。`
+                : turnIndex >= maxTurns - 1
+                  ? `已接近對話尾聲（第 ${turnIndex}/${maxTurns} 回），語氣可以稍微準備收尾。`
+                  : `目前為自由閒聊第 ${turnIndex}/${maxTurns} 回。`;
+
+            const rawHistory = Array.isArray(body?.history) ? body.history.slice(-8) : [];
             const messages = [
               {
                 role: "system",
                 content: [
-                  `你是現代東京靜謐舒壓沙龍《凪》中的角色「${npcName}」（身分：${roleLabel}）。`,
+                  `你是現代東京靜謐舒壓沙龍《凪》中的角色「${npcName}」（關係階段：${relationshipLabel}，此刻心境：${moodHint}）。`,
                   `目前場景：${venueName}；互動形式：${mode === "phone_text" ? "手機私訊傳訊息" : "現場面對面短聊"}。`,
-                  "請用自然口語的繁體中文回覆（1 到 2 句短句，合計不超過 45 個中文字）。",
-                  "嚴禁使用書面引號「」、嚴禁旁白或動作描寫括號（）、嚴禁提及 AI 或系統字眼，內容保持清新日常（SFW）。",
-                ].join("\n"),
+                  digestBlock,
+                  pacingHint,
+                  "請用自然口語的繁體中文手機傳訊語氣回覆（1 到 2 句短句，合計不超過 48 個中文字）。",
+                  "嚴禁使用書面引號「」『』\"\"、嚴禁旁白或動作描寫括號（）、嚴禁提及 AI、遊戲或系統字眼，內容保持清新日常（SFW / R17 安全線內）。",
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
               },
               ...rawHistory
                 .filter((m) => m && typeof m.text === "string" && m.text.trim())
@@ -557,6 +677,7 @@ function atlasSpeedLabPlugin() {
             return sendJson(res, 200, {
               ok: Boolean(cleanReply),
               reply: cleanReply || "剛剛有點走神，你再說一次？",
+              viaLlm: true,
               model: "deepseek-chat",
               latencyMs: Date.now() - t0,
             });
@@ -1337,5 +1458,8 @@ export default defineConfig({
   server: {
     port: 5180,
     strictPort: true,
+    watch: {
+      ignored: ['**/public/sims-generated/**', '**/sandbox/**'],
+    },
   },
 });

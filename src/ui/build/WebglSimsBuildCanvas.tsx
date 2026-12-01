@@ -15,6 +15,9 @@ import {
   type ArchGeometryBuffers,
 } from './buildMeshGenerator.ts';
 import {
+  resolveSurfacePlacement,
+} from './buildModeCoreTypes.ts';
+import {
   canPlacePropAt,
   GRID_MAX,
   GRID_MIN,
@@ -102,10 +105,18 @@ export interface WebglSimsBuildCanvasProps {
   selectedActorId?: 'boss' | 'guest' | null;
   redrawRefExternal?: MutableRefObject<(() => void) | null>;
   interactionMode?: 'edit' | 'game';
+  outlineWidthMult?: number;
   liveGameCameraRef?: RefObject<BuildCameraState | null>;
   chibiUvOrthoHalfH?: number;
   chibiUvAspect?: number;
   className?: string;
+}
+
+function clampWithDeadzone(val: number, minB: number, maxB: number, deadzone = 0.001): number {
+  if (minB >= maxB) return (minB + maxB) * 0.5;
+  if (Math.abs(val - minB) < deadzone) return minB;
+  if (Math.abs(val - maxB) < deadzone) return maxB;
+  return Math.min(maxB, Math.max(minB, val));
 }
 
 const CAM_FWD: readonly [number, number, number] = [-0.59072316, -0.54962933, -0.59072316];
@@ -142,8 +153,13 @@ export function pickBuildCursor(
 
   const gx = Math.floor(wx);
   const gz = Math.floor(wz);
-  const vx = Math.max(GRID_MIN, Math.min(GRID_MAX, Math.round(wx)));
-  const vz = Math.max(GRID_MIN, Math.min(GRID_MAX, Math.round(wz)));
+  const bounds = buildState.bounds;
+  const gMinX = bounds ? bounds.minX : GRID_MIN;
+  const gMaxX = bounds ? bounds.maxX : GRID_MAX;
+  const gMinZ = bounds ? bounds.minZ : GRID_MIN;
+  const gMaxZ = bounds ? bounds.maxZ : GRID_MAX;
+  const vx = clampWithDeadzone(Math.round(wx), gMinX, gMaxX, 0.001);
+  const vz = clampWithDeadzone(Math.round(wz), gMinZ, gMaxZ, 0.001);
 
   const rx = Math.round(wx);
   const rz = Math.round(wz);
@@ -170,8 +186,8 @@ export function pickBuildCursor(
             axis: 'x',
             c: w.c,
             s: w.s,
-            along: Math.max(w.s, Math.min(w.s + 1.0, pz)),
-            hitY: Math.max(0, Math.min(wallH, py)),
+            along: clampWithDeadzone(pz, w.s, w.s + 1.0, 0.001),
+            hitY: clampWithDeadzone(py, 0, wallH, 0.001),
             wallH,
           };
         }
@@ -187,8 +203,8 @@ export function pickBuildCursor(
             axis: 'z',
             c: w.c,
             s: w.s,
-            along: Math.max(w.s, Math.min(w.s + 1.0, px)),
-            hitY: Math.max(0, Math.min(wallH, py)),
+            along: clampWithDeadzone(px, w.s, w.s + 1.0, 0.001),
+            hitY: clampWithDeadzone(py, 0, wallH, 0.001),
             wallH,
           };
         }
@@ -202,11 +218,14 @@ export function pickBuildCursor(
     for (const w of Object.values(buildState.walls)) {
       const dist =
         w.axis === 'x'
-          ? Math.hypot(wx - w.c, wz - Math.max(w.s, Math.min(w.s + 1, wz)))
-          : Math.hypot(wz - w.c, wx - Math.max(w.s, Math.min(w.s + 1, wx)));
+          ? Math.hypot(wx - w.c, wz - clampWithDeadzone(wz, w.s, w.s + 1, 0.001))
+          : Math.hypot(wz - w.c, wx - clampWithDeadzone(wx, w.s, w.s + 1, 0.001));
       if (dist < bestD) {
         bestD = dist;
-        const along = w.axis === 'x' ? Math.max(w.s, Math.min(w.s + 1, wz)) : Math.max(w.s, Math.min(w.s + 1, wx));
+        const along =
+          w.axis === 'x'
+            ? clampWithDeadzone(wz, w.s, w.s + 1, 0.001)
+            : clampWithDeadzone(wx, w.s, w.s + 1, 0.001);
         wallHit = {
           axis: w.axis,
           c: w.c,
@@ -224,7 +243,7 @@ export function pickBuildCursor(
 
 function computeSunBasis(azimuthDeg: number, elevationDeg: number) {
   const az = (azimuthDeg * Math.PI) / 180.0;
-  const el = (Math.max(12, Math.min(82, elevationDeg)) * Math.PI) / 180.0;
+  const el = (clampWithDeadzone(elevationDeg, 12, 82, 0.001) * Math.PI) / 180.0;
   const cosEl = Math.cos(el);
   const sx = cosEl * Math.sin(az);
   const sy = Math.sin(el);
@@ -578,6 +597,7 @@ uniform float uLampScale;
 uniform float uNightFactor;
 uniform float uMyCasterId;
 uniform float uIsSelected;
+uniform float uOutlineWidthMult;
 uniform float uIsSimpleSprite;
 uniform int uDebugView;
 
@@ -623,8 +643,8 @@ void main() {
   vec4 colPremul = texture(uColorTex, vSpriteUv);
   float selMaxNbA = 0.0;
   vec2 selBestUv = vSpriteUv;
-  if (uIsSelected > 0.5) {
-    vec2 stepUv = fwidth(vSpriteUv) * 1.45;
+  if (uIsSelected > 0.5 && uOutlineWidthMult > 0.01) {
+    vec2 stepUv = fwidth(vSpriteUv) * uOutlineWidthMult;
     const vec2 dirs[8] = vec2[8](
       vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
       vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071), vec2(0.7071, -0.7071), vec2(-0.7071, -0.7071)
@@ -640,7 +660,7 @@ void main() {
   }
 
   if (colPremul.a < 0.04) {
-    if (uIsSelected < 0.5) discard;
+    if (uIsSelected < 0.5 || uOutlineWidthMult <= 0.01) discard;
     float ringA = smoothstep(0.12, 0.45, selMaxNbA);
     if (ringA < 0.02) discard;
     if (uIsSimpleSprite > 0.5) {
@@ -675,7 +695,7 @@ void main() {
     vec3 cLin = pow(max(albedoSrgb, vec3(0.0)), vec3(2.2));
     cLin *= mix(uAmbientColor * 1.15 + uSunColor * 0.45, vec3(1.0), 0.35) * mix(0.72, 1.04, effCSh);
     vec3 cOut = clamp(pow(max(cLin, vec3(0.0001)), vec3(1.0 / 2.2)), 0.0, 1.0);
-    if (uIsSelected > 0.5 && colPremul.a < 0.78) {
+    if (uIsSelected > 0.5 && uOutlineWidthMult > 0.01 && colPremul.a < 0.78) {
       float seam = (1.0 - smoothstep(0.12, 0.78, colPremul.a)) * smoothstep(0.25, 0.60, selMaxNbA);
       cOut = mix(cOut, vec3(0.995, 0.998, 1.0), seam * 0.9);
     }
@@ -766,7 +786,7 @@ void main() {
   float wRim = (uRimMult > 0.01 ? pow(tRim, 1.32) * peakA * cutGate : 0.0);
   vec3 finalSrgb = mix(clamp(litSrgb, 0.0, 1.0), inkRgb, wRim);
 
-  if (uIsSelected > 0.5 && colPremul.a < 0.78) {
+  if (uIsSelected > 0.5 && uOutlineWidthMult > 0.01 && colPremul.a < 0.78) {
     float seam = (1.0 - smoothstep(0.12, 0.78, colPremul.a)) * smoothstep(0.25, 0.60, selMaxNbA);
     finalSrgb = mix(finalSrgb, vec3(0.995, 0.998, 1.0), seam * 0.9);
   }
@@ -875,6 +895,7 @@ export function WebglSimsBuildCanvas({
   selectedActorId = null,
   redrawRefExternal,
   interactionMode = 'edit',
+  outlineWidthMult,
   liveGameCameraRef,
   chibiUvOrthoHalfH = 12.0,
   chibiUvAspect = 1.25,
@@ -906,6 +927,7 @@ export function WebglSimsBuildCanvas({
     chibiHeightMeters,
     selectedActorId,
     interactionMode,
+    outlineWidthMult,
     liveGameCameraRef,
     chibiUvOrthoHalfH,
     chibiUvAspect,
@@ -933,6 +955,7 @@ export function WebglSimsBuildCanvas({
     chibiHeightMeters,
     selectedActorId,
     interactionMode,
+    outlineWidthMult,
     liveGameCameraRef,
     chibiUvOrthoHalfH,
     chibiUvAspect,
@@ -991,6 +1014,8 @@ export function WebglSimsBuildCanvas({
     selectedCatalogId,
     selectedYawDeg,
     selectedActorId,
+    outlineWidthMult,
+    interactionMode,
     activeTool,
     openingKind,
     openingPresetId,
@@ -1225,11 +1250,13 @@ export function WebglSimsBuildCanvas({
       rafId = 0;
       const cssW = canvas.clientWidth || 320;
       const cssH = canvas.clientHeight || 320;
-      const effDpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2.5);
+      const dprDeadzone = 0.001;
+      const effDpr = clampWithDeadzone(window.devicePixelRatio || 1, 1.5, 2.5, dprDeadzone);
       const rawW = Math.max(2, Math.floor(cssW * effDpr));
       const rawH = Math.max(2, Math.floor(cssH * effDpr));
       const maxDim = 3072;
-      const dimScale = Math.min(1, maxDim / Math.max(rawW, rawH));
+      const maxRawDim = Math.max(rawW, rawH);
+      const dimScale = maxRawDim <= maxDim ? 1 : maxDim / maxRawDim;
       const w = Math.max(2, Math.floor(rawW * dimScale));
       const h = Math.max(2, Math.floor(rawH * dimScale));
       if (canvas.width !== w || canvas.height !== h) {
@@ -1436,7 +1463,8 @@ export function WebglSimsBuildCanvas({
             hx1 = snx + gm.sizeX_m * 0.5;
             hz0 = snz - gm.sizeZ_m * 0.5;
             hz1 = snz + gm.sizeZ_m * 0.5;
-            const ok = canPlacePropAt(st, selCid, selYaw, snx, snz);
+            const surfOk = resolveSurfacePlacement(st, selCid, selYaw, snx, snz, resolveSpriteMeta).valid;
+            const ok = surfOk || canPlacePropAt(st, selCid, selYaw, snx, snz);
             ht = ok ? [0.29, 0.58, 0.47, 0.34] : [0.85, 0.42, 0.32, 0.38];
           }
         } else if (tool === 'room_paint' && hCur) {
@@ -1461,7 +1489,27 @@ export function WebglSimsBuildCanvas({
             hx1 = selItem.prop.wx + selItem.meta.sizeX_m * 0.5;
             hz0 = selItem.prop.wz - selItem.meta.sizeZ_m * 0.5;
             hz1 = selItem.prop.wz + selItem.meta.sizeZ_m * 0.5;
-            const ok = canPlacePropAt(st, selItem.prop.catalogId, selItem.prop.yawDeg, selItem.prop.wx, selItem.prop.wz, selItem.prop.instanceId);
+            const surfOk =
+              Boolean(selItem.prop.hostPropId) &&
+              resolveSurfacePlacement(
+                st,
+                selItem.prop.catalogId,
+                selItem.prop.yawDeg,
+                selItem.prop.wx,
+                selItem.prop.wz,
+                resolveSpriteMeta,
+                selItem.prop.instanceId
+              ).valid;
+            const ok =
+              surfOk ||
+              canPlacePropAt(
+                st,
+                selItem.prop.catalogId,
+                selItem.prop.yawDeg,
+                selItem.prop.wx,
+                selItem.prop.wz,
+                selItem.prop.instanceId
+              );
             ht = ok ? [0.29, 0.58, 0.47, 0.34] : [0.90, 0.42, 0.45, 0.38];
           }
         } else if (iMode !== 'game' && tool === 'select' && selRoomIdForGhost && !selOpIdForGhost) {
@@ -1542,6 +1590,14 @@ export function WebglSimsBuildCanvas({
       gl.uniform1i(uLoc(propProg, 'uLightCount'), lightCount);
       gl.uniform4fv(uLoc(propProg, 'uLightPosRad[0]'), lightPosRad);
       gl.uniform4fv(uLoc(propProg, 'uLightColInten[0]'), lightColInten);
+
+      const effectiveOutlineMult =
+        latestRef.current.outlineWidthMult !== undefined
+          ? latestRef.current.outlineWidthMult
+          : iMode === 'game'
+            ? 2.0
+            : 0.0;
+      gl.uniform1f(uLoc(propProg, 'uOutlineWidthMult'), effectiveOutlineMult);
 
       gl.bindVertexArray(quadVao);
       const sortedProps = [...loadedProps].sort((a, b) => (a.prop.wx + a.prop.wz) - (b.prop.wx + b.prop.wz));
@@ -1750,14 +1806,27 @@ export function WebglSimsBuildCanvas({
       if (iMode !== 'game' && tool === 'select' && selPropId) {
         const selItem = loadedProps.find((it) => it.prop.instanceId === selPropId);
         if (selItem) {
-          const ok = canPlacePropAt(
-            st,
-            selItem.prop.catalogId,
-            selItem.prop.yawDeg,
-            selItem.prop.wx,
-            selItem.prop.wz,
-            selItem.prop.instanceId
-          );
+          const surfOk =
+            Boolean(selItem.prop.hostPropId) &&
+            resolveSurfacePlacement(
+              st,
+              selItem.prop.catalogId,
+              selItem.prop.yawDeg,
+              selItem.prop.wx,
+              selItem.prop.wz,
+              resolveSpriteMeta,
+              selItem.prop.instanceId
+            ).valid;
+          const ok =
+            surfOk ||
+            canPlacePropAt(
+              st,
+              selItem.prop.catalogId,
+              selItem.prop.yawDeg,
+              selItem.prop.wx,
+              selItem.prop.wz,
+              selItem.prop.instanceId
+            );
           const fx0 = selItem.prop.wx - selItem.meta.sizeX_m * 0.5;
           const fx1 = selItem.prop.wx + selItem.meta.sizeX_m * 0.5;
           const fz0 = selItem.prop.wz - selItem.meta.sizeZ_m * 0.5;
@@ -1981,15 +2050,16 @@ export function WebglSimsBuildCanvas({
       const midX = 0.5 * (pts[0].x + pts[1].x);
       const midY = 0.5 * (pts[0].y + pts[1].y);
       const p0 = pinchStateRef.current;
-      const nextHalfH = Math.max(3.6, Math.min(16.5, p0.orthoHalfH0 * (p0.dist0 / dist)));
+      const panDeadzone = 0.001;
+      const nextHalfH = clampWithDeadzone(p0.orthoHalfH0 * (p0.dist0 / dist), 3.6, 16.5, panDeadzone);
       const unitsPerPx = (nextHalfH * 2.0) / Math.max(1, rect.height);
       const du = -(midX - p0.midX0) * unitsPerPx;
       const dv = (midY - p0.midY0) * unitsPerPx;
       const dPanX = CAM_RIGHT[0] * du + CAM_UP[0] * dv;
       const dPanZ = CAM_RIGHT[2] * du + CAM_UP[2] * dv;
       onChangeCamera({
-        panX: Math.max(-10, Math.min(10, p0.panX0 + dPanX)),
-        panZ: Math.max(-10, Math.min(10, p0.panZ0 + dPanZ)),
+        panX: clampWithDeadzone(p0.panX0 + dPanX, -10, 10, panDeadzone),
+        panZ: clampWithDeadzone(p0.panZ0 + dPanZ, -10, 10, panDeadzone),
         orthoHalfH: nextHalfH,
       });
       return;
@@ -2023,10 +2093,11 @@ export function WebglSimsBuildCanvas({
       const dv = dyPx * unitsPerPx;
       const dPanX = CAM_RIGHT[0] * du + CAM_UP[0] * dv;
       const dPanZ = CAM_RIGHT[2] * du + CAM_UP[2] * dv;
+      const panDeadzone = 0.001;
       onChangeCamera({
         ...camera,
-        panX: Math.max(-10, Math.min(10, panStateRef.current.startPanX + dPanX)),
-        panZ: Math.max(-10, Math.min(10, panStateRef.current.startPanZ + dPanZ)),
+        panX: clampWithDeadzone(panStateRef.current.startPanX + dPanX, -10, 10, panDeadzone),
+        panZ: clampWithDeadzone(panStateRef.current.startPanZ + dPanZ, -10, 10, panDeadzone),
       });
       return;
     }
@@ -2077,7 +2148,8 @@ export function WebglSimsBuildCanvas({
 
     const baseCam = targetCamRef.current ?? camera;
     const factor = e.deltaY > 0 ? 1.12 : 0.88;
-    const nextH = Math.max(3.2, Math.min(18.0, baseCam.orthoHalfH * factor));
+    const zoomDeadzone = 0.001;
+    const nextH = clampWithDeadzone(baseCam.orthoHalfH * factor, 3.2, 18.0, zoomDeadzone);
 
     // Solve world floor point currently under cursor at `baseCam`
     const vx0 = ndcX * baseCam.orthoHalfH * aspect;
@@ -2090,8 +2162,8 @@ export function WebglSimsBuildCanvas({
     const vx1 = ndcX * nextH * aspect;
     const vy1 = ndcY * nextH;
     const t1 = -(latestRef.current.lookY + CAM_UP[1] * vy1) / CAM_FWD[1];
-    const nextPanX = Math.max(-10, Math.min(10, wx0 - (CAM_RIGHT[0] * vx1 + CAM_UP[0] * vy1 + CAM_FWD[0] * t1)));
-    const nextPanZ = Math.max(-10, Math.min(10, wz0 - (CAM_RIGHT[2] * vx1 + CAM_UP[2] * vy1 + CAM_FWD[2] * t1)));
+    const nextPanX = clampWithDeadzone(wx0 - (CAM_RIGHT[0] * vx1 + CAM_UP[0] * vy1 + CAM_FWD[0] * t1), -10, 10, zoomDeadzone);
+    const nextPanZ = clampWithDeadzone(wz0 - (CAM_RIGHT[2] * vx1 + CAM_UP[2] * vy1 + CAM_FWD[2] * t1), -10, 10, zoomDeadzone);
 
     targetCamRef.current = { panX: nextPanX, panZ: nextPanZ, orthoHalfH: nextH };
     if (!zoomRafRef.current) {

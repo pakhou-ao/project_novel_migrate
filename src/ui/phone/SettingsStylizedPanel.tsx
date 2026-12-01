@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react';
+import type { GameAction, GameState } from '../../core/types.ts';
 import { SlidingSegmentedTabs } from '../primitives/GlassPrimitives.tsx';
 
 export interface NagiAudioSettings {
@@ -21,6 +22,7 @@ const SETTINGS_TABS: ReadonlyArray<{ id: SettingsCategoryTab; label: string }> =
 ];
 
 const STORAGE_KEY = 'nagi.audio_settings.v1';
+const SKIP_MINIGAMES_KEY = 'nagi.skip_minigames.v1';
 
 const DEFAULT_AUDIO_SETTINGS: NagiAudioSettings = {
   masterEnabled: true,
@@ -33,8 +35,32 @@ const DEFAULT_AUDIO_SETTINGS: NagiAudioSettings = {
 };
 
 function clampPct(v: unknown, fallback: number): number {
+  const minB = 0;
+  const maxB = 100;
+  const deadzone = 0.001;
+  if (minB >= maxB) return minB;
   const n = typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback;
-  return Math.max(0, Math.min(100, n));
+  if (Math.abs(n - minB) < deadzone) return minB;
+  return Math.max(minB, Math.min(maxB, n));
+}
+
+export function loadSkipMiniGames(): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    return window.localStorage.getItem(SKIP_MINIGAMES_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function persistSkipMiniGames(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage?.setItem(SKIP_MINIGAMES_KEY, enabled ? '1' : '0');
+    window.dispatchEvent(new CustomEvent('nagi:gameplay-settings', { detail: { skipMiniGames: enabled } }));
+  } catch {
+    // Ignore storage quota errors in sandboxed iframes
+  }
 }
 
 export function loadAudioSettings(): NagiAudioSettings {
@@ -233,7 +259,15 @@ function SimpleMuteSliderRow({
  * 4-Tab Phone Settings App (`聲音 ｜ 畫面 ｜ 操作 ｜ 帳號`).
  * Strictly obeys UI_STANDARD Rules 1, 2, 4: clean sliders with left 1-tap mute, zero preset % buttons.
  */
-export function SettingsStylizedPanel(): ReactElement {
+export function SettingsStylizedPanel({
+  state,
+  onDispatch,
+  onStartNewOnboarding,
+}: {
+  state?: GameState;
+  onDispatch?: (action: GameAction) => void;
+  onStartNewOnboarding?: () => void;
+} = {}): ReactElement {
   const [activeTab, setActiveTab] = useState<SettingsCategoryTab>('audio');
   const [tabDir, setTabDir] = useState<'12px' | '-12px'>('12px');
   const [settings, setSettings] = useState<NagiAudioSettings>(() => loadAudioSettings());
@@ -242,6 +276,10 @@ export function SettingsStylizedPanel(): ReactElement {
   const [fps120, setFps120] = useState<boolean>(false);
   const [zoomSensPct, setZoomSensPct] = useState<number>(65);
   const [hapticOn, setHapticOn] = useState<boolean>(true);
+  const [skipMiniGames, setSkipMiniGames] = useState<boolean>(() => loadSkipMiniGames());
+  const [localGodMode, setLocalGodMode] = useState<boolean>(() => Boolean(state?.godModeBuild));
+
+  const godModeActive = state ? Boolean(state.godModeBuild) : localGodMode;
 
   const handleSelectTab = (next: SettingsCategoryTab) => {
     const curIdx = SETTINGS_TABS.findIndex((t) => t.id === activeTab);
@@ -417,6 +455,67 @@ export function SettingsStylizedPanel(): ReactElement {
               onToggle={() => setHapticOn((v) => !v)}
             />
           </div>
+
+          <div
+            className="rounded-[20px] p-3.5 border border-white flex items-center justify-between"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.88)' }}
+          >
+            <span className="text-[13px] font-bold" style={{ color: 'var(--nagi-ink)' }}>
+              略過互動小遊戲
+            </span>
+            <PastelSwitch
+              checked={skipMiniGames}
+              accentHex="#6CD0B0"
+              label="略過互動小遊戲"
+              onToggle={() => {
+                setSkipMiniGames((prev) => {
+                  const next = !prev;
+                  persistSkipMiniGames(next);
+                  return next;
+                });
+              }}
+            />
+          </div>
+
+          <div
+            className="rounded-[20px] p-3.5 border border-white flex items-center justify-between"
+            style={{ backgroundColor: 'rgba(255, 255, 255, 0.88)' }}
+          >
+            <span className="text-[13px] font-bold" style={{ color: 'var(--nagi-ink)' }}>
+              建造免費模式
+            </span>
+            <PastelSwitch
+              checked={godModeActive}
+              accentHex="#F2B272"
+              label="建造免費模式"
+              onToggle={() => {
+                if (onDispatch) {
+                  onDispatch({ type: 'TOGGLE_GOD_MODE_BUILD' });
+                } else {
+                  setLocalGodMode((v) => !v);
+                }
+              }}
+            />
+          </div>
+
+          {onStartNewOnboarding && (
+            <div
+              className="rounded-[20px] p-3.5 border border-white flex items-center justify-between"
+              style={{ backgroundColor: 'rgba(255, 255, 255, 0.88)' }}
+            >
+              <span className="text-[13px] font-bold" style={{ color: 'var(--nagi-ink)' }}>
+                新手教學
+              </span>
+              <button
+                type="button"
+                onClick={onStartNewOnboarding}
+                className="px-3 py-1.5 rounded-xl text-[12px] font-bold text-white cursor-pointer transition active:scale-95 shadow-xs"
+                style={{ backgroundColor: 'var(--nagi-accent)' }}
+              >
+                新局引導
+              </button>
+            </div>
+          )}
         </div>
       )}
 

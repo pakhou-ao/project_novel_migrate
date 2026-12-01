@@ -46,6 +46,34 @@
         "persona": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "neutralProfileExtension": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "primaryVenue": { "type": "string" },
+        "domainRole": { "type": "string" },
+        "socialRegister": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "relationToBoss": { "type": "string" },
+            "speechLength": { "type": "string" },
+            "formality": { "type": "string" },
+            "occupationalHabit": { "type": "string" }
+          }
+        },
+        "bodyTruth": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "chronicTensionZones": { "type": "array", "items": { "type": "string" } },
+            "highReactivityZones": { "type": "array", "items": { "type": "string" } },
+            "staminaPacing": { "type": "string" },
+            "physicalCauseNote": { "type": "string" }
+          }
+        }
+      }
+    },
     "protagonistOrRomanceable": {
       "type": "object",
       "required": [
@@ -69,7 +97,7 @@
         "heightCm": { "type": "integer", "minimum": 155, "maximum": 200 },
         "appearance": { "$ref": "#/$defs/appearanceSpec" },
         "tags": { "$ref": "#/$defs/characterTags" },
-        "profile": { "type": "object" },
+        "profile": { "$ref": "#/$defs/neutralProfileExtension" },
         "voice": { "type": ["object", "null"] },
         "revealLevel": { "type": "integer", "minimum": 0 },
         "pipelineStatus": { "$ref": "#/$defs/pipelineStatus" }
@@ -108,7 +136,7 @@
         "age": { "type": "integer", "minimum": 18, "maximum": 99 },
         "heightCm": { "type": "integer", "minimum": 155, "maximum": 200 },
         "appearance": { "$ref": "#/$defs/appearanceSpec" },
-        "profile": { "type": "object" },
+        "profile": { "$ref": "#/$defs/neutralProfileExtension" },
         "voice": { "type": "null" },
         "revealLevel": { "type": "integer", "minimum": 0 },
         "pipelineStatus": { "$ref": "#/$defs/pipelineStatus" }

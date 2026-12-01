@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import type { WeatherKind } from '../../../core/types.ts';
-import type { PlacedPropInstance } from '../bakedVenueManifest.ts';
+import { clampWithDeadzone, type PlacedPropInstance } from '../bakedVenueManifest.ts';
 import type { LiveChibiFrameState } from '../chibi/useChibiWalkController.ts';
 import type { SceneChibiActorSpec } from './WebglIsoSceneCanvas.tsx';
 
@@ -17,7 +17,7 @@ const ISO_VERT_COS = 0.8354087;
 const CHIBI_VISIBLE_FRAC = 873 / 1024;
 
 function clamp01(v: number): number {
-  return Math.max(0.06, Math.min(0.94, v));
+  return clampWithDeadzone(v, 0.06, 0.94);
 }
 
 /** Projects a 3D world-meter point into [0..1000] normalized SVG viewBox coordinates. */
@@ -248,7 +248,7 @@ export function IsoSceneActorsAndWeather({
                 zIndex: 700 + Math.round(prop.uv[1] * 100),
               }}
             >
-              <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap bg-slate-900/80 text-white pointer-events-none shadow">
+              <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap bg-white/92 border border-slate-300/80 text-[#182232] pointer-events-none shadow-sm">
                 {prop.label}
               </span>
             </div>
@@ -329,7 +329,7 @@ export function IsoSceneActorsAndWeather({
               )}
 
               {allowEntityDrag && (
-                <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap bg-slate-900/80 text-white pointer-events-none">
+                <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap bg-white/92 border border-slate-300/80 text-[#182232] pointer-events-none shadow-sm">
                   {label} · {chibiHeightMeters.toFixed(2)}m
                 </span>
               )}
@@ -408,11 +408,11 @@ export function SceneWeatherParticlesCanvas({
     let lastMs = performance.now();
     const tick = (nowMs: number) => {
       const rawDt = nowMs - lastMs;
-      const dt = rawDt > 120 ? 0.016 : Math.min(0.05, Math.max(0.001, rawDt * 0.001));
+      const dt = rawDt > 120 ? 0.016 : clampWithDeadzone(rawDt * 0.001, 0.001, 0.05);
       lastMs = nowMs;
 
       const tgt = targetRef.current;
-      const normInt = tgt.intensityPct > 5 ? Math.max(0, Math.min(1, tgt.intensityPct / 100)) : 0;
+      const normInt = tgt.intensityPct > 5 ? clampWithDeadzone(tgt.intensityPct / 100, 0, 1) : 0;
       const tgtRain = tgt.weather === 'rain' ? normInt : 0;
       const tgtSnow = tgt.weather === 'snow' ? normInt : 0;
 

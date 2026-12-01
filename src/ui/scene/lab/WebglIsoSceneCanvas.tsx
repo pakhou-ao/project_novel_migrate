@@ -64,6 +64,7 @@ export interface SceneCanvasProps {
   propPopPulse?: { uv: [number, number]; nonce: number } | null;
   selectedPropInstanceId?: string | null;
   selectedActorId?: 'boss' | 'guest' | null;
+  outlineWidthMult?: number;
   liveChibiStateRef?: RefObject<LiveChibiFrameState | null>;
   redrawRef?: MutableRefObject<(() => void) | null>;
   onContextLostChange?: (lost: boolean) => void;
@@ -498,6 +499,7 @@ uniform float uColorTemp;
 uniform float uShadowSplitTint;
 uniform float uShadowToe;
 uniform float uIsSelected;
+uniform float uOutlineWidthMult;
 
 float luma709(vec3 c) {
   return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -506,8 +508,8 @@ float luma709(vec3 c) {
 void main() {
   vec4 colPremul = texture(uColorTex, vSpriteUv);
   float selMaxNbA = 0.0;
-  if (uIsSelected > 0.5) {
-    vec2 stepUv = fwidth(vSpriteUv) * 1.35;
+  if (uIsSelected > 0.5 && uOutlineWidthMult > 0.01) {
+    vec2 stepUv = fwidth(vSpriteUv) * uOutlineWidthMult;
     const vec2 dirs[8] = vec2[8](
       vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
       vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071), vec2(0.7071, -0.7071), vec2(-0.7071, -0.7071)
@@ -519,7 +521,7 @@ void main() {
   }
 
   if (colPremul.a < 0.04) {
-    if (uIsSelected < 0.5) discard;
+    if (uIsSelected < 0.5 || uOutlineWidthMult <= 0.01) discard;
     float ringA = smoothstep(0.18, 0.55, selMaxNbA);
     if (ringA < 0.02) discard;
     float visOcc = 1.0;
@@ -657,7 +659,7 @@ void main() {
   }
 
   vec3 propOut = clamp(graded, 0.0, 1.0);
-  if (uIsSelected > 0.5 && colPremul.a < 0.78) {
+  if (uIsSelected > 0.5 && uOutlineWidthMult > 0.01 && colPremul.a < 0.78) {
     float seam = (1.0 - smoothstep(0.12, 0.78, colPremul.a)) * smoothstep(0.25, 0.60, selMaxNbA);
     propOut = mix(propOut, vec3(0.995, 0.998, 1.0), seam * 0.9);
   }
@@ -706,6 +708,7 @@ uniform float uChibiAmbientBlend;
 uniform float uChibiBlackLift;
 uniform float uChibiLightWrap;
 uniform float uIsSelected;
+uniform float uOutlineWidthMult;
 
 float luma709(vec3 c) {
   return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -714,8 +717,8 @@ float luma709(vec3 c) {
 void main() {
   vec4 colPremul = texture(uColorTex, vSpriteUv);
   float selMaxNbA = 0.0;
-  if (uIsSelected > 0.5) {
-    vec2 stepUv = fwidth(vSpriteUv) * 1.35;
+  if (uIsSelected > 0.5 && uOutlineWidthMult > 0.01) {
+    vec2 stepUv = fwidth(vSpriteUv) * uOutlineWidthMult;
     const vec2 dirs[8] = vec2[8](
       vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
       vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071), vec2(0.7071, -0.7071), vec2(-0.7071, -0.7071)
@@ -727,7 +730,7 @@ void main() {
   }
 
   if (colPremul.a < 0.04) {
-    if (uIsSelected < 0.5) discard;
+    if (uIsSelected < 0.5 || uOutlineWidthMult <= 0.01) discard;
     float ringA = smoothstep(0.18, 0.55, selMaxNbA);
     if (ringA < 0.02) discard;
     float visOcc = 1.0;
@@ -845,7 +848,7 @@ void main() {
   }
 
   vec3 outSrgb = clamp(mix(colSrgb, graded, uChibiAmbientBlend), 0.0, 1.0);
-  if (uIsSelected > 0.5 && colPremul.a < 0.78) {
+  if (uIsSelected > 0.5 && uOutlineWidthMult > 0.01 && colPremul.a < 0.78) {
     float seam = (1.0 - smoothstep(0.12, 0.78, colPremul.a)) * smoothstep(0.25, 0.60, selMaxNbA);
     outSrgb = mix(outSrgb, vec3(0.995, 0.998, 1.0), seam * 0.9);
   }
@@ -1026,7 +1029,8 @@ function computeAdaptiveCanvasDims(
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const baseW = isMobile ? 1024 : 1440;
   const rawH = Math.max(640, Math.round(baseW / Math.max(0.5, asp)));
-  const clampS = Math.min(1, maxTexSize / Math.max(baseW, rawH));
+  const maxDim = Math.max(baseW, rawH);
+  const clampS = maxDim <= maxTexSize ? 1 : maxTexSize / maxDim;
   return [Math.max(1, Math.round(baseW * clampS)), Math.max(1, Math.round(rawH * clampS))];
 }
 
@@ -1081,6 +1085,7 @@ export function WebglIsoSceneCanvas({
   propPopPulse = null,
   selectedPropInstanceId = null,
   selectedActorId = null,
+  outlineWidthMult = 2.0,
   liveChibiStateRef,
   redrawRef,
   onContextLostChange,
@@ -1159,6 +1164,7 @@ export function WebglIsoSceneCanvas({
     propPopPulse,
     selectedPropInstanceId,
     selectedActorId,
+    outlineWidthMult,
     liveChibiStateRef,
   });
   latestPropsRef.current = {
@@ -1190,6 +1196,7 @@ export function WebglIsoSceneCanvas({
     propPopPulse,
     selectedPropInstanceId,
     selectedActorId,
+    outlineWidthMult,
     liveChibiStateRef,
   };
 
@@ -1435,7 +1442,13 @@ export function WebglIsoSceneCanvas({
       // Advance time/weather lighting damping, adjacent selection glow, and room crossfade blend
       const nowMs = performance.now();
       const elapsedMs = nowMs - st.lastStepMs;
-      const rawDt = elapsedMs > 120 ? 0.016 : Math.max(0, Math.min(0.05, elapsedMs * 0.001));
+      const dtDeadzone = 0.0001;
+      const rawDt =
+        elapsedMs > 120
+          ? 0.016
+          : elapsedMs <= 0
+            ? dtDeadzone
+            : Math.min(0.05, elapsedMs * 0.001);
       st.lastStepMs = nowMs;
 
       const skyTarget = resolveSkyWeatherLighting(p.sky, p.weather);
@@ -1844,6 +1857,7 @@ export function WebglIsoSceneCanvas({
               getLoc(propProg, 'uIsSelected'),
               ent.prop.instanceId === p.selectedPropInstanceId ? 1.0 : 0.0
             );
+            gl.uniform1f(getLoc(propProg, 'uOutlineWidthMult'), p.outlineWidthMult ?? 2.0);
 
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           } else {
@@ -1898,6 +1912,7 @@ export function WebglIsoSceneCanvas({
               getLoc(chibiProg, 'uIsSelected'),
               ent.actor.id === p.selectedActorId ? 1.0 : 0.0
             );
+            gl.uniform1f(getLoc(chibiProg, 'uOutlineWidthMult'), p.outlineWidthMult ?? 2.0);
 
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           }
@@ -2216,6 +2231,7 @@ export function WebglIsoSceneCanvas({
     highlightOcc,
     selectedPropInstanceId,
     selectedActorId,
+    outlineWidthMult,
     propsSig,
     actorsSig,
   ]);

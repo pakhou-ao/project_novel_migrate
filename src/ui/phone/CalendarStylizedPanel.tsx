@@ -19,16 +19,6 @@ function SakuraCrestSvg({ size = 14 }: { size?: number }): ReactElement {
   );
 }
 
-function SunriseGlyphSvg({ size = 15 }: { size?: number }): ReactElement {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4 17.5h16" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-      <path d="M7.5 14.5a4.5 4.5 0 0 1 9 0" fill="#F6C868" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 5v2.5M6.2 7.8l1.6 1.6M17.8 7.8l-1.6 1.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function SeasonBannerArt({ season }: { season: SeasonId }): ReactElement {
   if (season === 'spring') {
     return (
@@ -125,14 +115,6 @@ const MONTH_NAMES = [
   'December',
 ] as const;
 
-const ALARM_PRESETS: ReadonlyArray<{ min: number; label: string }> = [
-  { min: 390, label: '06:30' },
-  { min: 420, label: '07:00' },
-  { min: 450, label: '07:30' },
-  { min: 480, label: '08:00' },
-  { min: 540, label: '09:00' },
-];
-
 const WEEKDAYS_MON_FIRST = ['一', '二', '三', '四', '五', '六', '日'] as const;
 const WEEKDAYS_EN_MON_FIRST = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
@@ -144,15 +126,9 @@ const GRID_HOURS = Array.from(
   (_, idx) => GRID_START_HOUR + idx
 );
 
-function formatMinHHMM(minOfDay: number): string {
-  const hh = String(Math.floor(minOfDay / 60)).padStart(2, '0');
-  const mm = String(minOfDay % 60).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
 /**
  * Stylized Dual-Mode Salon Calendar (`UI_STANDARD` Rules 1-16):
- * - Seasonal Artwork Banner (`Spring` / `Summer` / `Autumn` / `Winter`) + Alarm Clock Popover
+ * - Seasonal Artwork Banner (`Spring` / `Summer` / `Autumn` / `Winter`) + Mode Switch
  * - Real 7-day paged week strip (`Mon..Sun` across full `01..30` month — zero awkward jumps)
  * - Fixed uniform hourly grid (`08:00..22:00`, `42px/hr`) with proportional event blocks & live time line
  */
@@ -164,7 +140,7 @@ export function CalendarStylizedPanel({
   bookingReplyState,
   demoStartMin,
   onJumpToMessagesThread,
-  onDispatch,
+  onDispatch: _onDispatch,
 }: {
   state: GameState;
   registries: RegistryBundle;
@@ -173,10 +149,9 @@ export function CalendarStylizedPanel({
   bookingReplyState: 'pending' | 'accepted' | 'countered';
   demoStartMin: number;
   onJumpToMessagesThread: (threadIdx: number) => void;
-  onDispatch: (action: GameAction) => void;
+  onDispatch?: (action: GameAction) => void;
 }): ReactElement {
   const [selectedDay, setSelectedDay] = useState<number>(state.clock.dayOfMonth);
-  const [alarmPopoverOpen, setAlarmPopoverOpen] = useState<boolean>(false);
 
   const cal = registries.gameplay.calendarAndTime;
   const debtCfg = registries.gameplay.salonOperations.debtAndEquity;
@@ -300,9 +275,16 @@ export function CalendarStylizedPanel({
         })}
 
         {selectedHasPending && (
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => onJumpToMessagesThread(0)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onJumpToMessagesThread(0);
+              }
+            }}
             className="w-full rounded-2xl p-3 flex items-center justify-between gap-2.5 text-left border border-dashed cursor-pointer transition hover:brightness-[0.99] active:scale-[0.99]"
             style={{
               backgroundColor: 'rgba(255,255,255,0.72)',
@@ -335,7 +317,7 @@ export function CalendarStylizedPanel({
                 <ChatBubbleMiniIcon size={15} />
               </span>
             </div>
-          </button>
+          </div>
         )}
 
         {selectedHoliday && (
@@ -411,23 +393,6 @@ export function CalendarStylizedPanel({
           </div>
 
           <div className="relative z-10 flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setAlarmPopoverOpen((v) => !v)}
-              aria-label="起床鬧鐘"
-              className="h-7 px-2 rounded-xl inline-flex items-center gap-1 text-[11px] font-bold tabular-nums cursor-pointer transition border"
-              style={{
-                backgroundColor: alarmPopoverOpen ? 'var(--nagi-card-gold)' : 'rgba(255,255,255,0.72)',
-                borderColor: alarmPopoverOpen ? 'rgba(184,144,102,0.45)' : 'rgba(24,34,50,0.06)',
-                color: alarmPopoverOpen ? '#7D5524' : 'var(--nagi-ink-secondary)',
-              }}
-            >
-              <span style={{ color: 'var(--nagi-warm)' }}>
-                <SunriseGlyphSvg size={13} />
-              </span>
-              <span>{formatMinHHMM(state.needs.alarmMinuteOfDay)}</span>
-            </button>
-
             <SlidingSegmentedTabs
               size="sm"
               tabs={[
@@ -436,45 +401,11 @@ export function CalendarStylizedPanel({
               ]}
               active={calendarView}
               onChange={(mode) => {
-                setAlarmPopoverOpen(false);
                 onChangeCalendarView(mode);
               }}
             />
           </div>
         </div>
-
-        {/* Rule 13 Floating Alarm Popover */}
-        {alarmPopoverOpen && (
-          <div
-            className="nagi-dropdown-pop absolute right-0 top-[66px] z-40 rounded-2xl p-2 shadow-lg border flex items-center gap-1"
-            style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.96)',
-              backdropFilter: 'blur(16px)',
-              borderColor: 'rgba(69,104,114,0.18)',
-            }}
-          >
-            {ALARM_PRESETS.map((p) => {
-              const active = state.needs.alarmMinuteOfDay === p.min;
-              return (
-                <button
-                  key={p.min}
-                  type="button"
-                  onClick={() => {
-                    onDispatch({ type: 'SET_ALARM', alarmMinuteOfDay: p.min });
-                    setAlarmPopoverOpen(false);
-                  }}
-                  className="px-2 py-1 rounded-lg text-[11px] font-bold tabular-nums cursor-pointer transition"
-                  style={{
-                    backgroundColor: active ? 'var(--nagi-warm)' : 'rgba(24,34,50,0.05)',
-                    color: active ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
-                  }}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* 2A. TIMELINE MODE */}
@@ -493,7 +424,7 @@ export function CalendarStylizedPanel({
                   disabled={weekIdx === 0}
                   onClick={() => setSelectedDay(Math.max(1, (weekIdx - 1) * 7 + 1))}
                   aria-label="上一週"
-                  className="w-6 h-6 rounded-full flex items-center justify-center bg-white/75 border border-white cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition hover:bg-white"
+                  className="w-6 h-6 rounded-full flex items-center justify-center bg-white/75 border border-white cursor-pointer disabled:opacity-30 disabled:saturate-50 transition hover:bg-white"
                   style={{ color: 'var(--nagi-ink-secondary)' }}
                 >
                   <ChevronLeftIcon size={13} />
@@ -503,7 +434,7 @@ export function CalendarStylizedPanel({
                   disabled={weekIdx >= totalWeeks - 1}
                   onClick={() => setSelectedDay(Math.min(monthDaysCount, (weekIdx + 1) * 7 + 1))}
                   aria-label="下一週"
-                  className="w-6 h-6 rounded-full flex items-center justify-center bg-white/75 border border-white cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition hover:bg-white"
+                  className="w-6 h-6 rounded-full flex items-center justify-center bg-white/75 border border-white cursor-pointer disabled:opacity-30 disabled:saturate-50 transition hover:bg-white"
                   style={{ color: 'var(--nagi-ink-secondary)' }}
                 >
                   <span className="rotate-180 inline-flex">
@@ -709,9 +640,16 @@ export function CalendarStylizedPanel({
 
               {/* Proportional Pending Booking Inquiry */}
               {selectedHasPending && (
-                <button
-                  type="button"
+                <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onJumpToMessagesThread(0)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onJumpToMessagesThread(0);
+                    }
+                  }}
                   className="absolute left-11 right-0 z-10 rounded-2xl px-2.5 py-1.5 flex items-center justify-between gap-2 border border-dashed text-left cursor-pointer transition hover:brightness-[0.99] active:scale-[0.99]"
                   style={{
                     top: `${clampGridTop(demoSnap.minuteOfDay)}px`,
@@ -738,7 +676,7 @@ export function CalendarStylizedPanel({
                   <span style={{ color: 'var(--nagi-alert)' }}>
                     <ChatBubbleMiniIcon size={15} />
                   </span>
-                </button>
+                </div>
               )}
 
               {/* Live Current-Time Laser Indicator Positioned Proportionally */}

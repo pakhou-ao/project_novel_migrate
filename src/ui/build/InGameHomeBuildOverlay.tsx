@@ -1,20 +1,28 @@
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from 'react';
-import { ChevronLeftIcon } from '../primitives/VectorIcons.tsx';
+import {
+  resolveSurfacePlacement,
+  resolveVenueGridBounds,
+  type BuildGridBounds,
+} from './buildModeCoreTypes.ts';
+import { propagateEssentialLocks } from './buildGameBridge.ts';
 import {
   BUILD_CATALOG,
   canPlacePropAt,
   cellKey,
+  classifyBuildFurnitureCategory,
   commitCarvedRoomRect,
   demolishWholeRoom,
   FLOOR_SWATCHES,
+  formatBuildRoomCountLabel,
   GRID_MAX,
-  GRID_MIN,
   OPENING_CATALOG,
   resolveCenteredOpeningSpan,
   resolveOpeningMeta,
@@ -23,6 +31,7 @@ import {
   WALL_SWATCHES,
   wallId,
   type BuildShadingSettings,
+  type BuildSpriteCatalogEntry,
   type BuildToolKind,
   type DetectedRoomRegion,
   type FloorMatId,
@@ -37,9 +46,11 @@ import {
 import {
   CancelCloseIcon,
   ChairPropIcon,
+  CloneIcon,
   ConfirmCheckIcon,
   EditPencilIcon,
   HomePresetGridIcon,
+  LockGuardIcon,
   MoveDragIcon,
   OpeningDoorWindowIcon,
   PaintRollerIcon,
@@ -47,7 +58,6 @@ import {
   ResetArcIcon,
   RoomRectIcon,
   RotateCwIcon,
-  SelectCursorIcon,
   SwapOpeningIcon,
   TrashRemoveIcon,
   UndoStepIcon,
@@ -61,21 +71,57 @@ import {
   HOME_LOFT_PRESETS,
   type HomeLoftPresetId,
 } from './homeLoftPresets.ts';
-import type {
-  BuildCameraState,
-  BuildOverlayCursor,
-  WallDragSegment,
+import {
+  pickBuildCursor,
+  type BuildCameraState,
+  type BuildOverlayCursor,
+  type WallDragSegment,
 } from './WebglSimsBuildCanvas.tsx';
 
 export type MobileBuildTab = 'select' | 'room' | 'opening' | 'material' | 'furniture';
+export type FurnitureGroupTabId =
+  | 'all'
+  | 'bedding'
+  | 'seating'
+  | 'surface'
+  | 'light_scent'
+  | 'bath'
+  | 'botanical';
 
-const MAIN_TABS: ReadonlyArray<{ id: MobileBuildTab; labelZh: string }> = [
-  { id: 'select', labelZh: '選取' },
+const MAIN_TABS: ReadonlyArray<{ id: Exclude<MobileBuildTab, 'select'>; labelZh: string }> = [
   { id: 'room', labelZh: '房間' },
   { id: 'opening', labelZh: '門窗' },
   { id: 'material', labelZh: '材質' },
   { id: 'furniture', labelZh: '家具' },
 ];
+
+const FURNITURE_GROUP_TABS: ReadonlyArray<{ id: FurnitureGroupTabId; labelZh: string }> = [
+  { id: 'all', labelZh: '全部' },
+  { id: 'bedding', labelZh: '寢具' },
+  { id: 'seating', labelZh: '座椅' },
+  { id: 'surface', labelZh: '桌櫃' },
+  { id: 'light_scent', labelZh: '燈香' },
+  { id: 'bath', labelZh: '衛浴' },
+  { id: 'botanical', labelZh: '綠植' },
+];
+
+const BEDDING_RE = /(?:bed|daybed|futon|mattress|寢榻|臥榻|床)/i;
+const SCENT_RE = /(?:diffuser|aroma|candle|oil_warmer|香氛|擴香|精油|燭)/i;
+
+function matchesFurnitureGroup(
+  entry: BuildSpriteCatalogEntry,
+  group: FurnitureGroupTabId
+): boolean {
+  if (group === 'all') return true;
+  const probe = `${entry.catalogId} ${entry.labelZh}`;
+  const cat = classifyBuildFurnitureCategory(entry);
+  if (group === 'bedding') return BEDDING_RE.test(probe) || cat === 'treatment';
+  if (group === 'seating') return cat === 'seating' && !BEDDING_RE.test(probe);
+  if (group === 'surface') return cat === 'surface';
+  if (group === 'light_scent') return cat === 'lighting' || SCENT_RE.test(probe);
+  if (group === 'bath') return cat === 'bath';
+  return cat === 'botanical';
+}
 
 const SHORT_PROP_META: Readonly<
   Record<string, { shortLabel: string; costLabel: string; descZh: string }>
@@ -128,17 +174,65 @@ function cloneBuildState(st: SimsBuildState): SimsBuildState {
   };
 }
 
-function clampRectMin2x2(box: readonly [number, number, number, number]): [number, number, number, number] {
+function clampRectMin2x2(
+  box: readonly [number, number, number, number],
+  bounds?: BuildGridBounds
+): [number, number, number, number] {
+  const maxX = bounds ? bounds.maxX : GRID_MAX;
+  const maxZ = bounds ? bounds.maxZ : GRID_MAX;
   let [x0, z0, x1, z1] = box;
   if (x1 - x0 < 2) {
-    if (x0 + 2 <= GRID_MAX) x1 = x0 + 2;
+    if (x0 + 2 <= maxX) x1 = x0 + 2;
     else x0 = x1 - 2;
   }
   if (z1 - z0 < 2) {
-    if (z0 + 2 <= GRID_MAX) z1 = z0 + 2;
+    if (z0 + 2 <= maxZ) z1 = z0 + 2;
     else z0 = z1 - 2;
   }
   return [x0, z0, x1, z1];
+}
+
+function clampOverlayPx(val: number, minB: number, maxB: number, deadzone = 0.001): number {
+  if (minB >= maxB) return (minB + maxB) * 0.5;
+  if (Math.abs(val - minB) < deadzone) return minB;
+  if (Math.abs(val - maxB) < deadzone) return maxB;
+  return Math.min(maxB, Math.max(minB, val));
+}
+
+function canPlaceOrStackProp(
+  state: SimsBuildState,
+  catalogId: string,
+  yawDeg: 0 | 90 | 180 | 270,
+  wx: number,
+  wz: number,
+  ignoreInstanceId?: string
+): {
+  valid: boolean;
+  floorY: number;
+  hostPropId?: string;
+  surfaceKind?: PlacedBuildProp['surfaceKind'];
+} {
+  const surf = resolveSurfacePlacement(
+    state,
+    catalogId,
+    yawDeg,
+    wx,
+    wz,
+    resolveSpriteMeta,
+    ignoreInstanceId
+  );
+  if (surf.valid) {
+    return {
+      valid: true,
+      floorY: surf.floorY,
+      hostPropId: surf.hostPropId,
+      surfaceKind: surf.surfaceKind,
+    };
+  }
+  if (canPlacePropAt(state, catalogId, yawDeg, wx, wz, ignoreInstanceId)) {
+    return { valid: true, floorY: 0.0 };
+  }
+  return { valid: false, floorY: 0.0 };
 }
 
 function SwatchTextureSquareSvg({
@@ -363,6 +457,11 @@ export interface HomeBuildController {
   activeTab: MobileBuildTab;
   setActiveTab: (tab: MobileBuildTab) => void;
   activeTool: BuildToolKind;
+  furnitureGroup: FurnitureGroupTabId;
+  setFurnitureGroup: (g: FurnitureGroupTabId) => void;
+  filteredCatalog: ReadonlyArray<BuildSpriteCatalogEntry>;
+  venueGridBounds: BuildGridBounds;
+  buildWalls: Readonly<Record<string, WallSegmentSpec>>;
   openingKind: 'door' | 'window';
   setOpeningKind: (kind: 'door' | 'window') => void;
   selectedOpeningPresetId: OpeningPresetId;
@@ -378,6 +477,7 @@ export interface HomeBuildController {
   selectedPropId: string | null;
   selectedProp: PlacedBuildProp | null;
   isSelectedPropValid: boolean;
+  deleteGuardShakeNonce: number;
   selectedOpeningId: string | null;
   selectedOpeningMeta: {
     openingId: string;
@@ -394,21 +494,29 @@ export interface HomeBuildController {
   pendingRoomBox: readonly [number, number, number, number] | null;
   rooms: ReadonlyArray<DetectedRoomRegion>;
   isMovingSelected: boolean;
+  isGizmoDragging: boolean;
   hoverCursor: BuildOverlayCursor | null;
   roomDragBox: readonly [number, number, number, number] | null;
   wallDragLines: ReadonlyArray<WallDragSegment>;
   canUndo: boolean;
   canRedo: boolean;
+  isDirty: boolean;
   handleUndo: () => void;
   handleRedo: () => void;
+  handleResetToEntry: () => void;
+  handleDiscardChanges: () => void;
   resetHistory: () => void;
   applyPreset: (presetId: HomeLoftPresetId) => void;
   handleSelectCatalogItem: (catalogId: string) => void;
   handleRotateAction: () => void;
   handleToggleMoveMode: () => void;
+  handleCloneSelectedProp: () => void;
   handleConfirmProp: () => void;
   handleDeleteSelectedProp: () => void;
   handleCancelProp: () => void;
+  beginGizmoMove: (propId: string) => void;
+  moveGizmoTo: (cursor: BuildOverlayCursor | null) => void;
+  endGizmoMove: () => void;
   handleToggleOpeningKind: () => void;
   handleToggleOpeningSpan: () => void;
   handleDeleteSelectedOpening: () => void;
@@ -423,7 +531,7 @@ export interface HomeBuildController {
   prepareCleanStateForExit: () => SimsBuildState;
   handlePointerDown: (cursor: BuildOverlayCursor, button: number, shiftKey: boolean) => boolean | void;
   handlePointerMove: (cursor: BuildOverlayCursor | null) => void;
-  handlePointerUp: () => void;
+  handlePointerUp: (cursor?: BuildOverlayCursor | null, button?: number) => void;
 }
 
 export function useHomeBuildController({
@@ -432,15 +540,18 @@ export function useHomeBuildController({
   cellToRoom,
   onUpdateBuildState,
   onChangePresetId,
+  venueId = 'ginza_boss_loft',
 }: {
   buildState: SimsBuildState;
   rooms: ReadonlyArray<DetectedRoomRegion>;
   cellToRoom: Map<string, DetectedRoomRegion>;
   onUpdateBuildState: (updater: (prev: SimsBuildState) => SimsBuildState) => void;
   onChangePresetId?: (id: string) => void;
+  venueId?: string;
 }): HomeBuildController {
   const [activeTab, setActiveTabState] = useState<MobileBuildTab>('select');
   const [activeTool, setActiveToolState] = useState<BuildToolKind>('select');
+  const [furnitureGroup, setFurnitureGroup] = useState<FurnitureGroupTabId>('all');
   const [selectedOpeningPresetId, setSelectedOpeningPresetId] = useState<OpeningPresetId>('door_1m');
   const openingKind = resolveOpeningPresetItem(selectedOpeningPresetId).kind;
   const setOpeningKind = useCallback((kind: 'door' | 'window') => {
@@ -458,18 +569,60 @@ export function useHomeBuildController({
   const [pendingRoomBox, setPendingRoomBox] = useState<readonly [number, number, number, number] | null>(null);
 
   const [isMovingSelected, setIsMovingSelected] = useState<boolean>(false);
+  const [isGizmoDragging, setIsGizmoDragging] = useState<boolean>(false);
+  const [deleteGuardShakeNonce, setDeleteGuardShakeNonce] = useState<number>(0);
   const [hoverCursor, setHoverCursor] = useState<BuildOverlayCursor | null>(null);
   const [roomDragBox, setRoomDragBox] = useState<readonly [number, number, number, number] | null>(null);
 
   const [undoStack, setUndoStack] = useState<SimsBuildState[]>([]);
   const [redoStack, setRedoStack] = useState<SimsBuildState[]>([]);
+  const [isDirtyFlag, setIsDirtyFlag] = useState<boolean>(false);
   const propSeqRef = useRef<number>(30);
+  const entrySnapshotRef = useRef<SimsBuildState | null>(null);
+  const activeTabRef = useRef<MobileBuildTab>(activeTab);
+  activeTabRef.current = activeTab;
+
+  const effectiveVenueId = buildState.venueId ?? venueId;
+  const venueGridBounds = useMemo(
+    () => buildState.bounds ?? resolveVenueGridBounds(effectiveVenueId, buildState.gridTier),
+    [buildState.bounds, buildState.gridTier, effectiveVenueId]
+  );
+
+  const filteredCatalog = useMemo(
+    () => BUILD_CATALOG.filter((entry) => matchesFurnitureGroup(entry, furnitureGroup)),
+    [furnitureGroup]
+  );
+
+  // Seed essential locks once on initial build state if not yet tagged
+  useEffect(() => {
+    const locked = propagateEssentialLocks(buildState, effectiveVenueId);
+    if (!entrySnapshotRef.current) {
+      entrySnapshotRef.current = cloneBuildState(locked);
+    }
+    if (locked !== buildState) {
+      onUpdateBuildState(() => locked);
+    }
+  }, [buildState, effectiveVenueId, onUpdateBuildState]);
   const pendingSnapshotRef = useRef<{
     instanceId: string;
     isNew: boolean;
     wx: number;
     wz: number;
+    floorY: number;
+    hostPropId?: string;
+    surfaceKind?: PlacedBuildProp['surfaceKind'];
     yawDeg: 0 | 90 | 180 | 270;
+  } | null>(null);
+
+  const tapCandidateRef = useRef<{
+    kind: 'prop';
+    propId: string;
+  } | null>(null);
+
+  const gizmoDragRef = useRef<{
+    active: boolean;
+    propId: string;
+    preDragState: SimsBuildState;
   } | null>(null);
 
   const dragStartRef = useRef<{
@@ -490,14 +643,14 @@ export function useHomeBuildController({
 
   const isSelectedPropValid = useMemo(() => {
     if (!selectedProp) return true;
-    return canPlacePropAt(
+    return canPlaceOrStackProp(
       buildState,
       selectedProp.catalogId,
       selectedProp.yawDeg,
       selectedProp.wx,
       selectedProp.wz,
       selectedProp.instanceId
-    );
+    ).valid;
   }, [buildState, selectedProp]);
 
   const revertInvalidPendingProp = useCallback(
@@ -506,7 +659,14 @@ export function useHomeBuildController({
       if (!selectedPropId || !snap || snap.instanceId !== selectedPropId) return source;
       const cur = source.props.find((p) => p.instanceId === selectedPropId);
       if (!cur) return source;
-      const ok = canPlacePropAt(source, cur.catalogId, cur.yawDeg, cur.wx, cur.wz, cur.instanceId);
+      const ok = canPlaceOrStackProp(
+        source,
+        cur.catalogId,
+        cur.yawDeg,
+        cur.wx,
+        cur.wz,
+        cur.instanceId
+      ).valid;
       if (ok) return source;
       if (snap.isNew) {
         return { ...source, props: source.props.filter((p) => p.instanceId !== snap.instanceId) };
@@ -515,7 +675,15 @@ export function useHomeBuildController({
         ...source,
         props: source.props.map((p) =>
           p.instanceId === snap.instanceId
-            ? { ...p, wx: snap.wx, wz: snap.wz, yawDeg: snap.yawDeg }
+            ? {
+                ...p,
+                wx: snap.wx,
+                wz: snap.wz,
+                floorY: snap.floorY,
+                hostPropId: snap.hostPropId,
+                surfaceKind: snap.surfaceKind,
+                yawDeg: snap.yawDeg,
+              }
             : p
         ),
       };
@@ -535,20 +703,60 @@ export function useHomeBuildController({
   const pushUndoSnapshot = useCallback((snap: SimsBuildState = buildStateRef.current) => {
     setUndoStack((prev) => [...prev.slice(-24), cloneBuildState(snap)]);
     setRedoStack([]);
+    setIsDirtyFlag(true);
   }, []);
 
   const resetHistory = useCallback(() => {
     setUndoStack([]);
     setRedoStack([]);
+    setIsDirtyFlag(false);
+    entrySnapshotRef.current = cloneBuildState(propagateEssentialLocks(buildStateRef.current, effectiveVenueId));
     setSelectedPropId(null);
     setSelectedOpeningId(null);
     setSelectedRoomId(null);
     setPendingRoomBox(null);
     setIsMovingSelected(false);
+    setIsGizmoDragging(false);
     pendingSnapshotRef.current = null;
     setActiveTabState('select');
     setActiveToolState('select');
-  }, []);
+  }, [effectiveVenueId]);
+
+  const handleResetToEntry = useCallback(() => {
+    const base = entrySnapshotRef.current
+      ? cloneBuildState(entrySnapshotRef.current)
+      : propagateEssentialLocks(createHomeLoftPresetState('loft_standard'), effectiveVenueId);
+    pushUndoSnapshot();
+    onUpdateBuildState(() => base);
+    setSelectedPropId(null);
+    setSelectedOpeningId(null);
+    setSelectedRoomId(null);
+    setPendingRoomBox(null);
+    setIsMovingSelected(false);
+    setIsGizmoDragging(false);
+    pendingSnapshotRef.current = null;
+    setActiveTabState('select');
+    setActiveToolState('select');
+  }, [effectiveVenueId, onUpdateBuildState, pushUndoSnapshot]);
+
+  const handleDiscardChanges = useCallback(() => {
+    const base = entrySnapshotRef.current
+      ? cloneBuildState(entrySnapshotRef.current)
+      : propagateEssentialLocks(buildStateRef.current, effectiveVenueId);
+    onUpdateBuildState(() => base);
+    setUndoStack([]);
+    setRedoStack([]);
+    setIsDirtyFlag(false);
+    setSelectedPropId(null);
+    setSelectedOpeningId(null);
+    setSelectedRoomId(null);
+    setPendingRoomBox(null);
+    setIsMovingSelected(false);
+    setIsGizmoDragging(false);
+    pendingSnapshotRef.current = null;
+    setActiveTabState('select');
+    setActiveToolState('select');
+  }, [effectiveVenueId, onUpdateBuildState]);
 
   const handleUndo = useCallback(() => {
     setUndoStack((prev) => {
@@ -561,6 +769,7 @@ export function useHomeBuildController({
       setSelectedRoomId(null);
       setPendingRoomBox(null);
       setIsMovingSelected(false);
+      setIsGizmoDragging(false);
       pendingSnapshotRef.current = null;
       return prev.slice(0, -1);
     });
@@ -577,6 +786,7 @@ export function useHomeBuildController({
       setSelectedRoomId(null);
       setPendingRoomBox(null);
       setIsMovingSelected(false);
+      setIsGizmoDragging(false);
       pendingSnapshotRef.current = null;
       return prev.slice(0, -1);
     });
@@ -587,6 +797,11 @@ export function useHomeBuildController({
       commitOrRevertPendingBeforeSwitch();
       setSelectedOpeningId(null);
       setPendingRoomBox(null);
+      if (tab !== 'select' && activeTabRef.current === tab) {
+        setActiveTabState('select');
+        setActiveToolState('select');
+        return;
+      }
       setActiveTabState(tab);
       if (tab === 'select') {
         setActiveToolState('select');
@@ -659,7 +874,7 @@ export function useHomeBuildController({
   const applyPreset = useCallback(
     (presetId: HomeLoftPresetId) => {
       pushUndoSnapshot();
-      const next = createHomeLoftPresetState(presetId);
+      const next = propagateEssentialLocks(createHomeLoftPresetState(presetId), effectiveVenueId);
       onUpdateBuildState(() => next);
       onChangePresetId?.(presetId);
       setSelectedPropId(null);
@@ -667,9 +882,10 @@ export function useHomeBuildController({
       setSelectedRoomId(null);
       setPendingRoomBox(null);
       setIsMovingSelected(false);
+      setIsGizmoDragging(false);
       pendingSnapshotRef.current = null;
     },
-    [onChangePresetId, onUpdateBuildState, pushUndoSnapshot]
+    [effectiveVenueId, onChangePresetId, onUpdateBuildState, pushUndoSnapshot]
   );
 
   const handleSelectCatalogItem = useCallback((catalogId: string) => {
@@ -678,6 +894,7 @@ export function useHomeBuildController({
     setSelectedOpeningId(null);
     setSelectedRoomId(null);
     setIsMovingSelected(false);
+    setIsGizmoDragging(false);
     setActiveTabState('furniture');
     setActiveToolState('place_prop');
   }, []);
@@ -709,20 +926,125 @@ export function useHomeBuildController({
     if (!isSelectedPropValid) return;
     pendingSnapshotRef.current = null;
     setIsMovingSelected(false);
+    setIsGizmoDragging(false);
     setSelectedPropId(null);
   }, [isSelectedPropValid]);
 
   const handleDeleteSelectedProp = useCallback(() => {
     if (!selectedPropId) return;
+    const target = buildStateRef.current.props.find((p) => p.instanceId === selectedPropId);
+    if (target?.lockedEssential) {
+      setDeleteGuardShakeNonce((n) => n + 1);
+      return;
+    }
     pushUndoSnapshot();
     onUpdateBuildState((prev) => ({
       ...prev,
-      props: prev.props.filter((p) => p.instanceId !== selectedPropId),
+      props: prev.props
+        .filter((p) => p.instanceId !== selectedPropId)
+        .map((p) =>
+          p.hostPropId === selectedPropId
+            ? { ...p, hostPropId: undefined, surfaceKind: undefined, floorY: 0.0 }
+            : p
+        ),
     }));
     pendingSnapshotRef.current = null;
     setIsMovingSelected(false);
+    setIsGizmoDragging(false);
     setSelectedPropId(null);
   }, [onUpdateBuildState, pushUndoSnapshot, selectedPropId]);
+
+  const handleCloneSelectedProp = useCallback(() => {
+    if (!selectedProp) return;
+    const st = buildStateRef.current;
+    const meta = resolveSpriteMeta(selectedProp.catalogId, selectedProp.yawDeg);
+    const step = 0.5;
+    const maxRing = 7;
+    let foundSpot: {
+      wx: number;
+      wz: number;
+      floorY: number;
+      hostPropId?: string;
+      surfaceKind?: PlacedBuildProp['surfaceKind'];
+    } | null = null;
+
+    const minDelta = meta ? Math.max(0.5, Math.ceil(Math.min(meta.sizeX_m, meta.sizeZ_m) * 2) * 0.5) : 1.0;
+    for (let ring = 1; ring <= maxRing && !foundSpot; ring += 1) {
+      const d = Math.max(minDelta, ring * step);
+      const candidates: Array<[number, number]> = [
+        [selectedProp.wx + d, selectedProp.wz],
+        [selectedProp.wx - d, selectedProp.wz],
+        [selectedProp.wx, selectedProp.wz + d],
+        [selectedProp.wx, selectedProp.wz - d],
+        [selectedProp.wx + d, selectedProp.wz + d],
+        [selectedProp.wx - d, selectedProp.wz + d],
+        [selectedProp.wx + d, selectedProp.wz - d],
+        [selectedProp.wx - d, selectedProp.wz - d],
+      ];
+      for (const [cx, cz] of candidates) {
+        const snx = Math.round(cx * 2) * 0.5;
+        const snz = Math.round(cz * 2) * 0.5;
+        const res = canPlaceOrStackProp(st, selectedProp.catalogId, selectedProp.yawDeg, snx, snz);
+        if (res.valid) {
+          foundSpot = {
+            wx: snx,
+            wz: snz,
+            floorY: res.floorY,
+            hostPropId: res.hostPropId,
+            surfaceKind: res.surfaceKind,
+          };
+          break;
+        }
+      }
+    }
+
+    if (foundSpot) {
+      pushUndoSnapshot();
+      propSeqRef.current += 1;
+      const newId = `prop_${Date.now().toString(36)}_${propSeqRef.current}`;
+      const nextProp: PlacedBuildProp = {
+        instanceId: newId,
+        catalogId: selectedProp.catalogId,
+        yawDeg: selectedProp.yawDeg,
+        wx: foundSpot.wx,
+        wz: foundSpot.wz,
+        floorY: foundSpot.floorY,
+        hostPropId: foundSpot.hostPropId,
+        surfaceKind: foundSpot.surfaceKind,
+        lockedEssential: false,
+      };
+      onUpdateBuildState((prev) => ({
+        ...prev,
+        props: [...prev.props, nextProp],
+      }));
+      pendingSnapshotRef.current = {
+        instanceId: newId,
+        isNew: true,
+        wx: nextProp.wx,
+        wz: nextProp.wz,
+        floorY: nextProp.floorY,
+        hostPropId: nextProp.hostPropId,
+        surfaceKind: nextProp.surfaceKind,
+        yawDeg: nextProp.yawDeg,
+      };
+      setSelectedPropId(newId);
+      setIsMovingSelected(false);
+      setIsGizmoDragging(false);
+      onChangePresetId?.('custom');
+      return;
+    }
+
+    // Fallback: enter continuous place_prop mode with cloned catalogId & yawDeg
+    setSelectedCatalogId(selectedProp.catalogId);
+    setSelectedYawDeg(selectedProp.yawDeg);
+    setSelectedPropId(null);
+    setSelectedOpeningId(null);
+    setSelectedRoomId(null);
+    setIsMovingSelected(false);
+    setIsGizmoDragging(false);
+    setActiveTabState('furniture');
+    setActiveToolState('place_prop');
+  }, [onChangePresetId, onUpdateBuildState, pushUndoSnapshot, selectedProp]);
 
   const handleCancelProp = useCallback(() => {
     const snap = pendingSnapshotRef.current;
@@ -737,7 +1059,15 @@ export function useHomeBuildController({
           ...prev,
           props: prev.props.map((p) =>
             p.instanceId === snap.instanceId
-              ? { ...p, wx: snap.wx, wz: snap.wz, yawDeg: snap.yawDeg }
+              ? {
+                  ...p,
+                  wx: snap.wx,
+                  wz: snap.wz,
+                  floorY: snap.floorY,
+                  hostPropId: snap.hostPropId,
+                  surfaceKind: snap.surfaceKind,
+                  yawDeg: snap.yawDeg,
+                }
               : p
           ),
         }));
@@ -745,8 +1075,97 @@ export function useHomeBuildController({
     }
     pendingSnapshotRef.current = null;
     setIsMovingSelected(false);
+    setIsGizmoDragging(false);
     setSelectedPropId(null);
   }, [onUpdateBuildState, selectedPropId]);
+
+  const movePropWithStackTo = useCallback(
+    (propId: string, snx: number, snz: number) => {
+      onUpdateBuildState((prev) => {
+        const target = prev.props.find((p) => p.instanceId === propId);
+        if (!target) return prev;
+        const placed = canPlaceOrStackProp(prev, target.catalogId, target.yawDeg, snx, snz, target.instanceId);
+        if (!placed.valid) return prev;
+        const dx = snx - target.wx;
+        const dz = snz - target.wz;
+        if (Math.abs(dx) < 1e-4 && Math.abs(dz) < 1e-4 && Math.abs(target.floorY - placed.floorY) < 1e-4) {
+          return prev;
+        }
+        return {
+          ...prev,
+          props: prev.props.map((p) => {
+            if (p.instanceId === propId) {
+              return {
+                ...p,
+                wx: snx,
+                wz: snz,
+                floorY: placed.floorY,
+                hostPropId: placed.hostPropId,
+                surfaceKind: placed.surfaceKind,
+              };
+            }
+            if (p.hostPropId === propId) {
+              return {
+                ...p,
+                wx: p.wx + dx,
+                wz: p.wz + dz,
+                floorY: Number((p.floorY + (placed.floorY - target.floorY)).toFixed(3)),
+              };
+            }
+            return p;
+          }),
+        };
+      });
+    },
+    [onUpdateBuildState]
+  );
+
+  const beginGizmoMove = useCallback((propId: string) => {
+    const target = buildStateRef.current.props.find((p) => p.instanceId === propId);
+    if (!target) return;
+    if (pendingSnapshotRef.current?.instanceId !== propId) {
+      pendingSnapshotRef.current = {
+        instanceId: target.instanceId,
+        isNew: false,
+        wx: target.wx,
+        wz: target.wz,
+        floorY: target.floorY,
+        hostPropId: target.hostPropId,
+        surfaceKind: target.surfaceKind,
+        yawDeg: target.yawDeg,
+      };
+    }
+    gizmoDragRef.current = {
+      active: true,
+      propId,
+      preDragState: cloneBuildState(buildStateRef.current),
+    };
+    setIsGizmoDragging(true);
+    setIsMovingSelected(false);
+  }, []);
+
+  const moveGizmoTo = useCallback(
+    (cursor: BuildOverlayCursor | null) => {
+      if (!cursor || !gizmoDragRef.current?.active) return;
+      const snx = Math.round(cursor.wx * 2) * 0.5;
+      const snz = Math.round(cursor.wz * 2) * 0.5;
+      movePropWithStackTo(gizmoDragRef.current.propId, snx, snz);
+    },
+    [movePropWithStackTo]
+  );
+
+  const endGizmoMove = useCallback(() => {
+    const gd = gizmoDragRef.current;
+    if (gd?.active) {
+      const before = gd.preDragState.props.find((p) => p.instanceId === gd.propId);
+      const after = buildStateRef.current.props.find((p) => p.instanceId === gd.propId);
+      if (before && after && (Math.abs(before.wx - after.wx) > 1e-3 || Math.abs(before.wz - after.wz) > 1e-3)) {
+        pushUndoSnapshot(gd.preDragState);
+      }
+    }
+    gizmoDragRef.current = null;
+    setIsGizmoDragging(false);
+  }, [pushUndoSnapshot]);
 
   // Requirement 2: Toggle kind, resize 1m<->2m span & Delete for selected Door/Window
   const handleToggleOpeningKind = useCallback(() => {
@@ -941,37 +1360,27 @@ export function useHomeBuildController({
       if (button !== 0) return;
 
       if (activeTool === 'select') {
+        tapCandidateRef.current = null;
+        // Explicit move mode (`move_prop` toggled via toolbar button): allow drag/tap placement
         if (isMovingSelected && selectedPropId) {
-          setIsMovingSelected(false);
-          return true;
-        }
-        // Tier 1: Furniture Prop
-        const hitProp = hitTestProp(cursor.wx, cursor.wz);
-        if (hitProp) {
-          if (selectedPropId && selectedPropId !== hitProp.instanceId && !isSelectedPropValid) {
-            onUpdateBuildState((prev) => revertInvalidPendingProp(prev));
-          }
-          setSelectedOpeningId(null);
-          setSelectedRoomId(null);
-          if (pendingSnapshotRef.current?.instanceId !== hitProp.instanceId) {
-            pendingSnapshotRef.current = {
-              instanceId: hitProp.instanceId,
-              isNew: false,
-              wx: hitProp.wx,
-              wz: hitProp.wz,
-              yawDeg: hitProp.yawDeg,
-            };
-          }
-          setSelectedPropId(hitProp.instanceId);
-          setIsMovingSelected(false);
           dragStartRef.current = {
             kind: 'move_prop',
             gx: cursor.gx,
             gz: cursor.gz,
-            propId: hitProp.instanceId,
+            propId: selectedPropId,
             preDragState: cloneBuildState(buildState),
           };
+          const snx = Math.round(cursor.wx * 2) * 0.5;
+          const snz = Math.round(cursor.wz * 2) * 0.5;
+          movePropWithStackTo(selectedPropId, snx, snz);
           return true;
+        }
+        // Tier 1: Furniture Prop — DO NOT start move_prop on pointerdown!
+        // Return `false` so WebglSimsBuildCanvas pans on >6px drag and selects on <=6px tap.
+        const hitProp = hitTestProp(cursor.wx, cursor.wz);
+        if (hitProp) {
+          tapCandidateRef.current = { kind: 'prop', propId: hitProp.instanceId };
+          return false;
         }
 
         // Tier 2: Selectable Door or Window on wall
@@ -1004,7 +1413,8 @@ export function useHomeBuildController({
       if (activeTool === 'place_prop') {
         const snx = Math.round(cursor.wx * 2) * 0.5;
         const snz = Math.round(cursor.wz * 2) * 0.5;
-        if (canPlacePropAt(buildState, selectedCatalogId, selectedYawDeg, snx, snz)) {
+        const placement = canPlaceOrStackProp(buildState, selectedCatalogId, selectedYawDeg, snx, snz);
+        if (placement.valid) {
           pushUndoSnapshot();
           propSeqRef.current += 1;
           const id = `prop_${Date.now().toString(36)}_${propSeqRef.current}`;
@@ -1018,7 +1428,10 @@ export function useHomeBuildController({
                 yawDeg: selectedYawDeg,
                 wx: snx,
                 wz: snz,
-                floorY: 0.0,
+                floorY: placement.floorY,
+                hostPropId: placement.hostPropId,
+                surfaceKind: placement.surfaceKind,
+                lockedEssential: false,
               },
             ],
           }));
@@ -1027,6 +1440,9 @@ export function useHomeBuildController({
             isNew: true,
             wx: snx,
             wz: snz,
+            floorY: placement.floorY,
+            hostPropId: placement.hostPropId,
+            surfaceKind: placement.surfaceKind,
             yawDeg: selectedYawDeg,
           };
           setIsMovingSelected(false);
@@ -1042,8 +1458,9 @@ export function useHomeBuildController({
 
       if (activeTool === 'draw_room') {
         setPendingRoomBox(null);
-        const gx = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, cursor.gx));
-        const gz = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, cursor.gz));
+        const roomDeadzone = 0.001;
+        const gx = clampOverlayPx(cursor.gx, venueGridBounds.minX, venueGridBounds.maxX - 1, roomDeadzone);
+        const gz = clampOverlayPx(cursor.gz, venueGridBounds.minZ, venueGridBounds.maxZ - 1, roomDeadzone);
         dragStartRef.current = { kind: 'room', gx, gz, preDragState: cloneBuildState(buildState) };
         setRoomDragBox([gx, gz, gx + 1, gz + 1]);
         return true;
@@ -1115,15 +1532,15 @@ export function useHomeBuildController({
       handleApplyMaterialToRoom,
       hitTestProp,
       isMovingSelected,
-      isSelectedPropValid,
+      movePropWithStackTo,
       onChangePresetId,
       onUpdateBuildState,
       pushUndoSnapshot,
-      revertInvalidPendingProp,
       selectedCatalogId,
       selectedOpeningPresetId,
       selectedPropId,
       selectedYawDeg,
+      venueGridBounds,
     ]
   );
 
@@ -1134,65 +1551,89 @@ export function useHomeBuildController({
       if (activeTool === 'select' && isMovingSelected && selectedPropId) {
         const snx = Math.round(cursor.wx * 2) * 0.5;
         const snz = Math.round(cursor.wz * 2) * 0.5;
-        onUpdateBuildState((prev) => {
-          const target = prev.props.find((p) => p.instanceId === selectedPropId);
-          if (!target) return prev;
-          if (!canPlacePropAt(prev, target.catalogId, target.yawDeg, snx, snz, target.instanceId)) {
-            return prev;
-          }
-          if (Math.abs(target.wx - snx) < 1e-4 && Math.abs(target.wz - snz) < 1e-4) return prev;
-          return {
-            ...prev,
-            props: prev.props.map((p) => (p.instanceId === selectedPropId ? { ...p, wx: snx, wz: snz } : p)),
-          };
-        });
+        movePropWithStackTo(selectedPropId, snx, snz);
         return;
       }
 
       const d = dragStartRef.current;
       if (d.kind === 'room') {
-        const gx = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, cursor.gx));
-        const gz = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, cursor.gz));
+        const roomDeadzone = 0.001;
+        const gx = clampOverlayPx(cursor.gx, venueGridBounds.minX, venueGridBounds.maxX - 1, roomDeadzone);
+        const gz = clampOverlayPx(cursor.gz, venueGridBounds.minZ, venueGridBounds.maxZ - 1, roomDeadzone);
         setRoomDragBox([Math.min(d.gx, gx), Math.min(d.gz, gz), Math.max(d.gx, gx) + 1, Math.max(d.gz, gz) + 1]);
       } else if (d.kind === 'move_prop' && d.propId) {
         const snx = Math.round(cursor.wx * 2) * 0.5;
         const snz = Math.round(cursor.wz * 2) * 0.5;
-        onUpdateBuildState((prev) => {
-          const target = prev.props.find((p) => p.instanceId === d.propId);
-          if (!target) return prev;
-          if (!canPlacePropAt(prev, target.catalogId, target.yawDeg, snx, snz, target.instanceId)) {
-            return prev;
-          }
-          if (Math.abs(target.wx - snx) < 1e-4 && Math.abs(target.wz - snz) < 1e-4) return prev;
-          return {
-            ...prev,
-            props: prev.props.map((p) => (p.instanceId === d.propId ? { ...p, wx: snx, wz: snz } : p)),
-          };
-        });
+        movePropWithStackTo(d.propId, snx, snz);
       }
     },
-    [activeTool, isMovingSelected, onUpdateBuildState, selectedPropId]
+    [activeTool, isMovingSelected, movePropWithStackTo, selectedPropId, venueGridBounds]
   );
 
-  const handlePointerUp = useCallback(() => {
-    const d = dragStartRef.current;
-    if (d.kind === 'room' && roomDragBox) {
-      setPendingRoomBox(clampRectMin2x2(roomDragBox));
-    } else if (d.kind === 'move_prop' && d.propId && d.preDragState) {
-      const before = d.preDragState.props.find((p) => p.instanceId === d.propId);
-      const after = buildStateRef.current.props.find((p) => p.instanceId === d.propId);
-      if (before && after && (Math.abs(before.wx - after.wx) > 1e-3 || Math.abs(before.wz - after.wz) > 1e-3)) {
-        pushUndoSnapshot(d.preDragState);
+  const handlePointerUp = useCallback(
+    (cursor?: BuildOverlayCursor | null) => {
+      const tap = tapCandidateRef.current;
+      tapCandidateRef.current = null;
+      const d = dragStartRef.current;
+      if (d.kind === 'room' && roomDragBox) {
+        setPendingRoomBox(clampRectMin2x2(roomDragBox, venueGridBounds));
+      } else if (d.kind === 'move_prop' && d.propId && d.preDragState) {
+        const before = d.preDragState.props.find((p) => p.instanceId === d.propId);
+        const after = buildStateRef.current.props.find((p) => p.instanceId === d.propId);
+        if (before && after && (Math.abs(before.wx - after.wx) > 1e-3 || Math.abs(before.wz - after.wz) > 1e-3)) {
+          pushUndoSnapshot(d.preDragState);
+        }
+        if (isMovingSelected) {
+          setIsMovingSelected(false);
+        }
+      } else if (tap?.kind === 'prop' && cursor !== null) {
+        const hitProp = buildStateRef.current.props.find((p) => p.instanceId === tap.propId);
+        if (hitProp) {
+          if (selectedPropId && selectedPropId !== hitProp.instanceId && !isSelectedPropValid) {
+            onUpdateBuildState((prev) => revertInvalidPendingProp(prev));
+          }
+          setSelectedOpeningId(null);
+          setSelectedRoomId(null);
+          if (pendingSnapshotRef.current?.instanceId !== hitProp.instanceId) {
+            pendingSnapshotRef.current = {
+              instanceId: hitProp.instanceId,
+              isNew: false,
+              wx: hitProp.wx,
+              wz: hitProp.wz,
+              floorY: hitProp.floorY,
+              hostPropId: hitProp.hostPropId,
+              surfaceKind: hitProp.surfaceKind,
+              yawDeg: hitProp.yawDeg,
+            };
+          }
+          setSelectedPropId(hitProp.instanceId);
+          setIsMovingSelected(false);
+        }
       }
-    }
-    dragStartRef.current = { kind: null, gx: 0, gz: 0 };
-    setRoomDragBox(null);
-  }, [pushUndoSnapshot, roomDragBox]);
+      dragStartRef.current = { kind: null, gx: 0, gz: 0 };
+      setRoomDragBox(null);
+    },
+    [
+      isMovingSelected,
+      isSelectedPropValid,
+      onUpdateBuildState,
+      pushUndoSnapshot,
+      revertInvalidPendingProp,
+      roomDragBox,
+      selectedPropId,
+      venueGridBounds,
+    ]
+  );
 
   return {
     activeTab,
     setActiveTab,
     activeTool,
+    furnitureGroup,
+    setFurnitureGroup,
+    filteredCatalog,
+    venueGridBounds,
+    buildWalls: buildState.walls,
     openingKind,
     setOpeningKind,
     selectedOpeningPresetId,
@@ -1208,6 +1649,7 @@ export function useHomeBuildController({
     selectedPropId,
     selectedProp,
     isSelectedPropValid,
+    deleteGuardShakeNonce,
     selectedOpeningId,
     selectedOpeningMeta,
     selectedRoomId,
@@ -1215,21 +1657,29 @@ export function useHomeBuildController({
     pendingRoomBox,
     rooms,
     isMovingSelected,
+    isGizmoDragging,
     hoverCursor,
     roomDragBox,
     wallDragLines: [],
     canUndo: undoStack.length > 0,
     canRedo: redoStack.length > 0,
+    isDirty: isDirtyFlag || undoStack.length > 0,
     handleUndo,
     handleRedo,
+    handleResetToEntry,
+    handleDiscardChanges,
     resetHistory,
     applyPreset,
     handleSelectCatalogItem,
     handleRotateAction,
     handleToggleMoveMode,
+    handleCloneSelectedProp,
     handleConfirmProp,
     handleDeleteSelectedProp,
     handleCancelProp,
+    beginGizmoMove,
+    moveGizmoTo,
+    endGizmoMove,
     handleToggleOpeningKind,
     handleToggleOpeningSpan,
     handleDeleteSelectedOpening,
@@ -1266,9 +1716,10 @@ function projectWorldToOverlayPx(
   const aspect = Math.max(0.25, stageSize.w / Math.max(1, stageSize.h));
   const sxPx = stageSize.w * 0.5 + (vx / (camera.orthoHalfH * aspect)) * stageSize.w * 0.5;
   const syPx = stageSize.h * 0.5 - (vy / camera.orthoHalfH) * stageSize.h * 0.5;
+  const overlayDeadzone = 0.001;
   return {
-    left: Math.max(108, Math.min(stageSize.w - 108, sxPx)),
-    top: Math.max(topOffsetPx + 58, Math.min(stageSize.h - bottomReservePx, syPx)),
+    left: clampOverlayPx(sxPx, 108, stageSize.w - 108, overlayDeadzone),
+    top: clampOverlayPx(syPx, topOffsetPx + 58, stageSize.h - bottomReservePx, overlayDeadzone),
   };
 }
 
@@ -1282,6 +1733,7 @@ export function InGameHomeBuildOverlay({
   topOffsetPx,
   lookY = 1.2,
   onExitBuildMode,
+  onDiscardAndExit,
 }: {
   ctrl: HomeBuildController;
   presetId: string;
@@ -1292,18 +1744,35 @@ export function InGameHomeBuildOverlay({
   topOffsetPx: number;
   lookY?: number;
   onExitBuildMode: () => void;
+  onDiscardAndExit?: () => void;
 }): ReactElement {
-  const [openPopover, setOpenPopover] = useState<'rooms' | 'presets' | null>(null);
+  const [openPopover, setOpenPopover] = useState<'rooms' | 'presets' | 'discard' | null>(null);
   const [editingRoomSeed, setEditingRoomSeed] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState<string>('');
+  const [deleteShakeActive, setDeleteShakeActive] = useState<boolean>(false);
+  const overlayRootRef = useRef<HTMLDivElement | null>(null);
+  const gizmoRafRef = useRef<number>(0);
+  const latestGizmoPtRef = useRef<{ x: number; y: number } | null>(null);
 
-  const bottomReservePx = ctrl.activeTab === 'material' || ctrl.activeTab === 'furniture' ? 214 : 138;
+  useEffect(() => {
+    if (ctrl.deleteGuardShakeNonce <= 0) return;
+    setDeleteShakeActive(true);
+    const tid = window.setTimeout(() => setDeleteShakeActive(false), 360);
+    return () => window.clearTimeout(tid);
+  }, [ctrl.deleteGuardShakeNonce]);
 
-  const propPopoverPos = useMemo(() => {
+  const bottomReservePx =
+    ctrl.activeTab === 'furniture'
+      ? 282
+      : ctrl.activeTab === 'material' || ctrl.activeTab === 'opening'
+        ? 214
+        : 138;
+
+  const gizmoPos = useMemo(() => {
     if (ctrl.activeTool !== 'select' || !ctrl.selectedProp) return null;
     return projectWorldToOverlayPx(
       ctrl.selectedProp.wx,
-      1.45,
+      ctrl.selectedProp.floorY + 0.15,
       ctrl.selectedProp.wz,
       camera,
       stageSize,
@@ -1312,6 +1781,112 @@ export function InGameHomeBuildOverlay({
       bottomReservePx
     );
   }, [bottomReservePx, camera, ctrl.activeTool, ctrl.selectedProp, lookY, stageSize, topOffsetPx]);
+
+  const propPopoverPos = useMemo(() => {
+    if (ctrl.activeTool !== 'select' || !ctrl.selectedProp) return null;
+    const raw = projectWorldToOverlayPx(
+      ctrl.selectedProp.wx,
+      ctrl.selectedProp.floorY + 1.55,
+      ctrl.selectedProp.wz,
+      camera,
+      stageSize,
+      topOffsetPx,
+      lookY,
+      bottomReservePx
+    );
+    const halfToolbarW = 136;
+    const clampedLeft = clampOverlayPx(
+      raw.left,
+      halfToolbarW,
+      Math.max(halfToolbarW, stageSize.w - halfToolbarW),
+      0.5
+    );
+    if (gizmoPos) {
+      // Top HUD has Row 1 (topOffsetPx..+36) and Row 2 (topOffsetPx+42..+70); toolbar is ~42px tall anchored at bottom (`-100%`)
+      const minTopAbove = topOffsetPx + 120;
+      const aboveGizmoTop = gizmoPos.top - 30;
+      if (aboveGizmoTop >= minTopAbove) {
+        return {
+          left: clampedLeft,
+          top: clampOverlayPx(raw.top, minTopAbove, aboveGizmoTop, 0.5),
+          flipBelow: false,
+        };
+      }
+      // Flip cleanly below the 44px gizmo so it never touches Top HUD Row 1/2
+      const maxBelowTop = Math.max(topOffsetPx + 84, stageSize.h - bottomReservePx - 52);
+      return {
+        left: clampedLeft,
+        top: clampOverlayPx(gizmoPos.top + 30, topOffsetPx + 84, maxBelowTop, 0.5),
+        flipBelow: true,
+      };
+    }
+    return {
+      left: clampedLeft,
+      top: clampOverlayPx(raw.top, topOffsetPx + 120, Math.max(topOffsetPx + 120, stageSize.h - bottomReservePx - 12), 0.5),
+      flipBelow: false,
+    };
+  }, [bottomReservePx, camera, ctrl.activeTool, ctrl.selectedProp, gizmoPos, lookY, stageSize, topOffsetPx]);
+
+  const handleGizmoPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!ctrl.selectedProp) return;
+    e.stopPropagation();
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic test pointer capture failures
+    }
+    ctrl.beginGizmoMove(ctrl.selectedProp.instanceId);
+  };
+
+  const handleGizmoPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!ctrl.isGizmoDragging) return;
+    e.stopPropagation();
+    latestGizmoPtRef.current = { x: e.clientX, y: e.clientY };
+    if (gizmoRafRef.current) return;
+    gizmoRafRef.current = window.requestAnimationFrame(() => {
+      gizmoRafRef.current = 0;
+      const pt = latestGizmoPtRef.current;
+      const root = overlayRootRef.current;
+      if (!pt || !root) return;
+      const rect = root.getBoundingClientRect();
+      const cur = pickBuildCursor(
+        pt.x - rect.left,
+        pt.y - rect.top,
+        rect.width,
+        rect.height,
+        camera,
+        {
+          floorCells: new Set<string>(),
+          bounds: ctrl.venueGridBounds,
+          walls: ctrl.buildWalls,
+          roomStylesBySeed: {},
+          props: [],
+        },
+        settings,
+        lookY
+      );
+      ctrl.moveGizmoTo(cur);
+    });
+  };
+
+  const handleGizmoPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore if not captured
+    }
+    ctrl.endGizmoMove();
+  };
+
+  const catalogRows = useMemo(() => {
+    const rows: BuildSpriteCatalogEntry[][] = [];
+    for (let i = 0; i < ctrl.filteredCatalog.length; i += 3) {
+      rows.push(ctrl.filteredCatalog.slice(i, i + 3));
+    }
+    return rows;
+  }, [ctrl.filteredCatalog]);
 
   const openingPopoverPos = useMemo(() => {
     if (ctrl.activeTool !== 'select' || !ctrl.selectedOpeningMeta || ctrl.selectedProp) return null;
@@ -1358,12 +1933,14 @@ export function InGameHomeBuildOverlay({
   }, [bottomReservePx, camera, ctrl.pendingRoomBox, lookY, stageSize, topOffsetPx]);
 
   const allRoomsConnected = ctrl.rooms.every((r) => r.hasDoorAccess);
-  const badgeRoom = ctrl.selectedRoom ?? ctrl.rooms[0];
+  const roomCountLabel = formatBuildRoomCountLabel(ctrl.rooms);
 
   const activeWallSwatch = WALL_SWATCHES.find((s) => s.id === ctrl.paintWallMat) ?? WALL_SWATCHES[0];
   const activeFloorSwatch = FLOOR_SWATCHES.find((s) => s.id === ctrl.paintFloorMat) ?? FLOOR_SWATCHES[0];
   const activeSwatch = ctrl.materialTarget === 'wall' ? activeWallSwatch : activeFloorSwatch;
   const materialTargetRoom = ctrl.selectedRoom ?? ctrl.rooms[0] ?? null;
+  const applyMaterialBtnLabel = `套用至${materialTargetRoom?.labelZh.slice(0, 3) ?? '房間'}`;
+  const interiorCutawayBadge = settings.wallCutaway === 'auto' && settings.interiorCutaway ? '開' : '關';
 
   const activeCatalogMeta = SHORT_PROP_META[ctrl.selectedCatalogId] ?? {
     shortLabel: '家具物件',
@@ -1382,8 +1959,24 @@ export function InGameHomeBuildOverlay({
     }
   };
 
+  const handleDiscardExit = () => {
+    setOpenPopover(null);
+    ctrl.handleDiscardChanges();
+    if (onDiscardAndExit) {
+      onDiscardAndExit();
+    } else {
+      onExitBuildMode();
+    }
+  };
+
+  const handleCommitExit = () => {
+    setOpenPopover(null);
+    ctrl.prepareCleanStateForExit();
+    onExitBuildMode();
+  };
+
   return (
-    <div className="pointer-events-none absolute inset-0 z-30 select-none">
+    <div ref={overlayRootRef} className="pointer-events-none absolute inset-0 z-30 select-none">
       {openPopover && (
         <div
           className="pointer-events-auto fixed inset-0 z-20"
@@ -1395,11 +1988,76 @@ export function InGameHomeBuildOverlay({
         />
       )}
 
-      {/* Top Sub-Bar: Left (< + Undo/Redo) | Right (Valid Rooms & Rename Capsule + View/Presets Icon) */}
+      {/* Top HUD (`原 #25`): Left (Pure × Discard) | Center (Undo / Redo / Reset SVG Pill) | Right (✓ 完成) */}
       <div
         className="absolute left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none"
         style={{ top: topOffsetPx }}
       >
+        <div className="relative pointer-events-auto">
+          <button
+            type="button"
+            data-build-discard="true"
+            aria-label="放棄修改"
+            onClick={() => {
+              if (ctrl.isDirty) {
+                setOpenPopover((p) => (p === 'discard' ? null : 'discard'));
+              } else {
+                handleDiscardExit();
+              }
+            }}
+            className="w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition active:scale-95"
+            style={{
+              backgroundColor: 'var(--nagi-glass-strong-bg)',
+              backdropFilter: 'blur(var(--nagi-glass-blur))',
+              WebkitBackdropFilter: 'blur(var(--nagi-glass-blur))',
+              borderColor: 'var(--nagi-glass-border)',
+              boxShadow: 'var(--nagi-glass-shadow)',
+              color: 'var(--nagi-ink)',
+            }}
+          >
+            <CancelCloseIcon size={16} />
+          </button>
+
+          {openPopover === 'discard' && (
+            <div
+              data-discard-confirm-popover="true"
+              className="nagi-dropdown-pop absolute left-0 top-11 z-50 w-44 rounded-2xl p-2.5 border space-y-2"
+              style={{
+                backgroundColor: 'var(--nagi-glass-strong-bg)',
+                backdropFilter: 'blur(18px)',
+                WebkitBackdropFilter: 'blur(18px)',
+                borderColor: 'var(--nagi-glass-border)',
+                boxShadow: 'var(--nagi-glass-shadow)',
+                transformOrigin: 'top left',
+              }}
+            >
+              <div className="text-[12px] font-extrabold px-0.5" style={{ color: 'var(--nagi-ink)' }}>
+                放棄?
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  data-discard-cancel="true"
+                  onClick={() => setOpenPopover(null)}
+                  className="h-8 rounded-xl text-[11.5px] font-bold cursor-pointer bg-slate-900/6 hover:bg-slate-900/10"
+                  style={{ color: 'var(--nagi-ink-secondary)' }}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  data-discard-confirm="true"
+                  onClick={handleDiscardExit}
+                  className="h-8 rounded-xl text-[11.5px] font-extrabold text-white cursor-pointer active:scale-95"
+                  style={{ backgroundColor: 'var(--nagi-alert)' }}
+                >
+                  放棄
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
         <div
           className="pointer-events-auto h-9 px-1 rounded-full border flex items-center gap-0.5"
           style={{
@@ -1410,20 +2068,6 @@ export function InGameHomeBuildOverlay({
             boxShadow: 'var(--nagi-glass-shadow)',
           }}
         >
-          <button
-            type="button"
-            data-build-exit="true"
-            aria-label="完成"
-            onClick={() => {
-              setOpenPopover(null);
-              onExitBuildMode();
-            }}
-            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition active:scale-95 hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-ink)' }}
-          >
-            <ChevronLeftIcon size={16} />
-          </button>
-          <span className="w-[1px] h-4 bg-slate-900/10" />
           <button
             type="button"
             data-build-undo="true"
@@ -1446,10 +2090,44 @@ export function InGameHomeBuildOverlay({
           >
             <RedoStepIcon size={14} />
           </button>
+          <span className="w-[1px] h-4 bg-slate-900/10" />
+          <button
+            type="button"
+            data-build-reset="true"
+            aria-label="重置"
+            onClick={ctrl.handleResetToEntry}
+            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
+            style={{ color: 'var(--nagi-ink-secondary)' }}
+          >
+            <ResetArcIcon size={14} />
+          </button>
         </div>
 
+        <button
+          type="button"
+          data-build-exit="true"
+          onClick={handleCommitExit}
+          className="pointer-events-auto h-9 px-3 rounded-full border flex items-center gap-1 text-[12px] font-extrabold cursor-pointer transition active:scale-95 whitespace-nowrap shrink-0"
+          style={{
+            backgroundColor: 'var(--nagi-glass-strong-bg)',
+            backdropFilter: 'blur(var(--nagi-glass-blur))',
+            WebkitBackdropFilter: 'blur(var(--nagi-glass-blur))',
+            borderColor: 'var(--nagi-positive)',
+            boxShadow: 'var(--nagi-glass-shadow)',
+            color: 'var(--nagi-positive)',
+          }}
+        >
+          <ConfirmCheckIcon size={14} />
+          <span>完成</span>
+        </button>
+      </div>
+
+      {/* Compact Secondary Context Row: Rooms (`房間 (N)`), Cutaway Cycle, Presets */}
+      <div
+        className="absolute right-3 z-40 flex items-center justify-end gap-1.5 pointer-events-none"
+        style={{ top: topOffsetPx + 42 }}
+      >
         <div className="relative pointer-events-auto flex items-center gap-1.5">
-          {/* Top-Right Valid Room List & Rename Trigger */}
           <button
             type="button"
             data-build-popover="rooms"
@@ -1457,7 +2135,7 @@ export function InGameHomeBuildOverlay({
               setEditingRoomSeed(null);
               setOpenPopover((p) => (p === 'rooms' ? null : 'rooms'));
             }}
-            className="h-9 px-2.5 rounded-full border flex items-center gap-1.5 text-[11.5px] font-bold cursor-pointer transition active:scale-95 max-w-[122px]"
+            className="h-7 px-2.5 rounded-full border flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition active:scale-95"
             style={{
               backgroundColor: openPopover === 'rooms' ? 'var(--nagi-accent)' : 'var(--nagi-glass-strong-bg)',
               backdropFilter: 'blur(var(--nagi-glass-blur))',
@@ -1471,14 +2149,11 @@ export function InGameHomeBuildOverlay({
               className="w-2 h-2 rounded-full shrink-0"
               style={{ backgroundColor: allRoomsConnected ? '#52B495' : '#EEAD6B' }}
             />
-            <span className="truncate">{badgeRoom?.labelZh ?? '無房間'}</span>
-            <span className="text-[10.5px] opacity-75 tabular-nums shrink-0">({ctrl.rooms.length})</span>
+            <span className="tabular-nums">{roomCountLabel}</span>
           </button>
 
-          {/* Sims-Style Quick Wall Cutaway Cycle + Interior Partition Cutaway On/Off */}
-          <WallPreviewTogglePill settings={settings} onChangeSettings={onChangeSettings} />
+          <WallPreviewTogglePill settings={settings} onChangeSettings={onChangeSettings} compact />
 
-          {/* Compact Presets & Cutaway Icon Popover Trigger */}
           <button
             type="button"
             data-build-popover="presets"
@@ -1487,7 +2162,7 @@ export function InGameHomeBuildOverlay({
               setEditingRoomSeed(null);
               setOpenPopover((p) => (p === 'presets' ? null : 'presets'));
             }}
-            className="w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition active:scale-95"
+            className="w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition active:scale-95"
             style={{
               backgroundColor: openPopover === 'presets' ? 'var(--nagi-accent)' : 'var(--nagi-glass-strong-bg)',
               backdropFilter: 'blur(var(--nagi-glass-blur))',
@@ -1497,7 +2172,7 @@ export function InGameHomeBuildOverlay({
               color: openPopover === 'presets' ? '#FFFFFF' : 'var(--nagi-ink)',
             }}
           >
-            <HomePresetGridIcon size={15} />
+            <HomePresetGridIcon size={13} />
           </button>
 
           {/* Popover 1: Valid Room List + Rename with 1-Tap Chips */}
@@ -1683,9 +2358,9 @@ export function InGameHomeBuildOverlay({
               >
                 <span className="flex items-center gap-1">
                   <WallPartitionIcon size={12} />
-                  <span>隔間剖面</span>
+                  <span>剖面</span>
                 </span>
-                <span>{effectiveInteriorCutaway ? '開' : '關'}</span>
+                <span>{interiorCutawayBadge}</span>
               </button>
 
               <div className="h-[1px] bg-slate-900/8" />
@@ -1732,79 +2407,144 @@ export function InGameHomeBuildOverlay({
         </div>
       </div>
 
+      {/* Floating 4-Way Cross-Arrow Move Gizmo Handle Centered Over Selected Prop */}
+      {ctrl.activeTool === 'select' && ctrl.selectedProp && gizmoPos && (
+        <div
+          className="pointer-events-none absolute z-30"
+          style={{
+            left: gizmoPos.left,
+            top: gizmoPos.top,
+            transform: 'translate(-50%, -50%)',
+          }}
+        >
+          <div
+            data-move-gizmo={ctrl.selectedProp.instanceId}
+            role="slider"
+            aria-label="拖曳移動"
+            aria-valuenow={Math.round(ctrl.selectedProp.wx * 10)}
+            tabIndex={0}
+            onPointerDown={handleGizmoPointerDown}
+            onPointerMove={handleGizmoPointerMove}
+            onPointerUp={handleGizmoPointerUp}
+            onPointerCancel={handleGizmoPointerUp}
+            className="pointer-events-auto touch-none w-11 h-11 rounded-full border flex items-center justify-center cursor-grab active:cursor-grabbing transition-transform active:scale-105"
+            style={{
+              backgroundColor: ctrl.isGizmoDragging ? 'var(--nagi-accent)' : 'var(--nagi-glass-strong-bg)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
+              borderColor: ctrl.isGizmoDragging ? '#FFFFFF' : 'var(--nagi-accent)',
+              boxShadow: '0 4px 16px rgba(15,23,42,0.18)',
+              color: ctrl.isGizmoDragging ? '#FFFFFF' : 'var(--nagi-accent)',
+            }}
+          >
+            <MoveDragIcon size={20} />
+          </div>
+        </div>
+      )}
+
       {/* Requirement 1 & 3: Toolbar-Style Floating Confirmation Pill Above Selected Prop */}
       {ctrl.selectedProp && propPopoverPos && (
         <div
           data-prop-popover={ctrl.selectedProp.instanceId}
-          className="pointer-events-auto absolute z-30 flex items-center gap-1 p-1 rounded-full border whitespace-nowrap"
+          className="pointer-events-none absolute z-30 transition-transform"
           style={{
             left: propPopoverPos.left,
             top: propPopoverPos.top,
-            transform: 'translate(-50%, -100%)',
-            backgroundColor: 'var(--nagi-glass-strong-bg)',
-            backdropFilter: 'blur(18px)',
-            WebkitBackdropFilter: 'blur(18px)',
-            borderColor: 'var(--nagi-glass-border)',
-            boxShadow: 'var(--nagi-glass-shadow)',
+            transform: deleteShakeActive
+              ? propPopoverPos.flipBelow
+                ? 'translate(-50%, 0) translateX(-4px)'
+                : 'translate(-50%, -100%) translateX(-4px)'
+              : propPopoverPos.flipBelow
+                ? 'translate(-50%, 0)'
+                : 'translate(-50%, -100%)',
           }}
         >
-          <button
-            type="button"
-            data-action="rotate-prop"
-            aria-label="旋轉"
-            onClick={ctrl.handleRotateAction}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-ink)' }}
-          >
-            <RotateCwIcon size={15} />
-          </button>
-          <button
-            type="button"
-            data-action="move-prop"
-            aria-label="移動"
-            onClick={ctrl.handleToggleMoveMode}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition"
+          <div
+            className="pointer-events-auto flex items-center gap-1 p-1 rounded-full border whitespace-nowrap"
             style={{
-              backgroundColor: ctrl.isMovingSelected ? 'var(--nagi-accent)' : 'transparent',
-              color: ctrl.isMovingSelected ? '#FFFFFF' : 'var(--nagi-ink)',
+              backgroundColor: 'var(--nagi-glass-strong-bg)',
+              backdropFilter: 'blur(18px)',
+              WebkitBackdropFilter: 'blur(18px)',
+              borderColor: 'var(--nagi-glass-border)',
+              boxShadow: 'var(--nagi-glass-shadow)',
             }}
           >
-            <MoveDragIcon size={15} />
-          </button>
-          <button
-            type="button"
-            data-action="delete-prop"
-            aria-label="移除"
-            onClick={ctrl.handleDeleteSelectedProp}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-alert)' }}
-          >
-            <TrashRemoveIcon size={15} />
-          </button>
-          <span className="w-[1px] h-4 bg-slate-900/12 mx-0.5 shrink-0" />
-          <button
-            type="button"
-            data-action="cancel-prop"
-            aria-label="取消"
-            onClick={ctrl.handleCancelProp}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-ink-secondary)' }}
-          >
-            <CancelCloseIcon size={14} />
-          </button>
-          <button
-            type="button"
-            data-action="confirm-prop"
-            disabled={!ctrl.isSelectedPropValid}
-            onClick={ctrl.handleConfirmProp}
-            className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-extrabold text-white cursor-pointer transition active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
-            style={{
-              backgroundColor: ctrl.isSelectedPropValid ? 'var(--nagi-positive)' : 'var(--nagi-alert)',
-            }}
-          >
-            <ConfirmCheckIcon size={13} />
-            <span>確認</span>
-          </button>
+            <button
+              type="button"
+              data-action="rotate-prop"
+              aria-label="旋轉"
+              onClick={ctrl.handleRotateAction}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
+              style={{ color: 'var(--nagi-ink)' }}
+            >
+              <RotateCwIcon size={15} />
+            </button>
+            <button
+              type="button"
+              data-action="move-prop"
+              aria-label="移動"
+              onClick={ctrl.handleToggleMoveMode}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition"
+              style={{
+                backgroundColor: ctrl.isMovingSelected ? 'var(--nagi-accent)' : 'transparent',
+                color: ctrl.isMovingSelected ? '#FFFFFF' : 'var(--nagi-ink)',
+              }}
+            >
+              <MoveDragIcon size={15} />
+            </button>
+            <button
+              type="button"
+              data-action="clone-prop"
+              onClick={ctrl.handleCloneSelectedProp}
+              className="h-8 px-2 rounded-full flex items-center gap-1 text-[11px] font-bold cursor-pointer transition hover:bg-slate-900/6 whitespace-nowrap shrink-0"
+              style={{ color: 'var(--nagi-ink)' }}
+            >
+              <CloneIcon size={14} />
+              <span>複製</span>
+            </button>
+            <button
+              type="button"
+              data-action="delete-prop"
+              aria-label={ctrl.selectedProp.lockedEssential ? '核心不可移除' : '移除'}
+              onClick={ctrl.handleDeleteSelectedProp}
+              className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6 ${
+                ctrl.selectedProp.lockedEssential ? 'opacity-45' : ''
+              }`}
+              style={{
+                color: ctrl.selectedProp.lockedEssential ? 'var(--nagi-ink-muted)' : 'var(--nagi-alert)',
+              }}
+            >
+              {ctrl.selectedProp.lockedEssential ? (
+                <LockGuardIcon size={14} />
+              ) : (
+                <TrashRemoveIcon size={15} />
+              )}
+            </button>
+            <span className="w-[1px] h-4 bg-slate-900/12 mx-0.5 shrink-0" />
+            <button
+              type="button"
+              data-action="cancel-prop"
+              aria-label="取消"
+              onClick={ctrl.handleCancelProp}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
+              style={{ color: 'var(--nagi-ink-secondary)' }}
+            >
+              <CancelCloseIcon size={14} />
+            </button>
+            <button
+              type="button"
+              data-action="confirm-prop"
+              disabled={!ctrl.isSelectedPropValid}
+              onClick={ctrl.handleConfirmProp}
+              className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-extrabold text-white cursor-pointer transition active:scale-95 disabled:opacity-35 disabled:saturate-50 whitespace-nowrap shrink-0"
+              style={{
+                backgroundColor: ctrl.isSelectedPropValid ? 'var(--nagi-positive)' : 'var(--nagi-alert)',
+              }}
+            >
+              <ConfirmCheckIcon size={13} />
+              <span>確認</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -1812,59 +2552,65 @@ export function InGameHomeBuildOverlay({
       {ctrl.selectedOpeningMeta && openingPopoverPos && (
         <div
           data-opening-popover={ctrl.selectedOpeningMeta.openingId}
-          className="pointer-events-auto absolute z-30 flex items-center gap-1 p-1 rounded-full border whitespace-nowrap"
+          className="pointer-events-none absolute z-30"
           style={{
             left: openingPopoverPos.left,
             top: openingPopoverPos.top,
             transform: 'translate(-50%, -100%)',
-            backgroundColor: 'var(--nagi-glass-strong-bg)',
-            backdropFilter: 'blur(18px)',
-            WebkitBackdropFilter: 'blur(18px)',
-            borderColor: 'var(--nagi-glass-border)',
-            boxShadow: 'var(--nagi-glass-shadow)',
           }}
         >
-          <button
-            type="button"
-            data-action="toggle-opening-kind"
-            onClick={ctrl.handleToggleOpeningKind}
-            className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-bold cursor-pointer transition hover:bg-slate-900/6 whitespace-nowrap shrink-0"
-            style={{ color: 'var(--nagi-ink)' }}
+          <div
+            className="pointer-events-auto flex items-center gap-1 p-1 rounded-full border whitespace-nowrap"
+            style={{
+              backgroundColor: 'var(--nagi-glass-strong-bg)',
+              backdropFilter: 'blur(18px)',
+              WebkitBackdropFilter: 'blur(18px)',
+              borderColor: 'var(--nagi-glass-border)',
+              boxShadow: 'var(--nagi-glass-shadow)',
+            }}
           >
-            <SwapOpeningIcon size={13} />
-            <span>{ctrl.selectedOpeningMeta.kind === 'door' ? '轉窗' : '轉門'}</span>
-          </button>
-          <button
-            type="button"
-            data-action="toggle-opening-span"
-            disabled={!ctrl.selectedOpeningMeta.canToggleSpan}
-            onClick={ctrl.handleToggleOpeningSpan}
-            className="h-8 px-2 rounded-full flex items-center gap-0.5 text-[11px] font-bold cursor-pointer transition hover:bg-slate-900/6 disabled:opacity-35 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
-            style={{ color: 'var(--nagi-accent)' }}
-          >
-            <span>{ctrl.selectedOpeningMeta.span === 2 ? '縮1格' : '擴2格'}</span>
-          </button>
-          <button
-            type="button"
-            data-action="delete-opening"
-            aria-label="移除門窗"
-            onClick={ctrl.handleDeleteSelectedOpening}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-alert)' }}
-          >
-            <TrashRemoveIcon size={15} />
-          </button>
-          <span className="w-[1px] h-4 bg-slate-900/12 mx-0.5 shrink-0" />
-          <button
-            type="button"
-            data-action="confirm-opening"
-            onClick={ctrl.handleConfirmOpening}
-            className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-extrabold text-white cursor-pointer transition active:scale-95 whitespace-nowrap shrink-0"
-            style={{ backgroundColor: 'var(--nagi-positive)' }}
-          >
-            <ConfirmCheckIcon size={13} />
-            <span>確認</span>
-          </button>
+            <button
+              type="button"
+              data-action="toggle-opening-kind"
+              onClick={ctrl.handleToggleOpeningKind}
+              className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-bold cursor-pointer transition hover:bg-slate-900/6 whitespace-nowrap shrink-0"
+              style={{ color: 'var(--nagi-ink)' }}
+            >
+              <SwapOpeningIcon size={13} />
+              <span>{ctrl.selectedOpeningMeta.kind === 'door' ? '轉窗' : '轉門'}</span>
+            </button>
+            <button
+              type="button"
+              data-action="toggle-opening-span"
+              disabled={!ctrl.selectedOpeningMeta.canToggleSpan}
+              onClick={ctrl.handleToggleOpeningSpan}
+              className="h-8 px-2 rounded-full flex items-center gap-0.5 text-[11px] font-bold cursor-pointer transition hover:bg-slate-900/6 disabled:opacity-35 disabled:saturate-50 whitespace-nowrap shrink-0"
+              style={{ color: 'var(--nagi-accent)' }}
+            >
+              <span>{ctrl.selectedOpeningMeta.span === 2 ? '縮1格' : '擴2格'}</span>
+            </button>
+            <button
+              type="button"
+              data-action="delete-opening"
+              aria-label="移除門窗"
+              onClick={ctrl.handleDeleteSelectedOpening}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
+              style={{ color: 'var(--nagi-alert)' }}
+            >
+              <TrashRemoveIcon size={15} />
+            </button>
+            <span className="w-[1px] h-4 bg-slate-900/12 mx-0.5 shrink-0" />
+            <button
+              type="button"
+              data-action="confirm-opening"
+              onClick={ctrl.handleConfirmOpening}
+              className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-extrabold text-white cursor-pointer transition active:scale-95 whitespace-nowrap shrink-0"
+              style={{ backgroundColor: 'var(--nagi-positive)' }}
+            >
+              <ConfirmCheckIcon size={13} />
+              <span>確認</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -1872,67 +2618,73 @@ export function InGameHomeBuildOverlay({
       {ctrl.selectedRoom && roomPopoverPos && (
         <div
           data-room-popover={ctrl.selectedRoom.id}
-          className="pointer-events-auto absolute z-30 flex items-center gap-1 p-1 rounded-full border whitespace-nowrap"
+          className="pointer-events-none absolute z-30"
           style={{
             left: roomPopoverPos.left,
             top: roomPopoverPos.top,
             transform: 'translate(-50%, -100%)',
-            backgroundColor: 'var(--nagi-glass-strong-bg)',
-            backdropFilter: 'blur(18px)',
-            WebkitBackdropFilter: 'blur(18px)',
-            borderColor: 'var(--nagi-glass-border)',
-            boxShadow: 'var(--nagi-glass-shadow)',
           }}
         >
-          <span className="pl-2 pr-1 text-[11px] font-extrabold whitespace-nowrap" style={{ color: 'var(--nagi-ink)' }}>
-            {ctrl.selectedRoom.labelZh}
-          </span>
-          <button
-            type="button"
-            data-action="room-open-material"
-            aria-label="換材質"
-            onClick={() => ctrl.setActiveTab('material')}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-accent)' }}
-          >
-            <PaintRollerIcon size={14} />
-          </button>
-          <button
-            type="button"
-            data-action="room-rename"
-            aria-label="房間改名"
-            onClick={() => {
-              setOpenPopover('rooms');
-              setEditingRoomSeed(ctrl.selectedRoom!.seedKey);
-              setRenameDraft(ctrl.selectedRoom!.labelZh);
+          <div
+            className="pointer-events-auto flex items-center gap-1 p-1 rounded-full border whitespace-nowrap"
+            style={{
+              backgroundColor: 'var(--nagi-glass-strong-bg)',
+              backdropFilter: 'blur(18px)',
+              WebkitBackdropFilter: 'blur(18px)',
+              borderColor: 'var(--nagi-glass-border)',
+              boxShadow: 'var(--nagi-glass-shadow)',
             }}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-ink)' }}
           >
-            <EditPencilIcon size={14} />
-          </button>
-          <button
-            type="button"
-            data-action="demolish-room"
-            aria-label="拆除整間房"
-            disabled={ctrl.rooms.length <= 1}
-            onClick={ctrl.handleDemolishSelectedRoom}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition disabled:opacity-30 hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-alert)' }}
-          >
-            <TrashRemoveIcon size={15} />
-          </button>
-          <span className="w-[1px] h-4 bg-slate-900/12 mx-0.5 shrink-0" />
-          <button
-            type="button"
-            data-action="confirm-room"
-            onClick={ctrl.handleConfirmRoom}
-            className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-extrabold text-white cursor-pointer transition active:scale-95 whitespace-nowrap shrink-0"
-            style={{ backgroundColor: 'var(--nagi-positive)' }}
-          >
-            <ConfirmCheckIcon size={13} />
-            <span>確認</span>
-          </button>
+            <span className="pl-2 pr-1 text-[11px] font-extrabold whitespace-nowrap" style={{ color: 'var(--nagi-ink)' }}>
+              {ctrl.selectedRoom.labelZh}
+            </span>
+            <button
+              type="button"
+              data-action="room-open-material"
+              aria-label="換材質"
+              onClick={() => ctrl.setActiveTab('material')}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
+              style={{ color: 'var(--nagi-accent)' }}
+            >
+              <PaintRollerIcon size={14} />
+            </button>
+            <button
+              type="button"
+              data-action="room-rename"
+              aria-label="房間改名"
+              onClick={() => {
+                setOpenPopover('rooms');
+                setEditingRoomSeed(ctrl.selectedRoom!.seedKey);
+                setRenameDraft(ctrl.selectedRoom!.labelZh);
+              }}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
+              style={{ color: 'var(--nagi-ink)' }}
+            >
+              <EditPencilIcon size={14} />
+            </button>
+            <button
+              type="button"
+              data-action="demolish-room"
+              aria-label="拆除整間房"
+              disabled={ctrl.rooms.length <= 1}
+              onClick={ctrl.handleDemolishSelectedRoom}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition disabled:opacity-30 hover:bg-slate-900/6"
+              style={{ color: 'var(--nagi-alert)' }}
+            >
+              <TrashRemoveIcon size={15} />
+            </button>
+            <span className="w-[1px] h-4 bg-slate-900/12 mx-0.5 shrink-0" />
+            <button
+              type="button"
+              data-action="confirm-room"
+              onClick={ctrl.handleConfirmRoom}
+              className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-extrabold text-white cursor-pointer transition active:scale-95 whitespace-nowrap shrink-0"
+              style={{ backgroundColor: 'var(--nagi-positive)' }}
+            >
+              <ConfirmCheckIcon size={13} />
+              <span>確認</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -1940,41 +2692,47 @@ export function InGameHomeBuildOverlay({
       {ctrl.pendingRoomBox && pendingRoomPos && (
         <div
           data-pending-room-popover="true"
-          className="pointer-events-auto absolute z-30 flex items-center gap-1 p-1 rounded-full border whitespace-nowrap"
+          className="pointer-events-none absolute z-30"
           style={{
             left: pendingRoomPos.left,
             top: pendingRoomPos.top,
             transform: 'translate(-50%, -100%)',
-            backgroundColor: 'var(--nagi-glass-strong-bg)',
-            backdropFilter: 'blur(18px)',
-            WebkitBackdropFilter: 'blur(18px)',
-            borderColor: 'var(--nagi-glass-border)',
-            boxShadow: 'var(--nagi-glass-shadow)',
           }}
         >
-          <span className="pl-2 pr-1 text-[11.5px] font-extrabold tabular-nums whitespace-nowrap" style={{ color: 'var(--nagi-ink)' }}>
-            {ctrl.pendingRoomBox[2] - ctrl.pendingRoomBox[0]}×{ctrl.pendingRoomBox[3] - ctrl.pendingRoomBox[1]}m
-          </span>
-          <button
-            type="button"
-            data-action="cancel-room-box"
-            aria-label="取消新增房間"
-            onClick={ctrl.handleCancelRoomBox}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
-            style={{ color: 'var(--nagi-ink-secondary)' }}
+          <div
+            className="pointer-events-auto flex items-center gap-1 p-1 rounded-full border whitespace-nowrap"
+            style={{
+              backgroundColor: 'var(--nagi-glass-strong-bg)',
+              backdropFilter: 'blur(18px)',
+              WebkitBackdropFilter: 'blur(18px)',
+              borderColor: 'var(--nagi-glass-border)',
+              boxShadow: 'var(--nagi-glass-shadow)',
+            }}
           >
-            <CancelCloseIcon size={14} />
-          </button>
-          <button
-            type="button"
-            data-action="confirm-room-box"
-            onClick={ctrl.handleConfirmRoomBox}
-            className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-extrabold text-white cursor-pointer transition active:scale-95 whitespace-nowrap shrink-0"
-            style={{ backgroundColor: 'var(--nagi-positive)' }}
-          >
-            <ConfirmCheckIcon size={13} />
-            <span>建立</span>
-          </button>
+            <span className="pl-2 pr-1 text-[11.5px] font-extrabold tabular-nums whitespace-nowrap" style={{ color: 'var(--nagi-ink)' }}>
+              {ctrl.pendingRoomBox[2] - ctrl.pendingRoomBox[0]}×{ctrl.pendingRoomBox[3] - ctrl.pendingRoomBox[1]}m
+            </span>
+            <button
+              type="button"
+              data-action="cancel-room-box"
+              aria-label="取消新增房間"
+              onClick={ctrl.handleCancelRoomBox}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
+              style={{ color: 'var(--nagi-ink-secondary)' }}
+            >
+              <CancelCloseIcon size={14} />
+            </button>
+            <button
+              type="button"
+              data-action="confirm-room-box"
+              onClick={ctrl.handleConfirmRoomBox}
+              className="h-8 px-2.5 rounded-full flex items-center gap-1 text-[11.5px] font-extrabold text-white cursor-pointer transition active:scale-95 whitespace-nowrap shrink-0"
+              style={{ backgroundColor: 'var(--nagi-positive)' }}
+            >
+              <ConfirmCheckIcon size={13} />
+              <span>建立</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -2153,17 +2911,17 @@ export function InGameHomeBuildOverlay({
                 className="h-7 px-2 rounded-xl text-[11px] font-extrabold text-white cursor-pointer transition active:scale-95 disabled:opacity-40"
                 style={{ backgroundColor: ctrl.materialTarget === 'wall' ? 'var(--nagi-accent)' : 'var(--nagi-positive)' }}
               >
-                套用至{materialTargetRoom?.labelZh.slice(0, 3) ?? '房間'}
+                {applyMaterialBtnLabel}
               </button>
             </div>
           </div>
         )}
 
-        {/* Matching Sims-Style Square Prop Grid + Fixed Right Cost/Description HUD */}
+        {/* Matching Sims-Style 2-Row Integer-Snap Furniture Catalog + Functional Group Filter Pills (`原 #25, #26`) */}
         {ctrl.activeTab === 'furniture' && (
           <div
             data-build-substrip="furniture"
-            className="pointer-events-auto h-[132px] rounded-2xl p-2 border flex items-stretch gap-2.5"
+            className="pointer-events-auto rounded-2xl p-2 border flex flex-col gap-1.5"
             style={{
               backgroundColor: 'var(--nagi-glass-strong-bg)',
               backdropFilter: 'blur(var(--nagi-glass-blur))',
@@ -2172,72 +2930,110 @@ export function InGameHomeBuildOverlay({
               boxShadow: 'var(--nagi-glass-shadow)',
             }}
           >
-            <div className="flex-1 min-w-0 grid grid-cols-3 gap-1.5 overflow-y-auto nagi-scroll pr-0.5 content-start">
-              {BUILD_CATALOG.map((item) => {
-                const yawShow = ctrl.selectedCatalogId === item.catalogId ? ctrl.selectedYawDeg : 0;
-                const thumbMeta = resolveSpriteMeta(item.catalogId, yawShow);
-                const isActive = ctrl.selectedCatalogId === item.catalogId;
-                const shortLabel = SHORT_PROP_META[item.catalogId]?.shortLabel ?? item.labelZh.slice(0, 4);
+            {/* 7 Functional Furniture Category Pills (`全部 / 寢具 / 座椅 / 桌櫃 / 燈香 / 衛浴 / 綠植`) */}
+            <div className="flex items-center gap-1 overflow-x-auto nagi-scroll pb-0.5">
+              {FURNITURE_GROUP_TABS.map((grp) => {
+                const on = ctrl.furnitureGroup === grp.id;
                 return (
                   <button
-                    key={item.catalogId}
+                    key={grp.id}
                     type="button"
-                    aria-label={shortLabel}
-                    data-catalog-id={item.catalogId}
-                    onClick={() => ctrl.handleSelectCatalogItem(item.catalogId)}
-                    className="aspect-square rounded-[11px] p-1 border cursor-pointer transition flex items-center justify-center"
+                    data-furniture-group={grp.id}
+                    onClick={() => ctrl.setFurnitureGroup(grp.id)}
+                    className="h-6 px-2.5 rounded-full text-[10.5px] font-bold cursor-pointer transition shrink-0 whitespace-nowrap"
                     style={{
-                      backgroundColor: isActive ? 'var(--nagi-card-selected)' : '#FFFFFF',
-                      borderColor: isActive ? 'var(--nagi-accent)' : 'var(--nagi-glass-hairline)',
-                      boxShadow: isActive ? '0 0 0 1.5px var(--nagi-accent)' : undefined,
+                      backgroundColor: on ? 'var(--nagi-accent)' : 'rgba(15,23,42,0.06)',
+                      color: on ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
                     }}
                   >
-                    {thumbMeta && (
-                      <img
-                        src={thumbMeta.urls.colorUrl}
-                        alt={shortLabel}
-                        className="w-full h-full object-contain rounded-lg"
-                        style={{ backgroundColor: 'var(--nagi-card-subtle)' }}
-                      />
-                    )}
+                    {grp.labelZh}
                   </button>
                 );
               })}
             </div>
 
-            <div
-              data-furniture-hud="true"
-              className="w-[136px] shrink-0 pl-2.5 border-l border-slate-900/8 flex flex-col justify-between py-0.5"
-            >
-              <div className="space-y-1">
-                <div className="text-[12px] font-extrabold truncate" style={{ color: 'var(--nagi-ink)' }}>
-                  {activeCatalogMeta.shortLabel}
-                </div>
-                <div className="text-[10.5px] font-extrabold tabular-nums" style={{ color: 'var(--nagi-positive)' }}>
-                  {activeCatalogMeta.costLabel}
-                </div>
-                <p className="text-[10px] font-medium leading-[1.35] line-clamp-3" style={{ color: 'var(--nagi-ink-secondary)' }}>
-                  {activeCatalogMeta.descZh}
-                </p>
-              </div>
-              <button
-                type="button"
-                data-action="rotate-preview-prop"
-                onClick={ctrl.handleRotateAction}
-                className="h-7 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer text-white transition active:scale-95"
-                style={{ backgroundColor: 'var(--nagi-accent)' }}
+            <div className="flex items-stretch gap-2.5">
+              {/* Locked `2 * 64px + 8px gap + 16px py-2 = 152px` integer viewport with `snap-y snap-mandatory` */}
+              <div
+                data-furniture-grid-viewport="true"
+                className="flex-1 min-w-0 h-[152px] py-2 overflow-y-auto snap-y snap-mandatory nagi-scroll pr-0.5 flex flex-col gap-2"
               >
-                <RotateCwIcon size={12} />
-                <span>朝向 {ctrl.selectedYawDeg}°</span>
-              </button>
+                {catalogRows.length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-[11px] font-bold" style={{ color: 'var(--nagi-ink-muted)' }}>
+                    此分類暫無家具
+                  </div>
+                ) : (
+                  catalogRows.map((row, rowIdx) => (
+                    <div key={rowIdx} className="grid grid-cols-3 gap-2 snap-start shrink-0">
+                      {row.map((item) => {
+                        const yawShow = ctrl.selectedCatalogId === item.catalogId ? ctrl.selectedYawDeg : 0;
+                        const thumbMeta = resolveSpriteMeta(item.catalogId, yawShow);
+                        const isActive = ctrl.selectedCatalogId === item.catalogId;
+                        const shortLabel = SHORT_PROP_META[item.catalogId]?.shortLabel ?? item.labelZh.slice(0, 4);
+                        return (
+                          <button
+                            key={item.catalogId}
+                            type="button"
+                            aria-label={shortLabel}
+                            data-catalog-id={item.catalogId}
+                            onClick={() => ctrl.handleSelectCatalogItem(item.catalogId)}
+                            className="h-[64px] rounded-[11px] p-1 border cursor-pointer transition flex items-center justify-center"
+                            style={{
+                              backgroundColor: isActive ? 'var(--nagi-card-selected)' : '#FFFFFF',
+                              borderColor: isActive ? 'var(--nagi-accent)' : 'var(--nagi-glass-hairline)',
+                              boxShadow: isActive ? '0 0 0 1.5px var(--nagi-accent)' : undefined,
+                            }}
+                          >
+                            {thumbMeta && (
+                              <img
+                                src={thumbMeta.urls.colorUrl}
+                                alt={shortLabel}
+                                className="w-full h-full object-contain rounded-lg"
+                                style={{ backgroundColor: 'var(--nagi-card-subtle)' }}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div
+                data-furniture-hud="true"
+                className="w-[126px] shrink-0 pl-2.5 border-l border-slate-900/8 flex flex-col justify-between py-1"
+              >
+                <div className="space-y-1">
+                  <div className="text-[12px] font-extrabold truncate" style={{ color: 'var(--nagi-ink)' }}>
+                    {activeCatalogMeta.shortLabel}
+                  </div>
+                  <div className="text-[10.5px] font-extrabold tabular-nums" style={{ color: 'var(--nagi-positive)' }}>
+                    {activeCatalogMeta.costLabel}
+                  </div>
+                  <p className="text-[10px] font-medium leading-[1.35] line-clamp-3" style={{ color: 'var(--nagi-ink-secondary)' }}>
+                    {activeCatalogMeta.descZh}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-action="rotate-preview-prop"
+                  onClick={ctrl.handleRotateAction}
+                  className="h-7 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer text-white transition active:scale-95"
+                  style={{ backgroundColor: 'var(--nagi-accent)' }}
+                >
+                  <RotateCwIcon size={12} />
+                  <span>朝向 {ctrl.selectedYawDeg}°</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Permanent 5-Category Capsule Dock */}
+        {/* Permanent 4-Category Capsule Dock (Clicking active tab closes drawer back to default `select` pan mode) */}
         <div
           data-build-main-dock="true"
-          className="pointer-events-auto h-11 rounded-[22px] p-1 border grid grid-cols-5 gap-1"
+          className="pointer-events-auto h-11 rounded-[22px] p-1 border grid grid-cols-4 gap-1"
           style={{
             backgroundColor: 'var(--nagi-glass-strong-bg)',
             backdropFilter: 'blur(var(--nagi-glass-blur))',
@@ -2249,9 +3045,7 @@ export function InGameHomeBuildOverlay({
           {MAIN_TABS.map((t) => {
             const active = ctrl.activeTab === t.id;
             const icon =
-              t.id === 'select' ? (
-                <SelectCursorIcon size={13} />
-              ) : t.id === 'room' ? (
+              t.id === 'room' ? (
                 <RoomRectIcon size={13} />
               ) : t.id === 'opening' ? (
                 <OpeningDoorWindowIcon size={13} />
@@ -2266,7 +3060,7 @@ export function InGameHomeBuildOverlay({
                 type="button"
                 data-build-tab={t.id}
                 onClick={() => ctrl.setActiveTab(t.id)}
-                className="h-full rounded-[17px] text-[11px] font-bold flex items-center justify-center gap-0.5 cursor-pointer transition whitespace-nowrap"
+                className="h-full rounded-[17px] text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap"
                 style={{
                   backgroundColor: active ? 'var(--nagi-accent)' : 'transparent',
                   color: active ? '#FFFFFF' : 'var(--nagi-ink-secondary)',

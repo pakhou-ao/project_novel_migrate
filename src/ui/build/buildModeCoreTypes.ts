@@ -7,6 +7,70 @@ export const GRID_MIN = -8;
 export const GRID_MAX = 8;
 export const GRID_SPAN = GRID_MAX - GRID_MIN; // 16 x 16 cells of 1.0m each
 
+export type BuildVenueTier = 'S' | 'M' | 'L';
+
+export interface BuildGridBounds {
+  tier: BuildVenueTier;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  spanX: number;
+  spanZ: number;
+}
+
+export const BUILD_GRID_TIERS: Readonly<Record<BuildVenueTier, BuildGridBounds>> = {
+  S: { tier: 'S', minX: -8, maxX: 8, minZ: -8, maxZ: 8, spanX: 16, spanZ: 16 },
+  M: { tier: 'M', minX: -10, maxX: 10, minZ: -8, maxZ: 8, spanX: 20, spanZ: 16 },
+  L: { tier: 'L', minX: -14, maxX: 14, minZ: -11, maxZ: 11, spanX: 28, spanZ: 22 },
+};
+
+export function resolveVenueGridBounds(
+  venueId = 'ginza_boss_loft',
+  tierOverride?: BuildVenueTier
+): BuildGridBounds {
+  if (tierOverride) return BUILD_GRID_TIERS[tierOverride];
+  const vid = venueId.toLowerCase();
+  if (
+    vid === 'spa_hq' ||
+    vid === 'canal_sento' ||
+    vid === 'roppongi_pool_club' ||
+    vid === 'bay_yacht_club' ||
+    vid === 'ueno_cruising_bath' ||
+    vid === 'bay_abandoned_warehouse_cruise' ||
+    /(?:_hq\b|sento|pool_club|yacht_club|warehouse|penthouse)/.test(vid)
+  ) {
+    return BUILD_GRID_TIERS.L;
+  }
+  if (
+    vid === 'ginza_lounge' ||
+    vid === 'roastery_cafe' ||
+    vid === 'canal_gallery' ||
+    vid === 'shibuya_gym' ||
+    vid === 'akasaka_love_hotel' ||
+    vid === 'ikebukuro_capsule_sauna' ||
+    vid === 'canal_rex_kitchen' ||
+    vid === 'shibuya_fight_cage' ||
+    /(?:lounge|cafe|gallery|gym|hotel|sauna|kitchen|cage|salon|tailor|boutique)/.test(vid)
+  ) {
+    return BUILD_GRID_TIERS.M;
+  }
+  return BUILD_GRID_TIERS.S;
+}
+
+export type PlaceableSurfaceKind =
+  | 'counter_top'
+  | 'table_top'
+  | 'shelf_tier'
+  | 'bed_top'
+  | 'floor_rug';
+
+export interface PropSurfaceSpec {
+  surfaceKind: PlaceableSurfaceKind;
+  heightY: number;
+  marginM?: number;
+}
+
 export type BuildToolKind =
   | 'select'
   | 'place_prop'
@@ -201,6 +265,9 @@ export interface PlacedBuildProp {
   wx: number;
   wz: number;
   floorY: number;
+  hostPropId?: string;
+  surfaceKind?: PlaceableSurfaceKind;
+  lockedEssential?: boolean;
 }
 
 export interface RoomStyleAssignment {
@@ -229,6 +296,132 @@ export interface BuildSpriteCatalogEntry {
   fw: number;
   fd: number;
   isLamp: boolean;
+  provideSurface?: PropSurfaceSpec;
+  placeableSurfaces?: ReadonlyArray<PlaceableSurfaceKind>;
+}
+
+const SURFACE_COUNTER_RE = /(?:counter|bar|vanity|reception|sink|desk|茶吧|櫃台|吧台|書桌)/i;
+const SURFACE_TABLE_RE = /(?:table|bench|console|chabudai|tea_nook|cart|trolley|tea_table|coffee|茶几|長凳|桌|推車)/i;
+const SURFACE_SHELF_RE = /(?:shelf|bookcase|rack|cabinet|vault|備品櫃|書架|層架|儲物櫃)/i;
+const SURFACE_BED_RE = /(?:bed|daybed|sofa|couch|futon|mattress|寢榻|沙發|床|臥榻)/i;
+const SURFACE_RUG_RE = /(?:rug|carpet|tatami_mat|地毯|地墊|榻榻米)/i;
+const SMALL_DECOR_RE = /(?:table_lamp|desk_lamp|akari|andon|lantern|candle|vase|diffuser|aroma|mug|cup|towel|tray|bonsai|clock|book|oil_warmer|小燈|檯燈|行燈|燭|花瓶|香氛|擴香|杯|毛巾|托盤|小盆栽|精油)/i;
+
+export function resolvePropProvidedSurface(
+  catalogId: string,
+  labelZh = ''
+): PropSurfaceSpec | null {
+  const probe = `${catalogId} ${labelZh}`;
+  if (SURFACE_COUNTER_RE.test(probe)) return { surfaceKind: 'counter_top', heightY: 0.9, marginM: 0.08 };
+  if (SURFACE_SHELF_RE.test(probe)) return { surfaceKind: 'shelf_tier', heightY: 1.02, marginM: 0.08 };
+  if (SURFACE_TABLE_RE.test(probe)) return { surfaceKind: 'table_top', heightY: 0.56, marginM: 0.08 };
+  if (SURFACE_BED_RE.test(probe)) return { surfaceKind: 'bed_top', heightY: 0.46, marginM: 0.1 };
+  if (SURFACE_RUG_RE.test(probe)) return { surfaceKind: 'floor_rug', heightY: 0.02, marginM: 0.05 };
+  return null;
+}
+
+export function resolvePropPlaceableSurfaces(
+  catalogId: string,
+  labelZh = '',
+  isLamp = false,
+  fw = 2,
+  fd = 2
+): ReadonlyArray<PlaceableSurfaceKind> {
+  const probe = `${catalogId} ${labelZh}`;
+  const isCompactFootprint = fw <= 2 && fd <= 2;
+  if (SMALL_DECOR_RE.test(probe)) {
+    return ['counter_top', 'table_top', 'shelf_tier', 'bed_top', 'floor_rug'];
+  }
+  if (isLamp && isCompactFootprint) {
+    return ['counter_top', 'table_top', 'shelf_tier', 'floor_rug'];
+  }
+  if (isCompactFootprint && !SURFACE_BED_RE.test(probe) && !SURFACE_COUNTER_RE.test(probe) && !SURFACE_RUG_RE.test(probe)) {
+    return ['floor_rug'];
+  }
+  return [];
+}
+
+export interface SurfacePlacementResolution {
+  valid: boolean;
+  floorY: number;
+  hostPropId?: string;
+  surfaceKind?: PlaceableSurfaceKind;
+}
+
+export function resolveSurfacePlacement(
+  state: SimsBuildState,
+  catalogId: string,
+  yawDeg: number,
+  wx: number,
+  wz: number,
+  getMeta: (cid: string, yaw: number) => { sizeX_m: number; sizeZ_m: number; labelZh?: string; isLamp?: boolean } | null,
+  ignoreInstanceId?: string,
+  placeableSurfacesOverride?: ReadonlyArray<PlaceableSurfaceKind>
+): SurfacePlacementResolution {
+  const meta = getMeta(catalogId, yawDeg);
+  if (!meta) return { valid: false, floorY: 0.0 };
+
+  const allowed =
+    placeableSurfacesOverride ??
+    resolvePropPlaceableSurfaces(
+      catalogId,
+      meta.labelZh ?? '',
+      Boolean(meta.isLamp),
+      Math.round(meta.sizeX_m),
+      Math.round(meta.sizeZ_m)
+    );
+  if (allowed.length === 0) return { valid: false, floorY: 0.0 };
+  const allowedSet = new Set<PlaceableSurfaceKind>(allowed);
+
+  const hx = meta.sizeX_m * 0.36;
+  const hz = meta.sizeZ_m * 0.36;
+  const x0 = wx - hx;
+  const x1 = wx + hx;
+  const z0 = wz - hz;
+  const z1 = wz + hz;
+
+  // Prefer the topmost matching host surface whose footprint contains (wx, wz)
+  let bestHost: { prop: PlacedBuildProp; surface: PropSurfaceSpec } | null = null;
+  for (const host of state.props) {
+    if (host.instanceId === ignoreInstanceId) continue;
+    if (host.hostPropId === ignoreInstanceId) continue;
+    const hMeta = getMeta(host.catalogId, host.yawDeg);
+    if (!hMeta) continue;
+    const spec = resolvePropProvidedSurface(host.catalogId, hMeta.labelZh ?? '');
+    if (!spec || !allowedSet.has(spec.surfaceKind)) continue;
+    const margin = spec.marginM ?? 0.06;
+    const hhx = Math.max(0.2, hMeta.sizeX_m * 0.5 - margin);
+    const hhz = Math.max(0.2, hMeta.sizeZ_m * 0.5 - margin);
+    if (x0 >= host.wx - hhx && x1 <= host.wx + hhx && z0 >= host.wz - hhz && z1 <= host.wz + hhz) {
+      if (!bestHost || host.floorY + spec.heightY > bestHost.prop.floorY + bestHost.surface.heightY) {
+        bestHost = { prop: host, surface: spec };
+      }
+    }
+  }
+
+  if (!bestHost) return { valid: false, floorY: 0.0 };
+
+  // Ensure no overlap with sibling items already stacked on the same host prop
+  for (const sib of state.props) {
+    if (sib.instanceId === ignoreInstanceId) continue;
+    if (sib.hostPropId !== bestHost.prop.instanceId) continue;
+    const sMeta = getMeta(sib.catalogId, sib.yawDeg);
+    if (!sMeta) continue;
+    const sx0 = sib.wx - sMeta.sizeX_m * 0.35;
+    const sx1 = sib.wx + sMeta.sizeX_m * 0.35;
+    const sz0 = sib.wz - sMeta.sizeZ_m * 0.35;
+    const sz1 = sib.wz + sMeta.sizeZ_m * 0.35;
+    if (x0 < sx1 && x1 > sx0 && z0 < sz1 && z1 > sz0) {
+      return { valid: false, floorY: 0.0 };
+    }
+  }
+
+  return {
+    valid: true,
+    floorY: Number((bestHost.prop.floorY + bestHost.surface.heightY).toFixed(3)),
+    hostPropId: bestHost.prop.instanceId,
+    surfaceKind: bestHost.surface.surfaceKind,
+  };
 }
 
 export interface BuildShadingSettings {
@@ -246,6 +439,9 @@ export interface BuildShadingSettings {
 }
 
 export interface SimsBuildState {
+  venueId?: string;
+  gridTier?: BuildVenueTier;
+  bounds?: BuildGridBounds;
   floorCells: ReadonlySet<string>;
   cellRoomIds?: Readonly<Record<string, string>>;
   roomNamesBySeed?: Readonly<Record<string, string>>;

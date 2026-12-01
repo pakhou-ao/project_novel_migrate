@@ -249,6 +249,13 @@ function buildTetrahedronGeometry(): Float32Array {
   return new Float32Array(data);
 }
 
+function clampWithDeadzone(val: number, minB: number, maxB: number, deadzone = 0.001): number {
+  if (minB >= maxB) return minB;
+  if (Math.abs(val - minB) < deadzone) return minB;
+  if (Math.abs(val - maxB) < deadzone) return maxB;
+  return Math.max(minB, Math.min(maxB, val));
+}
+
 function getStickerRangeLabel(kind: D4DieKind): string {
   if (kind === 'bonus_half') return '(0-1)';
   if (kind === 'bonus_sure') return '(1)';
@@ -294,11 +301,7 @@ export function WebglGlassDiceCanvas({
   const prevInjectedRef = useRef<number>(0);
   const orbIdRef = useRef<number>(1);
 
-  const barMax = Math.max(
-    maxScore,
-    thresholds.excellent + 2,
-    slots.reduce((s, d) => s + Math.max(0, d.displayValue), 0)
-  );
+  const barMax = Math.max(8, maxScore);
   const stackedScore = Math.max(
     0,
     slots.slice(0, phase === 'ready' ? 0 : injectedCount).reduce((sum, s) => sum + s.displayValue, 0)
@@ -307,6 +310,7 @@ export function WebglGlassDiceCanvas({
   const passPct = (thresholds.pass / barMax) * 100;
   const goodPct = (thresholds.good / barMax) * 100;
   const excPct = (thresholds.excellent / barMax) * 100;
+  const unitMarks = Array.from({ length: Math.max(0, barMax - 1) }, (_, i) => ((i + 1) / barMax) * 100);
 
   useEffect(() => {
     if (phase === 'rolling') {
@@ -351,12 +355,12 @@ export function WebglGlassDiceCanvas({
         0,
         slots.slice(0, idx + 1).reduce((sum, s) => sum + s.displayValue, 0)
       );
-      const targetXPct = Math.min(98, Math.max(4, (nextSum / barMax) * 100));
+      const targetXPct = clampWithDeadzone((nextSum / barMax) * 100, 4, 98);
       const isAmber = idx >= baseCount || (slot.kind === 'base' && slot.displayValue >= 4);
       newOrbs.push({
         id: orbIdRef.current++,
         fromX: p.xPct,
-        fromY: Math.min(72, Math.max(25, p.yPct)),
+        fromY: clampWithDeadzone(p.yPct, 25, 72),
         toX: targetXPct,
         toY: 96,
         startMs: now,
@@ -571,9 +575,9 @@ export function WebglGlassDiceCanvas({
   const activeTier =
     phase === 'ready' || injectedCount === 0
       ? 'idle'
-      : stackedScore >= thresholds.excellent
+      : thresholds.pass < barMax && stackedScore >= thresholds.excellent
         ? 'excellent'
-        : stackedScore >= thresholds.good
+        : thresholds.pass < barMax && stackedScore >= thresholds.good
           ? 'good'
           : stackedScore >= thresholds.pass
             ? 'pass'
@@ -587,6 +591,13 @@ export function WebglGlassDiceCanvas({
         : activeTier === 'pass'
           ? 'linear-gradient(90deg, #88D4DC 0%, #4899AE 100%)'
           : 'linear-gradient(90deg, #B9C7D2 0%, #8EA5B4 100%)';
+
+  const doneHeadline =
+    activeTier === 'excellent'
+      ? '大成功！'
+      : activeTier === 'pass' || activeTier === 'good'
+        ? '通過！'
+        : '未達標';
 
   return (
     <div className="relative space-y-2.5">
@@ -631,95 +642,119 @@ export function WebglGlassDiceCanvas({
       )}
 
       {/* 3D WebGL2 Glass Dice Stage */}
-      <button
-        type="button"
-        onClick={clickable ? onDiceClick : undefined}
-        disabled={!clickable}
-        className={`relative w-full h-[132px] rounded-2xl border border-white/85 overflow-hidden transition-transform ${
-          clickable ? 'cursor-pointer hover:scale-[1.01] active:scale-[0.985]' : 'cursor-default'
-        }`}
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(255,255,255,0.58) 0%, rgba(232,245,248,0.44) 100%)',
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.9)',
-        }}
-        aria-label={phase === 'ready' ? 'Roll D4' : phase === 'done' ? 'Continue' : 'Rolling'}
-      >
-        <canvas ref={canvasRef} className="w-full h-full block" />
+      <div className="relative">
+        <button
+          type="button"
+          onClick={clickable ? onDiceClick : undefined}
+          disabled={!clickable}
+          className={`relative w-full h-[132px] rounded-2xl border border-white/85 overflow-hidden transition-transform ${
+            clickable ? 'cursor-pointer hover:scale-[1.01] active:scale-[0.985]' : 'cursor-default'
+          }`}
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(255,255,255,0.58) 0%, rgba(232,245,248,0.44) 100%)',
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.9)',
+          }}
+          aria-label={phase === 'ready' ? 'Roll D4' : phase === 'done' ? 'Continue' : 'Rolling'}
+        >
+          <canvas ref={canvasRef} className="w-full h-full block" />
 
-        {/* Projected 2D Stickers (Ready) & Number Popups (Rolling/Done) */}
-        <div className="pointer-events-none absolute inset-0">
-          {shown.map((slot, idx) => {
-            const p = projections[idx] ?? {
-              xPct: ((idx + 0.5) / Math.max(1, shown.length)) * 100,
-              yPct: 36,
-              scale: 1,
-            };
-            const isBonus = idx >= baseCount;
-            const isLocked = phase === 'done' || (phase === 'rolling' && idx < lockedCount);
-            const stickerLabel = getStickerRangeLabel(slot.kind);
+          {/* Projected 2D Stickers (Ready) & Number Popups (Rolling/Done) */}
+          <div className="pointer-events-none absolute inset-0">
+            {shown.map((slot, idx) => {
+              const p = projections[idx] ?? {
+                xPct: ((idx + 0.5) / Math.max(1, shown.length)) * 100,
+                yPct: 36,
+                scale: 1,
+              };
+              const isBonus = idx >= baseCount;
+              const isLocked = phase === 'done' || (phase === 'rolling' && idx < lockedCount);
+              const stickerLabel = getStickerRangeLabel(slot.kind);
 
-            return (
-              <div
-                key={idx}
-                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5"
-                style={{ left: `${p.xPct}%`, top: `${Math.max(18, Math.min(78, p.yPct))}%` }}
-              >
-                {phase === 'ready' && isBonus && (
-                  <span
-                    className="nagi-d8-bonus-spawn px-2 py-0.5 rounded-full text-[10px] font-black border border-white shadow-md whitespace-nowrap"
-                    style={{
-                      backgroundColor: slot.kind === 'penalty' ? '#D16A6A' : '#DF9651',
-                      color: '#FFFFFF',
-                    }}
-                  >
-                    {stickerLabel}
-                  </span>
-                )}
+              return (
+                <div
+                  key={idx}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5"
+                  style={{ left: `${p.xPct}%`, top: `${clampWithDeadzone(p.yPct, 18, 78)}%` }}
+                >
+                  {phase === 'ready' && isBonus && (
+                    <span
+                      className="nagi-d8-bonus-spawn px-2 py-0.5 rounded-full text-[10px] font-black border border-white shadow-md whitespace-nowrap"
+                      style={{
+                        backgroundColor: slot.kind === 'penalty' ? '#D16A6A' : '#DF9651',
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      {stickerLabel}
+                    </span>
+                  )}
 
-                {isLocked && (
-                  <span
-                    className="nagi-pop-in px-2.5 py-0.5 rounded-full text-[13px] font-black border-2 border-white shadow-lg tabular-nums"
-                    style={{
-                      backgroundColor:
-                        slot.displayValue <= 0
-                          ? 'rgba(130, 146, 158, 0.92)'
-                          : isBonus || (slot.kind === 'base' && slot.displayValue >= 4)
-                            ? '#DF9651'
-                            : '#4899AE',
-                      color: '#FFFFFF',
-                    }}
-                  >
-                    {slot.displayValue > 0 ? `+${slot.displayValue}` : slot.displayValue}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </button>
+                  {isLocked && (
+                    <span
+                      className="nagi-pop-in px-2.5 py-0.5 rounded-full text-[13px] font-black border-2 border-white shadow-lg tabular-nums"
+                      style={{
+                        backgroundColor:
+                          slot.displayValue <= 0
+                            ? 'rgba(130, 146, 158, 0.92)'
+                            : isBonus || (slot.kind === 'base' && slot.displayValue >= 4)
+                              ? '#DF9651'
+                              : '#4899AE',
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      {slot.displayValue > 0 ? `+${slot.displayValue}` : slot.displayValue}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </button>
 
-      {/* Minimal Threshold Numbers + Segmented Stacking Bar */}
+        {phase === 'done' && (
+          <div className="absolute top-2 inset-x-0 flex justify-center pointer-events-none">
+            <div
+              className="nagi-pop-in px-3.5 py-1 rounded-full border-2 border-white shadow-lg text-[14px] font-black tracking-wide"
+              style={{
+                background:
+                  activeTier === 'excellent'
+                    ? 'linear-gradient(135deg, #F5C787 0%, #DF9651 100%)'
+                    : activeTier === 'pass' || activeTier === 'good'
+                      ? 'linear-gradient(135deg, #6CD0B0 0%, #3E9E7D 100%)'
+                      : 'rgba(248, 232, 234, 0.96)',
+                color: activeTier === 'fail' || activeTier === 'idle' ? '#A84854' : '#FFFFFF',
+              }}
+            >
+              {doneHeadline}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Minimal Threshold Numbers + Crisp Dark-Ink Marker + Segmented Stacking Bar */}
       <div className="px-1 space-y-1">
-        <div className="relative h-4 text-[11px] font-black tabular-nums">
+        <div className="relative h-6 text-[11px] font-black tabular-nums">
           <span
-            className="absolute left-0 -translate-x-0"
+            className="absolute left-0 bottom-0 -translate-x-0"
             style={{ color: 'var(--nagi-ink-soft)' }}
           >
             0
           </span>
-          <span
-            className="absolute -translate-x-1/2 transition-transform duration-200"
+          <div
+            className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center leading-none transition-transform duration-200"
             style={{
               left: `${passPct}%`,
               color: activeTier === 'pass' || activeTier === 'good' || activeTier === 'excellent' ? '#2F7487' : 'var(--nagi-ink-soft)',
               transform: activeTier === 'pass' ? 'scale(1.16)' : 'scale(1)',
             }}
           >
-            {thresholds.pass}
-          </span>
+            <span>{thresholds.pass}</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" className="-mt-0.5">
+              <path d="M8 12L3 5h10z" fill="#1E2E38" />
+            </svg>
+          </div>
           <span
-            className="absolute -translate-x-1/2 transition-transform duration-200"
+            className="absolute bottom-0 -translate-x-1/2 transition-transform duration-200"
             style={{
               left: `${goodPct}%`,
               color: activeTier === 'good' || activeTier === 'excellent' ? '#257B5A' : 'var(--nagi-ink-soft)',
@@ -729,7 +764,7 @@ export function WebglGlassDiceCanvas({
             {thresholds.good}
           </span>
           <span
-            className="absolute -translate-x-1/2 transition-transform duration-200"
+            className="absolute bottom-0 -translate-x-1/2 transition-transform duration-200"
             style={{
               left: `${excPct}%`,
               color: activeTier === 'excellent' ? '#9A5414' : 'var(--nagi-ink-soft)',
@@ -790,10 +825,18 @@ export function WebglGlassDiceCanvas({
             />
           )}
 
-          {[passPct, goodPct, excPct].map((pct, i) => (
+          {unitMarks.map((pct, i) => (
+            <div
+              key={`unit-${i}`}
+              className="absolute inset-y-0 w-[1px] bg-white/45"
+              style={{ left: `${pct}%` }}
+            />
+          ))}
+
+          {[passPct, ...(thresholds.pass < barMax ? [goodPct, excPct] : [])].map((pct, i) => (
             <div
               key={i}
-              className="absolute inset-y-0 w-[1.5px] bg-white/90"
+              className={`absolute inset-y-0 ${i === 0 ? 'w-[2.5px] bg-[#2F7487]/85' : 'w-[1.5px] bg-white/90'}`}
               style={{ left: `${pct}%` }}
             />
           ))}

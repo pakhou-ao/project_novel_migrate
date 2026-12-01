@@ -150,6 +150,7 @@ function NagiSalonFloorplanSvg({
               role="button"
               tabIndex={0}
               aria-label={z.label}
+              data-onboarding-target={z.id === 'room_basic_massage' ? 'salon-room-basic' : undefined}
               onClick={() => onSelect(z.id)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -244,11 +245,13 @@ export function SalonStylizedPanel({
   registries,
   cardLayout: _cardLayout,
   onDispatch,
+  onOpenSettlement,
 }: {
   state: GameState;
   registries: RegistryBundle;
   cardLayout: 'banner_a' | 'split_b';
   onDispatch: (action: GameAction) => void;
+  onOpenSettlement?: () => void;
 }): ReactElement {
   const debtCfg = registries.gameplay.salonOperations.debtAndEquity;
   const upgrades = registries.gameplay.salonOperations.modularRoomUpgrades;
@@ -292,6 +295,20 @@ export function SalonStylizedPanel({
                 <span className="text-[10px] font-medium tabular-nums" style={{ color: 'var(--nagi-ink-muted)' }}>
                   月底結算
                 </span>
+                {onOpenSettlement &&
+                  (state.economy.assessmentsCompleted >= 1 || state.clock.isLastDayOfMonth) && (
+                    <button
+                      type="button"
+                      onClick={onOpenSettlement}
+                      className="px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition active:scale-95"
+                      style={{
+                        backgroundColor: 'var(--nagi-accent-soft)',
+                        color: 'var(--nagi-accent)',
+                      }}
+                    >
+                      結算單
+                    </button>
+                  )}
               </div>
 
               <div
@@ -378,6 +395,7 @@ export function SalonStylizedPanel({
               <BrightButton
                 variant="primary"
                 className="px-3 py-1.5 text-[12px]"
+                dataOnboardingTarget="salon-upgrade-confirm"
                 disabled={state.economy.cash < activeSuite.cost}
                 onClick={() => onDispatch({ type: 'PURCHASE_ROOM_UPGRADE', upgradeId: activeSuite.id })}
               >

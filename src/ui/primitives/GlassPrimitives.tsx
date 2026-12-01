@@ -69,6 +69,7 @@ export function BrightButton({
   onClick,
   className = '',
   title,
+  dataOnboardingTarget,
 }: {
   children: ReactNode;
   variant?: 'primary' | 'amber' | 'soft' | 'ghost';
@@ -76,6 +77,7 @@ export function BrightButton({
   onClick?: () => void;
   className?: string;
   title?: string;
+  dataOnboardingTarget?: string;
 }): ReactElement {
   if (variant === 'ghost') {
     return (
@@ -84,6 +86,7 @@ export function BrightButton({
         disabled={disabled}
         onClick={onClick}
         title={title}
+        data-onboarding-target={dataOnboardingTarget}
         className={`w-9 h-9 inline-flex items-center justify-center rounded-full hover:bg-slate-900/6 active:scale-95 transition disabled:opacity-40 cursor-pointer ${className}`}
         style={{ color: 'var(--nagi-ink)' }}
       >
@@ -117,8 +120,9 @@ export function BrightButton({
       disabled={disabled}
       onClick={onClick}
       title={title}
+      data-onboarding-target={dataOnboardingTarget}
       style={baseStyle}
-      className={`px-3.5 py-2 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${className}`}
+      className={`px-3.5 py-2 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition active:scale-[0.98] disabled:opacity-45 disabled:saturate-50 cursor-pointer ${className}`}
     >
       {children}
     </button>
@@ -194,6 +198,7 @@ export function HoverInfoBadge({
       className="relative inline-flex items-center"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
+      onClick={() => setOpen((v) => !v)}
     >
       <button
         type="button"
@@ -361,11 +366,12 @@ export function ChibiHeadSticker({
 }): ReactElement {
   const uid = useId().replace(/:/g, '');
   const filterId = `chibi_stk_${uid}`;
+  const posClass = /\b(absolute|fixed|sticky)\b/.test(className) ? '' : 'relative';
 
   return (
     <span
       title={title}
-      className={`relative inline-flex items-center justify-center shrink-0 select-none ${className}`}
+      className={`${posClass} inline-flex items-center justify-center shrink-0 select-none ${className}`}
       style={{ width: size, height: size }}
     >
       <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
@@ -383,18 +389,17 @@ export function ChibiHeadSticker({
         </defs>
       </svg>
       <span
-        className="w-full h-full overflow-hidden rounded-full block"
+        className="w-full h-full block"
         style={{ filter: `url(#${filterId})` }}
       >
-        <img
-          src={src}
-          alt={alt}
-          draggable={false}
-          className="w-full h-full object-cover pointer-events-none select-none"
+        <span
+          role="img"
+          aria-label={alt}
+          className="w-full h-full overflow-hidden rounded-full block bg-no-repeat pointer-events-none select-none"
           style={{
-            objectPosition: '50% 8%',
-            transform: 'scale(2.2)',
-            transformOrigin: '50% 10%',
+            backgroundImage: `url("${src}")`,
+            backgroundSize: '220% 220%',
+            backgroundPosition: '50% 10%',
           }}
         />
       </span>

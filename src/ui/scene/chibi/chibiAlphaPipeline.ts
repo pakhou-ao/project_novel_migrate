@@ -1,4 +1,5 @@
 import {
+  clampWithDeadzone,
   getCachedPreparedChibiAtlas,
   prepareChibiAtlasParts,
   type PreparedChibiAtlas,
@@ -42,6 +43,56 @@ export const BLENDER_ORIG_SHEET_URL = new URL(
 
 export const BLENDER_BACK_ORIG_SHEET_URL = new URL(
   '../../../../sandbox/chibi_rd/inputs/SMOKE_chibi_back_cutmask.png',
+  import.meta.url,
+).href;
+
+export const BLENDER_V3_FRONT_PLUGMASK_URL = new URL(
+  '../../../../sandbox/chibi_rd/inputs/clean_v3/blender_v3_front_plugmask.png',
+  import.meta.url,
+).href;
+
+export const BLENDER_V3_BACK_PLUGMASK_URL = new URL(
+  '../../../../sandbox/chibi_rd/inputs/clean_v3/blender_v3_back_plugmask.png',
+  import.meta.url,
+).href;
+
+export const V3_BASE_TOON_FRONT_SHEET_URL = new URL(
+  '../../../../sandbox/chibi_rd/inputs/clean_v3/blender_v3_toon_front.png',
+  import.meta.url,
+).href;
+
+export const V3_BASE_TOON_BACK_SHEET_URL = new URL(
+  '../../../../sandbox/chibi_rd/inputs/clean_v3/blender_v3_toon_back.png',
+  import.meta.url,
+).href;
+
+export const C1_V3_FRONT_SHEET_URL = new URL(
+  '../../../../sandbox/chibi_rd/outputs/flow_v3_p2_turnaround_18/p2_c1v3_front_r3.png',
+  import.meta.url,
+).href;
+
+export const C1_V3_BACK_SHEET_URL = new URL(
+  '../../../../sandbox/chibi_rd/outputs/flow_v3_p2_turnaround_18/p2_c1v3_back_r2.png',
+  import.meta.url,
+).href;
+
+export const PROTAG_V3_P1B_FRONT_SHEET_URL = new URL(
+  '../../../../sandbox/chibi_rd/outputs/flow_v3_p1_direct_18/p1b_raw3d_to_front_r3.png',
+  import.meta.url,
+).href;
+
+export const PROTAG_V3_P1B_BACK_SHEET_URL = new URL(
+  '../../../../sandbox/chibi_rd/outputs/flow_v3_p1_direct_18/p1b_raw3d_to_back_r3.png',
+  import.meta.url,
+).href;
+
+export const PROTAG_V3_P2_FRONT_SHEET_URL = new URL(
+  '../../../../sandbox/chibi_rd/outputs/flow_v3_p2_turnaround_18/p2_step2_front_6in1_r1.png',
+  import.meta.url,
+).href;
+
+export const PROTAG_V3_P2_BACK_SHEET_URL = new URL(
+  '../../../../sandbox/chibi_rd/outputs/flow_v3_p2_turnaround_18/p2_step2_back_6in1_r2.png',
   import.meta.url,
 ).href;
 
@@ -285,10 +336,10 @@ function alignCutMaskToOrig(
   const aligned = new Uint8Array(w * h);
   for (let y = ob.y0; y <= ob.y1; y += 1) {
     const v = (y - ob.y0) / Math.max(1, ob.h - 1);
-    const by = Math.min(h - 1, Math.max(0, Math.round(bb.y0 + v * (bb.h - 1))));
+    const by = clampWithDeadzone(Math.round(bb.y0 + v * (bb.h - 1)), 0, h - 1);
     for (let x = ob.x0; x <= ob.x1; x += 1) {
       const u = (x - ob.x0) / Math.max(1, ob.w - 1);
-      const bx = Math.min(w - 1, Math.max(0, Math.round(bb.x0 + u * (bb.w - 1))));
+      const bx = clampWithDeadzone(Math.round(bb.x0 + u * (bb.w - 1)), 0, w - 1);
       if (cutMask[by * w + bx]) {
         aligned[y * w + x] = 1;
       }
@@ -297,32 +348,79 @@ function alignCutMaskToOrig(
   return aligned;
 }
 
+function getTopRowCropRect(
+  w: number,
+  h: number,
+  kind: 'leftArm' | 'head' | 'rightArm',
+  useCleanV3Mask: boolean,
+): { x: number; y: number; w: number; h: number; coreX0: number; coreX1: number } {
+  if (useCleanV3Mask) {
+    const rightX = Math.round(w * (736 / 2240));
+    const cellW = Math.round(w * (493 / 2240));
+    const cellH = Math.round(h * (493 / 1260));
+    const topY = Math.round(h * (84 / 1260));
+    if (kind === 'leftArm') {
+      return { x: rightX, y: topY, w: cellW, h: cellH, coreX0: rightX, coreX1: rightX + cellW };
+    }
+    if (kind === 'rightArm') {
+      const x = rightX + cellW * 2;
+      return { x, y: topY, w: cellW, h: cellH, coreX0: x, coreX1: x + cellW };
+    }
+    const padX = Math.round(cellW * 0.12);
+    const padTop = Math.round(h * (40 / 1260));
+    const padBot = Math.round(h * (20 / 1260));
+    const coreX0 = rightX + cellW;
+    const coreX1 = coreX0 + cellW;
+    const x = Math.max(rightX, coreX0 - padX);
+    const y = Math.max(0, topY - padTop);
+    const x1 = Math.min(w, coreX1 + padX);
+    const y1 = Math.min(h, topY + cellH + padBot);
+    return { x, y, w: x1 - x, h: y1 - y, coreX0, coreX1 };
+  }
+
+  const rx0 = Math.round(w * 0.325);
+  const rw = w - rx0;
+  const rowH = Math.round(h * 0.57);
+  if (kind === 'leftArm') {
+    const cw = Math.round(rw * 0.30);
+    return { x: rx0, y: 0, w: cw, h: rowH, coreX0: rx0, coreX1: rx0 + cw };
+  }
+  if (kind === 'rightArm') {
+    const x0 = rx0 + Math.round(rw * 0.70);
+    return { x: x0, y: 0, w: w - x0, h: rowH, coreX0: x0, coreX1: w };
+  }
+  const hx0 = rx0 + Math.round(rw * 0.23);
+  const hx1 = rx0 + Math.round(rw * 0.77);
+  return {
+    x: hx0,
+    y: 0,
+    w: hx1 - hx0,
+    h: rowH,
+    coreX0: rx0 + Math.round(rw * 0.30),
+    coreX1: rx0 + Math.round(rw * 0.70),
+  };
+}
+
 function processArmDoubleStep(
   origSheet: HTMLImageElement,
   blenderSheet: HTMLImageElement,
   colIdx: 0 | 2,
   params: ArmAlphaPipelineParams,
+  useCleanV3Mask: boolean,
 ): { steps: ArmStepCanvases; part: SlicedPart } {
   const ow = origSheet.naturalWidth;
   const oh = origSheet.naturalHeight;
   const bw = blenderSheet.naturalWidth;
   const bh = blenderSheet.naturalHeight;
 
-  const rx0O = Math.round(ow * 0.325);
-  const rwO = ow - rx0O;
-  const colO = colIdx === 0 ? [0, Math.round(rwO * 0.30)] : [Math.round(rwO * 0.70), rwO];
-  const rowH_O = Math.round(oh * 0.57);
+  const armKind = colIdx === 0 ? 'leftArm' : 'rightArm';
+  const rectO = getTopRowCropRect(ow, oh, armKind, useCleanV3Mask);
+  const rectB = getTopRowCropRect(bw, bh, armKind, useCleanV3Mask);
+  const cw = rectO.w;
+  const ch = rectO.h;
 
-  const rx0B = Math.round(bw * 0.325);
-  const rwB = bw - rx0B;
-  const colB = colIdx === 0 ? [0, Math.round(rwB * 0.30)] : [Math.round(rwB * 0.70), rwB];
-  const rowH_B = Math.round(bh * 0.57);
-
-  const cw = colO[1] - colO[0];
-  const ch = rowH_O;
-
-  const origC = cropToCanvas(origSheet, rx0O + colO[0], 0, cw, ch, cw, ch);
-  const blenderC = cropToCanvas(blenderSheet, rx0B + colB[0], 0, colB[1] - colB[0], rowH_B, cw, ch);
+  const origC = cropToCanvas(origSheet, rectO.x, rectO.y, rectO.w, rectO.h, cw, ch);
+  const blenderC = cropToCanvas(blenderSheet, rectB.x, rectB.y, rectB.w, rectB.h, cw, ch);
 
   const oCtx = origC.getContext('2d')!;
   const bCtx = blenderC.getContext('2d')!;
@@ -409,7 +507,7 @@ function processArmDoubleStep(
           // Smooth vertical alpha gradient from 0 at top edge -> 255 at bottom of red region
           const span = Math.max(1, colCutBot[x] - colCutTop[x]);
           const t = (y - colCutTop[x]) / span;
-          cImg.data[idx + 3] = Math.round(Math.min(1, Math.max(0, t * 1.15)) * 255);
+          cImg.data[idx + 3] = Math.round(clampWithDeadzone(t * 1.15, 0, 1) * 255);
         } else {
           cImg.data[idx] = oData.data[idx];
           cImg.data[idx + 1] = oData.data[idx + 1];
@@ -617,27 +715,20 @@ function processHeadSkullAligned(
   blenderSheet: HTMLImageElement,
   isBack: boolean,
   params: ArmAlphaPipelineParams,
+  useCleanV3Mask: boolean,
 ): { part: SlicedPart; headAlign: HeadSkullAlignMeta; exprHeadAlign: HeadSkullAlignMeta } {
   const ow = origSheet.naturalWidth;
   const oh = origSheet.naturalHeight;
   const bw = blenderSheet.naturalWidth;
   const bh = blenderSheet.naturalHeight;
 
-  const rx0O = Math.round(ow * 0.325);
-  const rwO = ow - rx0O;
-  const hx0O = rx0O + Math.round(rwO * 0.23);
-  const hx1O = rx0O + Math.round(rwO * 0.77);
-  const cw = hx1O - hx0O;
-  const ch = Math.round(oh * 0.57);
+  const rectO = getTopRowCropRect(ow, oh, 'head', useCleanV3Mask);
+  const rectB = getTopRowCropRect(bw, bh, 'head', useCleanV3Mask);
+  const cw = rectO.w;
+  const ch = rectO.h;
 
-  const rx0B = Math.round(bw * 0.325);
-  const rwB = bw - rx0B;
-  const hx0B = rx0B + Math.round(rwB * 0.23);
-  const hx1B = rx0B + Math.round(rwB * 0.77);
-  const rowHB = Math.round(bh * 0.57);
-
-  const origC = cropToCanvas(origSheet, hx0O, 0, cw, ch, cw, ch);
-  const blenderC = cropToCanvas(blenderSheet, hx0B, 0, hx1B - hx0B, rowHB, cw, ch);
+  const origC = cropToCanvas(origSheet, rectO.x, rectO.y, rectO.w, rectO.h, cw, ch);
+  const blenderC = cropToCanvas(blenderSheet, rectB.x, rectB.y, rectB.w, rectB.h, cw, ch);
   const oData = origC.getContext('2d')!.getImageData(0, 0, cw, ch);
   const bData = blenderC.getContext('2d')!.getImageData(0, 0, cw, ch);
 
@@ -700,8 +791,8 @@ function processHeadSkullAligned(
     headPivotY: (skullPivY - box.y0) / Math.max(1, box.h),
   });
 
-  const exMinX = Math.max(0, (rx0O + Math.round(rwO * 0.30)) - hx0O);
-  const exMaxX = Math.min(cw - 1, (rx0O + Math.round(rwO * 0.70)) - hx0O - 1);
+  const exMinX = Math.max(0, rectO.coreX0 - rectO.x);
+  const exMaxX = Math.min(cw - 1, rectO.coreX1 - rectO.x - 1);
   const exprFg = new Uint8Array(cw * ch);
   for (let y = 0; y < ch; y += 1) {
     for (let x = exMinX; x <= exMaxX; x += 1) {
@@ -717,14 +808,61 @@ function processHeadSkullAligned(
   };
 }
 
+export interface SheetOverlayData {
+  canvas: HTMLCanvasElement;
+  fgMask: Uint8Array;
+  w: number;
+  h: number;
+}
+
+const cachedOverlaySheets = new Map<string, SheetOverlayData>();
+
+/** Normalize any 16:9 sheet to 1280x720 with outer white flood-filled away for crisp 1:1 overlap and IoU inspection. */
+export async function loadTransparentSheetCanvas(
+  sheetUrl: string,
+  whiteThresh = 240,
+): Promise<SheetOverlayData> {
+  const key = `${sheetUrl}#${whiteThresh}`;
+  const hit = cachedOverlaySheets.get(key);
+  if (hit) return hit;
+
+  const img = await loadImg(sheetUrl);
+  const w = 1280;
+  const h = 720;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, w, h);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const fgMask = floodFillFgMask(imgData.data, w, h, whiteThresh);
+  const px = imgData.data;
+  for (let i = 0; i < w * h; i += 1) {
+    if (!fgMask[i]) {
+      px[i * 4 + 3] = 0;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+  const res: SheetOverlayData = { canvas: c, fgMask, w, h };
+  cachedOverlaySheets.set(key, res);
+  return res;
+}
+
 export async function buildLiveDoubleStepArmAtlas(
   origSheetUrl: string,
   baseAtlasUrl: string,
   params: ArmAlphaPipelineParams,
   viewSide: 'front' | 'back' = 'front',
+  useCleanV3Mask = false,
 ): Promise<LivePipelineResult | null> {
   const isBack = viewSide === 'back';
-  const blenderUrl = isBack ? BLENDER_BACK_ORIG_SHEET_URL : BLENDER_ORIG_SHEET_URL;
+  const blenderUrl = useCleanV3Mask
+    ? isBack
+      ? BLENDER_V3_BACK_PLUGMASK_URL
+      : BLENDER_V3_FRONT_PLUGMASK_URL
+    : isBack
+      ? BLENDER_BACK_ORIG_SHEET_URL
+      : BLENDER_ORIG_SHEET_URL;
   let blenderSheet = cachedBlenderSheets.get(blenderUrl);
   if (!blenderSheet) {
     blenderSheet = await loadImg(blenderUrl);
@@ -743,9 +881,9 @@ export async function buildLiveDoubleStepArmAtlas(
   }
 
   // In exploded_front: col 0 = nearArm, col 2 = farArm. In exploded_back: col 0 = farArm, col 2 = nearArm.
-  const nearRes = processArmDoubleStep(origSheet, blenderSheet, isBack ? 2 : 0, params);
-  const farRes = processArmDoubleStep(origSheet, blenderSheet, isBack ? 0 : 2, params);
-  const headRes = processHeadSkullAligned(origSheet, blenderSheet, isBack, params);
+  const nearRes = processArmDoubleStep(origSheet, blenderSheet, isBack ? 2 : 0, params, useCleanV3Mask);
+  const farRes = processArmDoubleStep(origSheet, blenderSheet, isBack ? 0 : 2, params, useCleanV3Mask);
+  const headRes = processHeadSkullAligned(origSheet, blenderSheet, isBack, params, useCleanV3Mask);
 
   const atlas: PreparedChibiAtlas = {
     ...baseAtlas,

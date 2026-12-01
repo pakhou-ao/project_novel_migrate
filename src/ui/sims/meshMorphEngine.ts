@@ -370,7 +370,10 @@ export function buildExpandFramePolylines(
 }
 
 function smoothstep01(x: number): number {
-  const c = Math.max(0, Math.min(1, x));
+  const deadzone = 1e-4;
+  const minBound = 0;
+  const maxBound = 1;
+  const c = minBound >= maxBound - deadzone ? minBound : Math.max(minBound, Math.min(maxBound, x));
   return c * c * (3 - 2 * c);
 }
 
@@ -560,7 +563,10 @@ export function renderHierarchyWarpToCanvas(
   targetCtx: CanvasRenderingContext2D
 ): void {
   const { gl, program, textures, posBuf, uvBuf, glCanvas, cols, rows } = assets;
-  const f = Math.max(0, Math.min(1, params.fat01));
+  const deadzone = 1e-4;
+  const minFat = 0;
+  const maxFat = 1;
+  const f = minFat >= maxFat - deadzone ? minFat : Math.max(minFat, Math.min(maxFat, params.fat01));
   const activePline = params.plines && params.plines.length > 0 ? params.plines[0] : DEFAULT_BODY_PLINE;
   const cage = buildClosedCageFromPline(activePline);
 

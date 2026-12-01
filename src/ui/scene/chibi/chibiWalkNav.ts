@@ -47,7 +47,8 @@ const FWD = [-0.59072316, -0.54962933, -0.59072316] as const;
 const RIGHT = [0.70710677, 0.0, -0.70710677] as const;
 const UP = [-0.38864663, 0.8354087, -0.38864663] as const;
 
-const CHIBI_WALL_CLEAR_M = 0.22;
+const CHIBI_WALL_CLEAR_M = 0.32;
+const CHIBI_BACKWALL_HEADROOM_M = 0.48;
 const CHIBI_PROP_CLEAR_M = 0.22;
 const CHIBI_POOL_CLEAR_M = 0.2;
 
@@ -450,7 +451,7 @@ export function buildActiveRoomNavGrid(
       for (let gx = 0; gx < cols; gx += 1) {
         const wx = minX + (gx + 0.5) * cellSize;
         if (
-          isPointInRoomRects(wx, wz, allRects, 0.22) ||
+          isPointInRoomRects(wx, wz, allRects, CHIBI_WALL_CLEAR_M) ||
           isPointInRoomRects(wx, wz, allWalkBoxes, 0)
         ) {
           blocked[gz * cols + gx] = 0;
@@ -1048,11 +1049,26 @@ export function resolveStandAnchorForTarget(
       startZone && grid.venueNav && findRoomZoneAtXZ(grid.venueNav, cx, cz, -0.25) === startZone
         ? -2.0
         : 0;
+    let backWallHeadroomPenalty = 0;
+    if (grid.venueNav) {
+      const candZone = findRoomZoneAtXZ(grid.venueNav, cx, cz, 0);
+      const zoneRects = candZone ? grid.venueNav.rooms[candZone]?.rects : undefined;
+      if (zoneRects) {
+        for (const r of zoneRects) {
+          if (cx >= r[0] && cx <= r[2] && cz >= r[1] && cz <= r[3]) {
+            if (cx - r[0] < CHIBI_BACKWALL_HEADROOM_M || cz - r[1] < CHIBI_BACKWALL_HEADROOM_M) {
+              backWallHeadroomPenalty = 1.15;
+            }
+            break;
+          }
+        }
+      }
+    }
     const distFromActor = Math.hypot(cx - fx, cz - fz);
     // Prefer camera-front (+X / +Z facing lookTarget) & open aisle clearance
     const frontBias = (cx - lookTargetX) + (cz - lookTargetZ) > 0 ? -0.38 : 0.25;
     const clrBonus = -Math.min(grid.clearance[idx], 3) * 0.14;
-    const score = distFromActor + frontBias + clrBonus + sameRoomBonus;
+    const score = distFromActor + frontBias + clrBonus + sameRoomBonus + backWallHeadroomPenalty;
     if (score < bestScore) {
       bestScore = score;
       bestPos = [cx, cz];

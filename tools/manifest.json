@@ -16,8 +16,8 @@
       "entry": "tools/registry/index.mjs",
       "description": "Validate appearance/tag/character registries, scan pipeline status, and sync spoiler-safe baseline feed",
       "usage": "npm run tool -- registry <validate|sync>",
-      "sha256": "b8739c8346d4499595e2b2681fd3333ef195e6d21697ac420c67758f5bec4990",
-      "updatedAt": "2026-11-29T09:14:21.575Z"
+      "sha256": "b076e81557b445f47ec3851c5e6a878687309db1536e0e5f9824f4a142c31c60",
+      "updatedAt": "2026-12-01T07:41:06.740Z"
     },
     {
       "id": "drive",
@@ -108,6 +108,15 @@
       "usage": "npm run tool -- gemini-lane <sync-packs|apply|watch|undo|self-test>",
       "sha256": "da5345f54fb363ddf44f7bfbf333bd17ab0a1bdbcf405f44b6025f28e5f0bc9a",
       "updatedAt": "2026-12-01T05:38:06.294Z"
+    },
+    {
+      "id": "vn",
+      "category": "vn-pipeline",
+      "entry": "tools/vn/index.mjs",
+      "description": "VN v3 S0 closed-loop naturalizer, anti-slop forensics, lint, and 0-8 balance analyzer",
+      "usage": "npm run tool -- vn <s0-brief|forensics|lint|balance|self-test>",
+      "sha256": "d63848799f109e8050e336053ff9116f939af450190a7b88e51e8556dab16d49",
+      "updatedAt": "2026-12-01T08:03:09.870Z"
     }
   ]
 }

@@ -455,7 +455,7 @@ function buildActionsForKind(
         const toSalon = venueId === 'ginza_boss_loft';
         actions.push({
           id: toSalon ? 'corridor_to_hq' : 'corridor_to_loft',
-          label: toSalon ? '連廊直通本店' : '連廊直通私宅',
+          label: toSalon ? '前往本店' : '前往私宅',
           variant: state.openingPhase === 'bedroom_only' ? 'soft' : 'primary',
           kind: 'dispatch',
           action: {

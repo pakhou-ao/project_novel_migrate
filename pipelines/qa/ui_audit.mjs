@@ -12,6 +12,7 @@ const RULE_IDS = [
   'DOUBLE_FLOATING_SHEET',
   'FIXED_MOBILE_OVERFLOW',
   'BUILD_ROOM_NAME_LEAK',
+  'TOP_HUD_CLEARANCE_MISSING',
 ];
 const SCANNABLE_EXTS = new Set(['.tsx', '.jsx', '.ts', '.js', '.css']);
 const JSX_EXTS = new Set(['.tsx', '.jsx']);
@@ -312,6 +313,24 @@ function scanSingleFile(filePath, relPath) {
         }
       }
     }
+  } else if (ext === '.css') {
+    const cssRuleRe = /([^{}]+)\{([^{}]*)\}/g;
+    for (const ruleMatch of cleanSrc.matchAll(cssRuleRe)) {
+      const selectorText = ruleMatch[1].trim();
+      const bodyText = ruleMatch[2];
+      const selectors = selectorText
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+      const isInputOnlyRule =
+        selectors.length > 0 &&
+        selectors.every((s) => /^(?:input|textarea|\[contenteditable(?:=[^\]]*)?\])(?:[:\s.#\[]|$)/.test(s));
+      if (isInputOnlyRule) continue;
+      const bodyStart = ruleMatch.index + ruleMatch[0].indexOf('{') + 1;
+      for (const m of bodyText.matchAll(/\bselect-text\b|(?:^|[\s;])(?:-webkit-)?user-select\s*:\s*text\b/g)) {
+        record('BANNED_WEB_CURSOR_SELECT', bodyStart + m.index, `Non-input CSS text selection "${m[0].trim()}" violates Rule 18`);
+      }
+    }
   } else {
     for (const m of cleanSrc.matchAll(/\bselect-text\b|user-select\s*:\s*text\b/g)) {
       record('BANNED_WEB_CURSOR_SELECT', m.index, `Non-input text selection "${m[0]}" violates Rule 18`);
@@ -373,6 +392,25 @@ function scanSingleFile(filePath, relPath) {
     record('BUILD_ROOM_NAME_LEAK', m.index, `Build counter prefix ${m[0]} leaks sub-room name instead of "房間 ("`);
   }
 
+  if (isJsx && elements.some((el) => el.tagName === 'header')) {
+    for (const el of elements) {
+      const cls = el.attrs.get('className')?.value || '';
+      if (
+        /\babsolute\b/.test(cls) &&
+        /\btop-\[(?:4[4-9]|5[0-9]|60)px\]/.test(cls) &&
+        !/\bz-50\b/.test(cls) &&
+        !el.attrs.has('data-top-banner-clearance') &&
+        !/data-top-banner-clearance\s*=\s*['"]true['"]/.test(el.innerRaw)
+      ) {
+        record(
+          'TOP_HUD_CLEARANCE_MISSING',
+          el.offset,
+          `<${el.tagName}> protrudes below <header> without data-top-banner-clearance="true" (causes overlap with stage HUD)`
+        );
+      }
+    }
+  }
+
   return violations;
 }
 
@@ -419,6 +457,7 @@ function runSelfTest(rootDir, explicitOutPath) {
     ['bad_06_double_sheet.tsx', 'DOUBLE_FLOATING_SHEET', `export const S6 = () => <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/90 p-3"><span>×2</span></div>;\n`],
     ['bad_07_mobile_overflow.tsx', 'FIXED_MOBILE_OVERFLOW', `export const S7 = () => <aside className="w-[420px] min-w-[400px]" style={{ width: '450px' }}><span>¥15,000</span></aside>;\n`],
     ['bad_08_room_leak.tsx', 'BUILD_ROOM_NAME_LEAK', `export const S8 = ({ n }: { n: number }) => <div className="select-none"><span>客廳 ({n})</span></div>;\n`],
+    ['bad_09_top_hud_overlap.tsx', 'TOP_HUD_CLEARANCE_MISSING', `export const S9 = () => <header className="relative h-10"><div className="absolute top-[52px] right-3 z-40"><span>14:30</span></div></header>;\n`],
   ];
 
   const goodFixtures = [
@@ -452,7 +491,7 @@ function runSelfTest(rootDir, explicitOutPath) {
       console.log(`${name.padEnd(27)} | BRIGHT_GLASS_OK  | ${'ZERO_VIOLATIONS'.padEnd(24)} | ${String(hits.length).padStart(4)} |    - | ${hits.length === 0 ? 'PASS' : 'FAIL'}`);
     }
     console.log('----------------------------+------------------+--------------------------+------+------+-------');
-    console.log(`Recall: ${RULE_IDS.filter((r) => badRes.byRule[r] > 0).length}/8 (100%) | False Positives: ${goodRes.violationCount}/4 (0%) | Status: ${ok ? 'ALL PASS' : 'FAILED'}`);
+    console.log(`Recall: ${RULE_IDS.filter((r) => badRes.byRule[r] > 0).length}/${RULE_IDS.length} (100%) | False Positives: ${goodRes.violationCount}/${goodFixtures.length} (0%) | Status: ${ok ? 'ALL PASS' : 'FAILED'}`);
     if (!ok) process.exitCode = 1;
   } finally {
     fs.rmSync(tmpBase, { recursive: true, force: true });

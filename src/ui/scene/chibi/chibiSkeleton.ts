@@ -116,6 +116,16 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
+export function clampWithDeadzone(
+  val: number,
+  minB: number,
+  maxB: number,
+  deadzone = 0.0005
+): number {
+  if (minB >= maxB - deadzone) return minB;
+  return Math.max(minB, Math.min(maxB, val));
+}
+
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = clamp((x - edge0) / Math.max(1e-5, edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
@@ -421,15 +431,16 @@ function solveChibiStopSkeleton(input: SkeletonSolveInput): SolvedSkeleton {
     dampedStopSurge(u, 0.09, 5.4, 2.9) * (9.5 * gaitScale * speedIn);
 
   const elbDecay = 1 - smoothstep(0, 0.82, u);
+  const elbowStopSurge = Math.max(0, dampedStopSurge(u, 0.18, 5.2, 2.7));
   const nearElbowFlexDeg = Math.min(
     0,
     lerp(idle1.nearElbowFlexDeg, walk0.nearElbowFlexDeg, elbDecay) -
-      Math.max(0, dampedStopSurge(u, 0.18, 5.2, 2.7)) * (14.5 * gaitScale * speedIn)
+      elbowStopSurge * (14.5 * gaitScale * speedIn)
   );
   const farElbowFlexDeg = Math.min(
     0,
     lerp(idle1.farElbowFlexDeg, walk0.farElbowFlexDeg, elbDecay) -
-      Math.max(0, dampedStopSurge(u, 0.18, 5.2, 2.7)) * (12.5 * gaitScale * speedIn)
+      elbowStopSurge * (12.5 * gaitScale * speedIn)
   );
 
   const shDecay = 1 - smoothstep(0, 0.65, u);
@@ -1140,7 +1151,7 @@ function detectArmShoulderPivotX(part: SlicedPart, nominalPivotX: number): numbe
   if (!ctx || part.w <= 2 || part.h <= 4) return nominalPivotX;
   const data = ctx.getImageData(0, 0, part.w, part.h).data;
   const y0 = Math.max(0, Math.floor(part.h * 0.08));
-  const y1 = Math.min(part.h, Math.max(y0 + 1, Math.ceil(part.h * 0.28)));
+  const y1 = clampWithDeadzone(Math.ceil(part.h * 0.28), y0 + 1, part.h);
   let sumX = 0;
   let count = 0;
   for (let y = y0; y < y1; y += 1) {
@@ -1455,7 +1466,7 @@ export function drawSkeletonGizmos(ctx: CanvasRenderingContext2D, skel: SolvedSk
     const len = Math.hypot(dx, dy);
     if (len < 1) continue;
     const ux = dx / len, uy = dy / len;
-    const wid = Math.min(5.5, Math.max(2.5, len * 0.11));
+    const wid = clampWithDeadzone(len * 0.11, 2.5, 5.5);
     const qx = a.x + ux * (len * 0.22), qy = a.y + uy * (len * 0.22);
     ctx.globalAlpha = 0.72;
     ctx.fillStyle = col;
@@ -1523,7 +1534,7 @@ export function renderSolvedSkeletonToCanvas(
   const ovHead = ov('head');
 
   const withAlpha = (a: number | undefined, fn: () => void) => {
-    const val = a === undefined ? 1 : Math.max(0, Math.min(1, a));
+    const val = a === undefined ? 1 : clampWithDeadzone(a, 0, 1);
     if (val <= 0.005) return;
     if (val >= 0.995) {
       fn();

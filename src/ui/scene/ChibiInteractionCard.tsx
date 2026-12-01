@@ -13,14 +13,22 @@ import {
   getVnCyclesBgPlaceholderUrl,
   type DebugPlaceholderSlot,
 } from '../assets/assetResolver.ts';
+import { playChibiGreeting } from '../audio/voiceCuePlayer.ts';
+import { BUILD_PROP_URLS } from '../build/generatedBuildModeAssets.ts';
 import { CharacterHeadAvatar } from '../primitives/GlassPrimitives.tsx';
 import { InzoiQuickItemStrip } from '../primitives/StudioItemShowcase.tsx';
 import {
-  ClockSlotIcon,
+  ChevronLeftIcon,
   CloseIcon,
   NeedGlyphSvg,
 } from '../primitives/VectorIcons.tsx';
 import type { VenueNpcTrigger } from '../stage/VenueActionAndShopHud.tsx';
+import { PROTAG_EXPR_BLINK_URL, PROTAG_EXPR_NORMAL_URL } from './chibi/chibiRigAssets.ts';
+import { PROP_SPRITE_URLS } from './generatedBakedUrls.ts';
+import {
+  InteractiveObjectStageModal,
+  type ActionStagePayload,
+} from './InteractiveObjectStageModal.tsx';
 import type {
   FurnitureActionItem,
   FurnitureIconKind,
@@ -29,16 +37,11 @@ import type {
   ResolvedFurnitureHotspot,
 } from './roomFurnitureHotspots.ts';
 
-const WAKE_ALARM_SLOTS = [390, 420, 450, 480, 540] as const;
-
-function fmtAlarmHHMM(min: number): string {
-  const hh = String(Math.floor(min / 60)).padStart(2, '0');
-  const mm = String(min % 60).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
-function clampNum(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
+function clampNum(v: number, minB: number, maxB: number, deadzone = 0.001): number {
+  if (minB >= maxB) return minB;
+  if (Math.abs(v - minB) < deadzone) return minB;
+  if (Math.abs(v - maxB) < deadzone) return maxB;
+  return Math.max(minB, Math.min(maxB, v));
 }
 
 export function FurniturePinIconSvg({
@@ -143,10 +146,43 @@ const CHIBI_TURN_SETS: ReadonlyArray<ReadonlyArray<TurnReplyOption>> = [
   ],
 ];
 
+type ChatAttitudeTone = 'warm' | 'professional' | 'teasing';
+
+const ATTITUDE_CARDS: ReadonlyArray<{
+  tone: ChatAttitudeTone;
+  label: string;
+  gradient: string;
+  borderHex: string;
+  inkHex: string;
+}> = [
+  {
+    tone: 'warm',
+    label: '友善閒聊',
+    gradient: 'linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%)',
+    borderHex: 'rgba(52, 168, 124, 0.36)',
+    inkHex: '#1D6B4F',
+  },
+  {
+    tone: 'professional',
+    label: '專業交流',
+    gradient: 'linear-gradient(135deg, #ECFEFF 0%, #D5F3F6 100%)',
+    borderHex: 'rgba(72, 153, 174, 0.36)',
+    inkHex: '#236173',
+  },
+  {
+    tone: 'teasing',
+    label: '曖昧試探',
+    gradient: 'linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%)',
+    borderHex: 'rgba(214, 96, 114, 0.36)',
+    inkHex: '#9A3D4D',
+  },
+];
+
 /**
- * Two-Stage inZOI Chibi Prompt & Turn-by-Turn Single-Line Short Chat Card (`他一句你一句`):
- * - Stage 1 (`bubbles`): Floating inZOI arc-fan option pills next to the character (`短聊 / 深聊 / 贈禮 / 排程`).
- * - Stage 2 (`chat` | `gift`): Compact P2+ card showing ONLY 1 active NPC line + 1-tap player reply pills.
+ * Single-Hand Friendly inZOI Rounded-Rectangle Two-Tier Character Menu & Turn-by-Turn Short Chat (`原 #19`):
+ * - Tier 1 (`menu`, tier=1): Rounded-rectangle card with `對話` / `贈禮` / `排程` / `調理` (+ `圓場應對` if overlap).
+ * - Tier 2 (`menu`, tier=2): Linear-gradient attitude cards (`友善` / `專業` / `曖昧`) + deep VN chat shortcut.
+ * - Stage `'chat'` | `'gift'`: Compact P2+ card showing 1 active NPC line + 1-tap replies or gift strip.
  */
 export function ChibiInteractionCard({
   npc,
@@ -189,10 +225,13 @@ export function ChibiInteractionCard({
   onJumpToMessages: () => void;
   onClose: () => void;
 }): ReactElement {
-  const [stage, setStage] = useState<'bubbles' | 'chat' | 'gift'>('bubbles');
+  const [stage, setStage] = useState<'menu' | 'chat' | 'gift'>('menu');
+  const [menuTier, setMenuTier] = useState<1 | 2>(1);
+  const [chatTone, setChatTone] = useState<ChatAttitudeTone>('warm');
   const [activeNpcLine, setActiveNpcLine] = useState<string>('');
   const [lineNonce, setLineNonce] = useState<number>(0);
   const [turnIndex, setTurnIndex] = useState<number>(0);
+  const [chatTurns, setChatTurns] = useState<number>(0);
   const [isWaitingReply, setIsWaitingReply] = useState<boolean>(false);
   const [hasDispatchedChat, setHasDispatchedChat] = useState<boolean>(false);
   const [giftThankText, setGiftThankText] = useState<string | null>(null);
@@ -205,10 +244,13 @@ export function ChibiInteractionCard({
   );
 
   useEffect(() => {
-    setStage('bubbles');
+    setStage('menu');
+    setMenuTier(1);
+    setChatTone('warm');
     setActiveNpcLine(initialAmbient);
     setLineNonce((n) => n + 1);
     setTurnIndex(0);
+    setChatTurns(0);
     setIsWaitingReply(false);
     setHasDispatchedChat(false);
     setGiftThankText(null);
@@ -218,14 +260,22 @@ export function ChibiInteractionCard({
     (it) => it.category === 'gift' && (state.inventory[it.id] ?? 0) > 0
   );
 
+  const handleEnterToneChat = (tone: ChatAttitudeTone) => {
+    setChatTone(tone);
+    setStage('chat');
+    playChibiGreeting(npc.npcId, tone);
+  };
+
   const handlePickReply = (opt: TurnReplyOption) => {
     if (isWaitingReply) return;
     setIsWaitingReply(true);
+    const nextTurns = chatTurns + 1;
+    setChatTurns(nextTurns);
 
     if (!hasDispatchedChat) {
       const pres = state.npcPresence[npc.npcId];
       if (pres && pres.venueId === state.location.venueId) {
-        onDispatch({ type: 'CHAT_WITH_NPC', npcId: npc.npcId, depth: 'quick', tone: 'warm' });
+        onDispatch({ type: 'CHAT_WITH_NPC', npcId: npc.npcId, depth: 'quick', tone: chatTone });
       }
       setHasDispatchedChat(true);
     }
@@ -238,117 +288,34 @@ export function ChibiInteractionCard({
     }, 240);
   };
 
-  // STAGE 1: inZOI Arc-Fan Floating Option Pills (Matches Furniture Interaction UX)
-  if (stage === 'bubbles') {
-    const options: Array<{
-      id: 'overlap' | 'session' | 'chat' | 'deep' | 'gift' | 'schedule';
-      label: string;
-      accent: string;
-      ring: string;
-    }> = [];
-    if (hasCrossing) {
-      options.push({ id: 'overlap', label: '圓場應對', accent: '#E2A35E', ring: 'rgba(226,163,94,0.42)' });
+  const handleDismissCard = () => {
+    if (chatTurns > 0 && state.npcs[npc.npcId]) {
+      const toneLabel =
+        chatTone === 'professional' ? '專業交流' : chatTone === 'teasing' ? '輕鬆試探' : '友善閒聊';
+      onDispatch({
+        type: 'RECORD_FREE_CHAT_SUMMARY',
+        npcId: npc.npcId,
+        summary: `${toneLabel}（${activeNpcLine.slice(0, 22)}）`,
+        turns: chatTurns,
+      });
     }
-    if (activeWindowAppt) {
-      options.push({ id: 'session', label: '開始調理', accent: '#52B495', ring: 'rgba(82,180,149,0.42)' });
-    }
-    options.push(
-      { id: 'chat', label: '短聊', accent: '#56ACC0', ring: 'rgba(86,172,192,0.42)' },
-      { id: 'deep', label: '深聊', accent: '#5E97A6', ring: 'rgba(94,151,166,0.35)' },
-      { id: 'gift', label: '贈禮', accent: '#E2A35E', ring: 'rgba(226,163,94,0.35)' },
-      { id: 'schedule', label: '排程', accent: '#6B8898', ring: 'rgba(107,136,152,0.32)' }
-    );
+    onClose();
+  };
 
-    const visibleOpts = options.slice(0, 4);
-    const minBx = 58;
-    const maxBx = Math.max(minBx, stageW - 58);
-    const minBy = topOffsetPx + 40;
-    const maxBy = Math.max(minBy, stageH - 76);
-    const preferLower = anchorSy < topOffsetPx + 122;
-    const dirY = preferLower ? 1 : -1;
-
-    const coords = visibleOpts.map((_, idx) => {
-      const n = visibleOpts.length;
-      const spreadX =
-        n === 2 ? [-56, 56] : n === 3 ? [-76, 0, 76] : [-82, -28, 28, 82];
-      const dx = spreadX[idx] ?? 0;
-      const liftY = n === 4 ? (idx === 1 || idx === 2 ? 78 : 54) : Math.abs(dx) < 10 ? 74 : 54;
-      return {
-        bx: clampNum(anchorSx + dx, minBx, maxBx),
-        by: clampNum(anchorSy + dirY * liftY, minBy, maxBy),
-      };
-    });
-
-    const handleBubbleClick = (id: (typeof visibleOpts)[number]['id']) => {
-      if (id === 'overlap') {
-        onClose();
-        onStartOverlapEvent(npc);
-      } else if (id === 'session' && activeWindowAppt) {
-        onClose();
-        onDispatch({
-          type: 'START_APPOINTMENT_SESSION',
-          appointmentId: activeWindowAppt.appointmentId,
-          prepItemIds: [],
-        });
-      } else if (id === 'chat') {
-        setStage('chat');
-      } else if (id === 'deep') {
-        onClose();
-        onStartNpcChat(npc);
-      } else if (id === 'gift') {
-        setStage('gift');
-      } else if (id === 'schedule') {
-        onClose();
-        onJumpToMessages();
-      }
-    };
-
-    return (
-      <div className="contents">
-        {visibleOpts.map((opt, idx) => {
-          const pos = coords[idx];
-          return (
-            <div
-              key={opt.id}
-              style={{ left: pos.bx, top: pos.by, transform: 'translate(-50%, -50%)' }}
-              className="absolute z-30 pointer-events-auto"
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                onClick={() => handleBubbleClick(opt.id)}
-                style={{
-                  animationDelay: `${idx * 45}ms`,
-                  backgroundColor: 'rgba(255, 253, 249, 0.96)',
-                  color: 'var(--nagi-ink)',
-                  boxShadow: `0 10px 22px rgba(43, 58, 66, 0.16), 0 0 0 1.5px ${opt.ring}`,
-                }}
-                className="nagi-inzoi-bubble-pop h-9 px-3 rounded-full border-2 border-white flex items-center gap-1.5 cursor-pointer transition-transform hover:scale-105 active:scale-95 whitespace-nowrap"
-              >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: opt.accent }}
-                />
-                <span className="text-[12px] font-extrabold tracking-tight">{opt.label}</span>
-              </button>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-
-  // STAGE 2: Turn-by-Turn Single-Line Short Chat (`他一句你一句`, Only Showing 1 Line) or Gift Card
-  const cardW = Math.min(278, Math.max(244, stageW - 24));
+  const cardW = stage === 'menu' ? clampNum(stageW - 28, 224, 248) : clampNum(stageW - 24, 244, 278);
   const minLeft = 12;
-  const maxLeft = Math.max(12, stageW - cardW - 12);
+  const maxLeft = Math.max(minLeft, stageW - cardW - 12);
   const cardLeft = clampNum(anchorSx - cardW * 0.5, minLeft, maxLeft);
 
-  const estHeight = stage === 'gift' ? 196 : 238;
-  const preferredBottom = anchorSy - 16;
-  const minTop = topOffsetPx + 38;
-  const maxBottom = stageH - 68;
+  const estHeight =
+    stage === 'menu'
+      ? (menuTier === 2 ? 228 : hasCrossing ? 204 : 164)
+      : stage === 'gift'
+        ? 196
+        : 238;
+  const preferredBottom = anchorSy - 14;
+  const minTop = topOffsetPx + 40;
+  const maxBottom = stageH - 84;
   const placeBelow = preferredBottom - estHeight < minTop;
   const cardTop = placeBelow
     ? clampNum(anchorSy + 18, minTop, Math.max(minTop, maxBottom - estHeight))
@@ -369,7 +336,7 @@ export function ChibiInteractionCard({
       }}
     >
       <div
-        className="relative rounded-[24px] overflow-hidden border shadow-2xl"
+        className="relative rounded-[22px] overflow-hidden border shadow-2xl"
         style={{
           background:
             'linear-gradient(170deg, rgba(255,255,255,0.97) 0%, rgba(246,250,251,0.95) 100%)',
@@ -380,17 +347,29 @@ export function ChibiInteractionCard({
         }}
       >
         <div className="relative p-3 space-y-2.5">
-          {/* Header Row: Enlarged Head Avatar + Name + Multi-NPC Switch + Close */}
+          {/* Header Row: Enlarged Head Avatar + Name + Multi-NPC Switch + Tier Back/Close */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <CharacterHeadAvatar
-                src={npc.tachiUrl}
-                alt={npc.displayName}
-                size={36}
-              />
+              {stage === 'menu' && menuTier === 2 ? (
+                <button
+                  type="button"
+                  onClick={() => setMenuTier(1)}
+                  aria-label="上一層"
+                  className="w-8 h-8 rounded-full flex items-center justify-center bg-white border border-slate-900/8 cursor-pointer transition hover:bg-slate-50 shrink-0"
+                  style={{ color: 'var(--nagi-ink-secondary)' }}
+                >
+                  <ChevronLeftIcon size={15} />
+                </button>
+              ) : (
+                <CharacterHeadAvatar
+                  src={npc.tachiUrl}
+                  alt={npc.displayName}
+                  size={34}
+                />
+              )}
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[14.5px] font-extrabold truncate" style={{ color: 'var(--nagi-ink)' }}>
+                  <span className="text-[14px] font-extrabold truncate" style={{ color: 'var(--nagi-ink)' }}>
                     {npc.displayName}
                   </span>
                   <span
@@ -405,7 +384,11 @@ export function ChibiInteractionCard({
                   />
                 </div>
                 <div className="text-[10.5px] font-semibold truncate" style={{ color: 'var(--nagi-ink-muted)' }}>
-                  {stage === 'gift' ? '贈送隨身禮品' : npc.activityLabel}
+                  {stage === 'gift'
+                    ? '贈送隨身禮品'
+                    : stage === 'menu' && menuTier === 2
+                      ? '選擇交流氛圍'
+                      : npc.activityLabel}
                 </div>
               </div>
             </div>
@@ -434,7 +417,7 @@ export function ChibiInteractionCard({
 
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleDismissCard}
                 aria-label="關閉"
                 className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-slate-900/6 cursor-pointer"
                 style={{ color: 'var(--nagi-ink-muted)' }}
@@ -444,7 +427,135 @@ export function ChibiInteractionCard({
             </div>
           </div>
 
-          {stage === 'gift' ? (
+          {stage === 'menu' && menuTier === 1 && (
+            <div className="space-y-1.5">
+              {hasCrossing && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onStartOverlapEvent(npc);
+                  }}
+                  className="w-full h-9 px-3 rounded-[14px] border border-white text-[12.5px] font-extrabold flex items-center justify-between cursor-pointer transition hover:brightness-[0.98] active:scale-[0.98]"
+                  style={{
+                    background: 'linear-gradient(135deg, #FFF5E4 0%, #FFE4BA 100%)',
+                    color: '#8C5619',
+                  }}
+                >
+                  <span>圓場應對</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              )}
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playChibiGreeting(npc.npcId, 'warm');
+                    setMenuTier(2);
+                  }}
+                  className="h-10 px-3 rounded-[14px] border border-white text-[12.5px] font-extrabold flex items-center justify-between cursor-pointer transition hover:brightness-[0.98] active:scale-[0.98]"
+                  style={{
+                    background: 'linear-gradient(135deg, #E8F8FB 0%, #D2EFF5 100%)',
+                    color: '#236173',
+                  }}
+                >
+                  <span>對話</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setStage('gift')}
+                  className="h-10 px-3 rounded-[14px] border border-white text-[12.5px] font-extrabold flex items-center justify-between cursor-pointer transition hover:brightness-[0.98] active:scale-[0.98]"
+                  style={{
+                    background: 'linear-gradient(135deg, #FFF6E8 0%, #FCE6C5 100%)',
+                    color: '#8A581E',
+                  }}
+                >
+                  <span>贈禮</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onJumpToMessages();
+                  }}
+                  className="h-10 px-3 rounded-[14px] border border-white text-[12.5px] font-extrabold flex items-center justify-between cursor-pointer transition hover:brightness-[0.98] active:scale-[0.98]"
+                  style={{
+                    background: 'linear-gradient(135deg, #F1F5F9 0%, #E4ECF2 100%)',
+                    color: 'var(--nagi-ink-secondary)',
+                  }}
+                >
+                  <span>排程</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!activeWindowAppt}
+                  onClick={() => {
+                    if (!activeWindowAppt) return;
+                    onClose();
+                    onDispatch({
+                      type: 'START_APPOINTMENT_SESSION',
+                      appointmentId: activeWindowAppt.appointmentId,
+                      prepItemIds: [],
+                    });
+                  }}
+                  className="h-10 px-3 rounded-[14px] border border-white text-[12.5px] font-extrabold flex items-center justify-between cursor-pointer transition hover:brightness-[0.98] active:scale-[0.98] disabled:opacity-45 disabled:saturate-50"
+                  style={{
+                    background: 'linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%)',
+                    color: '#1E6B52',
+                  }}
+                >
+                  <span>調理</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {stage === 'menu' && menuTier === 2 && (
+            <div className="nagi-tab-content-glide space-y-1.5" style={{ ['--nagi-tab-dir' as string]: '10px' }}>
+              {ATTITUDE_CARDS.map((card) => (
+                <button
+                  key={card.tone}
+                  type="button"
+                  onClick={() => handleEnterToneChat(card.tone)}
+                  className="w-full h-9 px-3 rounded-[14px] border text-[12.5px] font-extrabold flex items-center justify-between cursor-pointer transition hover:scale-[1.01] active:scale-[0.98]"
+                  style={{
+                    background: card.gradient,
+                    borderColor: card.borderHex,
+                    color: card.inkHex,
+                  }}
+                >
+                  <span>{card.label}</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onStartNpcChat(npc);
+                }}
+                className="w-full h-8 px-3 rounded-[12px] border border-slate-900/8 text-[11.5px] font-bold flex items-center justify-between cursor-pointer transition hover:bg-white active:scale-[0.98]"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.85)',
+                  color: 'var(--nagi-ink-secondary)',
+                }}
+              >
+                <span>深度對談</span>
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
+          )}
+
+          {stage === 'gift' && (
             <div className="space-y-2">
               {giftThankText && (
                 <div
@@ -469,7 +580,9 @@ export function ChibiInteractionCard({
                 }}
               />
             </div>
-          ) : (
+          )}
+
+          {stage === 'chat' && (
             <>
               {/* Single Active NPC Line (`他一句` — Only Showing Once, Zero History Stack) */}
               <div
@@ -592,6 +705,98 @@ interface DirectNeedDeltaEntry {
   deductHex: string;
 }
 
+function resolveFurniture3dSpriteUrl(
+  iconKind: FurnitureIconKind,
+  hotspotId: string
+): string | null {
+  if (hotspotId.includes('vip_bed')) {
+    return PROP_SPRITE_URLS.f476_spa_vip_double_canopy_bed__y0__oat_hinoki?.colorUrl ?? null;
+  }
+  switch (iconKind) {
+    case 'treatment_bed':
+      return (
+        PROP_SPRITE_URLS.f476_spa_vip_double_canopy_bed__y0__oat_hinoki?.colorUrl ??
+        BUILD_PROP_URLS.f107_cashmere_throw_lounge_daybed__y0__oat_hinoki?.colorUrl ??
+        null
+      );
+    case 'sleep_bed':
+      return (
+        BUILD_PROP_URLS.f107_cashmere_throw_lounge_daybed__y0__oat_hinoki?.colorUrl ??
+        BUILD_PROP_URLS.f095_chesterfield_tufted_sofa_3seat__y0__oat_hinoki?.colorUrl ??
+        null
+      );
+    case 'bath':
+      return (
+        PROP_SPRITE_URLS.f497_spa_hq_hinoki_double_onsen_pool__y270__onsen_stone?.colorUrl ??
+        BUILD_PROP_URLS.f003_hinoki_cold_plunge_barrel__y0__onsen_stone?.colorUrl ??
+        null
+      );
+    case 'tea_bar':
+      return (
+        PROP_SPRITE_URLS.f250_tea_ceremony_mizuya_tansu__y90__oat_hinoki?.colorUrl ??
+        PROP_SPRITE_URLS.f242_irori_charcoal_kettle_table__y0__sage_atelier?.colorUrl ??
+        null
+      );
+    case 'shop_shelf':
+      return PROP_SPRITE_URLS.f252_hinoki_essential_oil_rack_wall__y90__sage_atelier?.colorUrl ?? null;
+    case 'study_desk':
+      return PROP_SPRITE_URLS.f438_boss_loft_vinyl_listening_console__y0__oat_hinoki?.colorUrl ?? null;
+    case 'door_exit':
+      return PROP_SPRITE_URLS.f121_izakaya_noren_ticket_counter__y270__sage_atelier?.colorUrl ?? null;
+    default:
+      return null;
+  }
+}
+
+function resolveStagePayloadForHotspot(
+  hotspot: ResolvedFurnitureHotspot,
+  state: GameState
+): ActionStagePayload | null {
+  if (hotspot.iconKind === 'shop_shelf') {
+    return {
+      mode: 'aroma_blend',
+      title: '精油調配',
+      hotspotId: hotspot.id,
+      venueId: state.location.venueId,
+      bonusLabel: '調香專注 · 練習手法',
+      onCompleteAction: { type: 'PERFORM_VENUE_FREE_ACTION' },
+    };
+  }
+  if (hotspot.iconKind === 'tea_bar') {
+    return {
+      mode: 'blind_recipe',
+      title: '盲食譜',
+      hotspotId: hotspot.id,
+      venueId: state.location.venueId,
+      bonusLabel: '特調暖茶 · 舒緩片刻',
+      onCompleteAction: { type: 'WAIT_MINUTES', minutes: 15 },
+    };
+  }
+  if (hotspot.iconKind === 'sleep_bed') {
+    return {
+      mode: 'dream_flashback',
+      title: '夢境閃回',
+      hotspotId: hotspot.id,
+      venueId: state.location.venueId,
+      bonusLabel: '片刻小憩 · 回復定力',
+      onCompleteAction: state.location.venueId === 'ginza_boss_loft' || state.location.venueId === 'spa_hq'
+        ? { type: 'SHORT_NAP' }
+        : { type: 'WAIT_MINUTES', minutes: 15 },
+    };
+  }
+  if (hotspot.iconKind === 'door_exit') {
+    return {
+      mode: 'street_banter',
+      title: '街區過招',
+      hotspotId: hotspot.id,
+      venueId: state.location.venueId,
+      bonusLabel: '門口寒暄 · 累積氣場',
+      onCompleteAction: { type: 'WAIT_MINUTES', minutes: 15 },
+    };
+  }
+  return null;
+}
+
 function computeDirectActionNeedDeltas(
   act: FurnitureActionItem,
   state: GameState,
@@ -599,7 +804,7 @@ function computeDirectActionNeedDeltas(
 ): DirectNeedDeltaEntry[] {
   const needsCfg = registries.gameplay.protagonistNeeds;
   const { needs } = state;
-  const clampPct = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+  const clampPct = (v: number) => clampNum(Math.round(v), 0, 100);
   const beforeMap = {
     energy: clampPct(needs.energy),
     satiety: clampPct(needs.satiety),
@@ -864,10 +1069,10 @@ function getRewardChipStyle(tone: FurnitureRewardChip['tone']): { color: string;
 }
 
 /**
- * Two-Stage Diegetic inZOI Furniture Pop-Up (`圓弧扇形氣泡` -> `水平端正拍立得實景照片卡`):
+ * Two-Stage Diegetic inZOI Furniture Pop-Up (`圓弧扇形氣泡` -> `HD 3D 家具 + 主角頭像實景卡`):
  * - Stage 1 (`enlargedActionId === null`): Floating inZOI arc-fan options right next to the selected furniture.
- * - Stage 2 (`enlargedActionId !== null`): Straight (`0deg`) Polaroid white-border photo card with real room photo,
- *   corner die-cut prop sticker, pastel rewards & single `執行` pill button.
+ * - Stage 2 (`enlargedActionId !== null`): Straight (`0deg`) Polaroid card pairing HD 3D furniture sprite
+ *   with protagonist Chibi expression sticker, pastel rewards & single `執行` pill button (backdrop dismisses).
  */
 export function FurnitureActionPopover({
   hotspot,
@@ -882,6 +1087,7 @@ export function FurnitureActionPopover({
   onOpenShop,
   onOpenMap,
   onOpenSaveModal,
+  onOpenActionStage,
   onRecordActionAnchor,
   onPreviewAction,
   onClose,
@@ -898,6 +1104,7 @@ export function FurnitureActionPopover({
   onOpenShop: () => void;
   onOpenMap: () => void;
   onOpenSaveModal: () => void;
+  onOpenActionStage?: (payload: ActionStagePayload) => void;
   onRecordActionAnchor?: () => void;
   onPreviewAction?: (action: GameAction | null) => void;
   onClose: () => void;
@@ -908,13 +1115,13 @@ export function FurnitureActionPopover({
   const [enlargedActionId, setEnlargedActionId] = useState<string | null>(null);
   const [hoveredActionId, setHoveredActionId] = useState<string | null>(null);
   const [selectedPrepIds, setSelectedPrepIds] = useState<string[]>([]);
-  const [wakeMenuOpen, setWakeMenuOpen] = useState<boolean>(false);
+  const [localStagePayload, setLocalStagePayload] = useState<ActionStagePayload | null>(null);
 
   useEffect(() => {
     setEnlargedActionId(null);
     setHoveredActionId(null);
-    setWakeMenuOpen(false);
     setSelectedPrepIds([]);
+    setLocalStagePayload(null);
   }, [hotspot.id]);
 
   useEffect(() => {
@@ -946,6 +1153,7 @@ export function FurnitureActionPopover({
       : null;
 
   const headerTheme = HEADER_THEMES[hotspot.iconKind];
+  const stageMiniGamePayload = resolveStagePayloadForHotspot(hotspot, state);
 
   const togglePrep = (id: string) => {
     setSelectedPrepIds((prev) => {
@@ -953,6 +1161,15 @@ export function FurnitureActionPopover({
       if (prev.length >= registries.gameplay.items.maxSessionPrepSlots) return [...prev.slice(1), id];
       return [...prev, id];
     });
+  };
+
+  const launchActionStage = (payload: ActionStagePayload) => {
+    if (onOpenActionStage) {
+      onClose();
+      onOpenActionStage(payload);
+    } else {
+      setLocalStagePayload(payload);
+    }
   };
 
   const executeAction = (act: FurnitureActionItem) => {
@@ -976,6 +1193,20 @@ export function FurnitureActionPopover({
       onDispatch(act.action);
     }
   };
+
+  if (localStagePayload) {
+    return (
+      <InteractiveObjectStageModal
+        payload={localStagePayload}
+        state={state}
+        onDispatch={onDispatch}
+        onClose={() => {
+          setLocalStagePayload(null);
+          onClose();
+        }}
+      />
+    );
+  }
 
   // Stage 1: inZOI Arc-Fan Action Options Right Next to Selected Furniture
   if (!enlargedActionId) {
@@ -1009,9 +1240,19 @@ export function FurnitureActionPopover({
       };
     });
 
+    const rawMiniY = clampNum(anchorSy + (preferLower ? 108 : -106), minBy, maxBy);
+    const overlapsAction = actionPositions.some(
+      (p) => Math.abs(rawMiniY - p.by) < 42 && Math.abs(anchorSx - p.bx) < 118
+    );
+    const altMiniY = clampNum(anchorSy + (preferLower ? -68 : 72), minBy, maxBy);
+    const miniStagePos = {
+      bx: clampNum(anchorSx, minBx, maxBx),
+      by: overlapsAction ? altMiniY : rawMiniY,
+    };
+
     return (
       <div className="contents">
-        {/* Radial Arc-Fan Option Pills (Clean Pill + Preview Micro-Icons, Zero Duplicate Circle or Anchor Text) */}
+        {/* Radial Arc-Fan Option Pills (Clean Pill + Preview Micro-Icons) */}
         {hotspot.actions.map((act, idx) => {
           const pos = actionPositions[idx];
           const directDeltas = computeDirectActionNeedDeltas(act, state, registries);
@@ -1026,6 +1267,7 @@ export function FurnitureActionPopover({
             >
               <button
                 type="button"
+                data-onboarding-target={act.kind === 'start_session' ? 'popover-start-session' : undefined}
                 onClick={() => setEnlargedActionId(act.id)}
                 onPointerEnter={() => setHoveredActionId(act.id)}
                 onPointerLeave={() => setHoveredActionId((prev) => (prev === act.id ? null : prev))}
@@ -1044,11 +1286,36 @@ export function FurnitureActionPopover({
             </div>
           );
         })}
+
+        {stageMiniGamePayload && (
+          <div
+            style={{ left: miniStagePos.bx, top: miniStagePos.by, transform: 'translate(-50%, -50%)' }}
+            className="absolute z-30 pointer-events-auto"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => launchActionStage(stageMiniGamePayload)}
+              style={{
+                animationDelay: `${hotspot.actions.length * 45}ms`,
+                background: 'linear-gradient(135deg, #FFF7EA 0%, #ECF9FA 100%)',
+                borderColor: '#FFFFFF',
+                boxShadow: '0 10px 22px rgba(43, 58, 66, 0.14), 0 0 0 1px rgba(72, 153, 174, 0.22)',
+                color: '#2B5B6B',
+              }}
+              className="nagi-inzoi-bubble-pop h-8 px-3 rounded-full border-2 flex items-center gap-1.5 cursor-pointer transition-transform hover:scale-105 active:scale-95 whitespace-nowrap"
+            >
+              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: '#DF9651' }} />
+              <span className="text-[11.5px] font-extrabold">{stageMiniGamePayload.title}</span>
+            </button>
+          </div>
+        )}
       </div>
     );
   }
 
-  // Stage 2: Straight (0deg) Structured Polaroid Card with Inline Need Preview & Brightened Photo
+  // Stage 2: Straight (0deg) Structured Polaroid Card with HD 3D Prop + Chibi Expression Sticker
   const enlargedAct =
     hotspot.actions.find((a) => a.id === enlargedActionId) ?? hotspot.actions[0];
   if (!enlargedAct) return <></>;
@@ -1059,20 +1326,21 @@ export function FurnitureActionPopover({
   const btnFrom = isAmber ? '#F5C787' : headerTheme.from;
   const btnTo = isAmber ? '#E2A35E' : headerTheme.to;
   const photoUrl = resolveFurnitureActionPhotoUrl(state.location.venueId, hotspot, enlargedAct);
+  const prop3dUrl = resolveFurniture3dSpriteUrl(hotspot.iconKind, hotspot.id);
+  const protagExprUrl = state.needs.energy <= 35 ? PROTAG_EXPR_BLINK_URL : PROTAG_EXPR_NORMAL_URL;
   const directNeedDeltas = computeDirectActionNeedDeltas(enlargedAct, state, registries);
   const extraRewardChips = (enlargedAct.rewards ?? []).filter(
     (c) => c.icon !== 'energy' && c.icon !== 'satiety' && c.icon !== 'hygiene' && c.icon !== 'tension'
   );
 
-  const cardW = Math.min(258, Math.max(232, stageW - 24));
+  const cardW = clampNum(stageW - 24, 232, 258);
   const estCardH =
     264 +
     directNeedDeltas.length * 26 +
-    (hotspot.supportsWakeAlarm && wakeMenuOpen ? 36 : 0) +
     (ownedPrepItems.length > 0 ? 78 : 0);
   const cardLeft = clampNum(anchorSx - cardW * 0.5, 12, Math.max(12, stageW - cardW - 12));
-  const minTop = topOffsetPx + 38;
-  const maxTop = Math.max(minTop, stageH - estCardH - 64);
+  const minTop = topOffsetPx + 40;
+  const maxTop = Math.max(minTop, stageH - estCardH - 84);
   const preferBelow = anchorSy < topOffsetPx + estCardH + 24;
   const cardTop = preferBelow
     ? clampNum(anchorSy + 18, minTop, maxTop)
@@ -1093,7 +1361,7 @@ export function FurnitureActionPopover({
           boxShadow: '0 20px 44px rgba(43, 58, 66, 0.22), 0 0 0 1px rgba(43, 58, 66, 0.08)',
         }}
       >
-        {/* Brightened 16:9 Photo Frame with Overlapping Title + Corner Die-Cut Sticker + Single Close (×) */}
+        {/* Brightened 16:9 Photo Frame + HD 3D Prop + Chibi Expression Sticker (Click Backdrop Dismisses) */}
         <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
           <defs>
             <filter id={diecutFilterId} x="-32%" y="-32%" width="164%" height="164%">
@@ -1117,51 +1385,37 @@ export function FurnitureActionPopover({
               draggable={false}
               className="w-full h-full object-cover"
               style={{
-                filter: 'brightness(1.24) contrast(1.03) saturate(1.12)',
+                filter: 'brightness(1.20) contrast(1.03) saturate(1.10)',
               }}
             />
+            {prop3dUrl && (
+              <img
+                src={prop3dUrl}
+                alt={hotspot.label}
+                draggable={false}
+                className="absolute right-3 top-2 w-24 h-24 object-contain pointer-events-none select-none"
+                style={{
+                  filter: 'drop-shadow(0 6px 12px rgba(24, 34, 46, 0.30))',
+                }}
+              />
+            )}
             <div
               aria-hidden="true"
               className="absolute inset-0 pointer-events-none"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(255,250,242,0.08) 0%, rgba(24,34,46,0.04) 50%, rgba(24,34,46,0.62) 100%)',
+                  'linear-gradient(180deg, rgba(255,250,242,0.06) 0%, rgba(24,34,46,0.04) 50%, rgba(24,34,46,0.62) 100%)',
               }}
             />
 
-            {/* Top-Right: Optional Wake Alarm + Single Close (×) */}
-            <div className="absolute top-2 right-2 flex items-center gap-1">
-              {hotspot.supportsWakeAlarm && (
-                <button
-                  type="button"
-                  onClick={() => setWakeMenuOpen((v) => !v)}
-                  aria-label="鬧鐘時間"
-                  className="h-7 px-2 rounded-full flex items-center gap-1 text-[10px] font-bold tabular-nums border cursor-pointer transition"
-                  style={{
-                    backgroundColor: wakeMenuOpen ? btnFrom : 'rgba(255, 253, 249, 0.90)',
-                    borderColor: 'rgba(255, 255, 255, 0.96)',
-                    color: wakeMenuOpen ? '#FFFFFF' : 'var(--nagi-ink)',
-                  }}
-                >
-                  <ClockSlotIcon size={10} />
-                  <span>{fmtAlarmHHMM(state.needs.alarmMinuteOfDay)}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="關閉"
-                className="w-7 h-7 rounded-full flex items-center justify-center border cursor-pointer transition hover:scale-105 active:scale-95"
-                style={{
-                  backgroundColor: 'rgba(255, 253, 249, 0.90)',
-                  backdropFilter: 'blur(8px)',
-                  WebkitBackdropFilter: 'blur(8px)',
-                  borderColor: 'rgba(255, 255, 255, 0.96)',
-                  color: 'var(--nagi-ink)',
-                }}
-              >
-                <CloseIcon size={13} />
-              </button>
+            {/* Protagonist Chibi Expression Sticker (Top-Left) */}
+            <div className="absolute top-2 left-2 w-10 h-10 rounded-full border-2 border-white bg-white/90 overflow-hidden shadow-md pointer-events-none">
+              <img
+                src={protagExprUrl}
+                alt=""
+                draggable={false}
+                className="w-full h-full object-cover scale-125"
+              />
             </div>
 
             {/* Action Name Overlapping Image Bottom-Left (Clear of Bottom-Right Sticker) */}
@@ -1263,32 +1517,6 @@ export function FurnitureActionPopover({
             </div>
           )}
 
-          {hotspot.supportsWakeAlarm && wakeMenuOpen && (
-            <div className="flex flex-wrap gap-1">
-              {WAKE_ALARM_SLOTS.map((min) => {
-                const picked = state.needs.alarmMinuteOfDay === min;
-                return (
-                  <button
-                    key={min}
-                    type="button"
-                    onClick={() => {
-                      onDispatch({ type: 'SET_ALARM', alarmMinuteOfDay: min });
-                      setWakeMenuOpen(false);
-                    }}
-                    className="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums border cursor-pointer transition"
-                    style={{
-                      backgroundColor: picked ? btnFrom : '#F3EFEA',
-                      borderColor: picked ? btnTo : 'rgba(43, 58, 66, 0.10)',
-                      color: picked ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
-                    }}
-                  >
-                    {fmtAlarmHHMM(min)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           {ownedPrepItems.length > 0 && (
             <InzoiQuickItemStrip
               items={ownedPrepItems}
@@ -1319,8 +1547,9 @@ export function FurnitureActionPopover({
           <button
             type="button"
             disabled={!affordable}
+            data-onboarding-target={enlargedAct.kind === 'start_session' ? 'popover-start-session' : undefined}
             onClick={() => executeAction(enlargedAct)}
-            className="w-full h-9 rounded-full text-[13px] font-extrabold text-white flex items-center justify-center cursor-pointer transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full h-9 rounded-full text-[13px] font-extrabold text-white flex items-center justify-center cursor-pointer transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50 disabled:saturate-50"
             style={{
               background: affordable
                 ? `linear-gradient(135deg, ${btnFrom} 0%, ${btnTo} 100%)`
@@ -1328,7 +1557,7 @@ export function FurnitureActionPopover({
               boxShadow: affordable ? `0 6px 14px ${btnFrom}55` : undefined,
             }}
           >
-            <span>{affordable ? '執行' : '餘額不足'}</span>
+            <span>{affordable ? '執行' : '缺金'}</span>
           </button>
         </div>
       </div>

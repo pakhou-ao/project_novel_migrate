@@ -245,7 +245,8 @@ export type PhoneAppIconKind =
   | 'map'
   | 'health'
   | 'saves'
-  | 'settings';
+  | 'settings'
+  | 'sims';
 
 export function PhoneAppTileSvg({ kind, size = 26 }: { kind: PhoneAppIconKind; size?: number }): ReactElement {
   switch (kind) {
@@ -350,6 +351,14 @@ export function PhoneAppTileSvg({ kind, size = 26 }: { kind: PhoneAppIconKind; s
           <circle cx="9" cy="7.5" r="2.2" fill="#FFFFFF" stroke="#6A82CC" strokeWidth="1.7" />
           <circle cx="15" cy="12" r="2.2" fill="#FFFFFF" stroke="#6A82CC" strokeWidth="1.7" />
           <circle cx="10.5" cy="16.5" r="2.2" fill="#FFFFFF" stroke="#6A82CC" strokeWidth="1.7" />
+        </svg>
+      );
+    case 'sims':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="7" r="3" fill="var(--nagi-accent-soft)" stroke="var(--nagi-accent)" strokeWidth="1.7" />
+          <path d="M7.5 19.5c0-3.2 2-5.5 4.5-5.5s4.5 2.3 4.5 5.5" stroke="var(--nagi-accent)" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="m18.5 5 0.7 1.8L21 7.5l-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z" fill="#F59E0B" />
         </svg>
       );
   }

@@ -16,6 +16,12 @@ const SPOILER_KEYS = [
   "everydayDesc",
   "bodyId",
   "skinId",
+  "socialRegister",
+  "bodyTruth",
+  "chronicTensionZones",
+  "highReactivityZones",
+  "staminaPacing",
+  "physicalCauseNote",
 ];
 
 function findForbiddenKeys(obj, regex, prefix = "") {

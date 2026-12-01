@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactElement } from 'react';
+import type { CharacterMemoryState } from '../../core/characterMemory.ts';
 import { decomposeWorldMinutes } from '../../core/clock.ts';
 import type { GameAction, GameState, RegistryBundle } from '../../core/types.ts';
 import type { UiVariantParams } from '../../design-system/visual-tokens.ts';
@@ -27,6 +28,7 @@ import { SalonStylizedPanel } from './SalonStylizedPanel.tsx';
 import { SavesStylizedPanel } from './SavesStylizedPanel.tsx';
 import { SettingsStylizedPanel } from './SettingsStylizedPanel.tsx';
 import { TasksStylizedPanel } from './TasksStylizedPanel.tsx';
+import { SimsBodyCreatorView } from '../sims/SimsBodyCreatorView.tsx';
 
 export type PhoneAppTab =
   | 'home'
@@ -39,7 +41,8 @@ export type PhoneAppTab =
   | 'map'
   | 'health'
   | 'saves'
-  | 'settings';
+  | 'settings'
+  | 'sims';
 
 const PHONE_APPS: ReadonlyArray<{ id: Exclude<PhoneAppTab, 'home'>; label: string; icon: PhoneAppIconKind }> = [
   { id: 'messages', label: '訊息', icon: 'messages' },
@@ -50,6 +53,7 @@ const PHONE_APPS: ReadonlyArray<{ id: Exclude<PhoneAppTab, 'home'>; label: strin
   { id: 'inventory', label: '背包', icon: 'inventory' },
   { id: 'contacts', label: '聯絡人', icon: 'contacts' },
   { id: 'health', label: '狀態', icon: 'health' },
+  { id: 'sims', label: '塑形鏡', icon: 'sims' },
   { id: 'saves', label: '存檔', icon: 'saves' },
   { id: 'settings', label: '設定', icon: 'settings' },
 ];
@@ -67,6 +71,7 @@ export function MiniPhoneDockButton({
       onClick={onOpen}
       aria-label="手機"
       title="開啟隨身手機"
+      data-onboarding-target="mini-phone-dock"
       className="group relative w-[44px] h-[72px] rounded-[13px] p-[3px] cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:-rotate-2 active:scale-95 focus:outline-none"
       style={{
         background: 'linear-gradient(155deg, #EFF5F8 0%, #CBD7DF 54%, #AFC0CC 100%)',
@@ -165,6 +170,11 @@ export function BrightPhoneOs({
   onPushToast,
   onClose,
   onTravelComplete,
+  onApplyBodyProfile,
+  onCommitFreeChatSummary,
+  characterMemoryByNpc,
+  onOpenSettlement,
+  onStartNewOnboarding,
 }: {
   state: GameState;
   registries: RegistryBundle;
@@ -180,6 +190,11 @@ export function BrightPhoneOs({
   onPushToast?: (msg: string) => void;
   onClose?: () => void;
   onTravelComplete?: () => void;
+  onApplyBodyProfile?: (profile: { musclePct: number; fatPct: number; globalScalePct: number }) => void;
+  onCommitFreeChatSummary?: (npcId: string, summary: string, turns: number) => void;
+  characterMemoryByNpc?: Record<string, CharacterMemoryState>;
+  onOpenSettlement?: () => void;
+  onStartNewOnboarding?: () => void;
 }): ReactElement {
   const [selectedThreadIdx, setSelectedThreadIdx] = useState<number | null>(null);
   const [selectedQuestId, setSelectedQuestId] = useState<string | null>(null);
@@ -270,9 +285,17 @@ export function BrightPhoneOs({
       const vpRect = vp.getBoundingClientRect();
       const bRect = btn.getBoundingClientRect();
       if (vpRect.width > 0 && vpRect.height > 0) {
+        const deadzone = 0.001;
+        const minPct = 8;
+        const maxPct = 92;
+        const clampPct = (v: number) => {
+          if (minPct >= maxPct) return minPct;
+          if (Math.abs(v - minPct) < deadzone) return minPct;
+          return Math.max(minPct, Math.min(maxPct, v));
+        };
         setLaunchOrigin({
-          xPct: Math.max(8, Math.min(92, ((bRect.left + bRect.width * 0.5 - vpRect.left) / vpRect.width) * 100)),
-          yPct: Math.max(8, Math.min(92, ((bRect.top + bRect.height * 0.5 - vpRect.top) / vpRect.height) * 100)),
+          xPct: clampPct(((bRect.left + bRect.width * 0.5 - vpRect.left) / vpRect.width) * 100),
+          yPct: clampPct(((bRect.top + bRect.height * 0.5 - vpRect.top) / vpRect.height) * 100),
         });
         customOriginSetRef.current = true;
       }
@@ -287,8 +310,27 @@ export function BrightPhoneOs({
   const demoStartMin = state.worldMinutes + 180;
   const demoBookingTime = decomposeWorldMinutes(demoStartMin, state.seed, cal);
 
+  const primaryInboxMsg =
+    state.phoneInbox.find((m) => m.status === 'pending') ?? state.phoneInbox[0];
+
+  useEffect(() => {
+    if (primaryInboxMsg?.status === 'pending') {
+      setBookingReplyState('pending');
+    } else if (primaryInboxMsg?.status === 'accepted') {
+      setBookingReplyState('accepted');
+    } else if (primaryInboxMsg?.status === 'countered') {
+      setBookingReplyState('countered');
+    } else if (state.phoneInbox.length === 0) {
+      setBookingReplyState('pending');
+    }
+  }, [primaryInboxMsg?.messageId, primaryInboxMsg?.status, state.phoneInbox.length]);
+
   const unreadBadgeCount =
-    bookingReplyState === 'pending' ? Math.max(state.unreadPhoneCount, 1) : state.unreadPhoneCount;
+    state.phoneInbox.length > 0
+      ? state.unreadPhoneCount
+      : bookingReplyState === 'pending'
+        ? 1
+        : 0;
 
   const slot0 = DEBUG_PLACEHOLDER_SLOTS[0];
   const slot1 = DEBUG_PLACEHOLDER_SLOTS[1];
@@ -296,16 +338,21 @@ export function BrightPhoneOs({
 
   const threadPreviews: ThreadPreviewSpec[] = [
     {
+      id: primaryInboxMsg?.messageId ?? 'demo_msg_ph_slot_1',
+      messageId: primaryInboxMsg?.messageId,
+      npcId: primaryInboxMsg?.npcId ?? slot0.slotKey,
       slot: slot0,
       time: '11:00',
       snippet: `請問今天 ${demoBookingTime.timeHHMM} 有位置嗎？`,
       secondSnippet: '想預約 90 分鐘標準調理',
       historySnippet: '上次路過銀座看到店面氣氛滿安靜的',
       historyTime: '昨日',
-      unread: bookingReplyState === 'pending',
+      unread: primaryInboxMsg ? primaryInboxMsg.unread : bookingReplyState === 'pending',
       category: 'booking',
     },
     {
+      id: 'thread_ph_slot_2',
+      npcId: slot1.slotKey,
       slot: slot1,
       time: '昨日',
       snippet: '上次按完肩膀鬆很多，謝啦',
@@ -316,6 +363,8 @@ export function BrightPhoneOs({
       category: 'regular',
     },
     {
+      id: 'thread_ph_slot_3',
+      npcId: slot2.slotKey,
       slot: slot2,
       time: '週五',
       snippet: '錢湯那邊今晚人好像不多',
@@ -401,7 +450,9 @@ export function BrightPhoneOs({
               ? '存檔紀錄'
               : activeApp === 'settings'
                 ? '系統設定'
-                : null;
+                : activeApp === 'sims'
+                  ? '塑形鏡'
+                  : null;
 
   const renderHomeLayer = (): ReactElement => {
     const appVisible = mountedApp !== null && appAnimPhase !== 'leaving';
@@ -446,6 +497,7 @@ export function BrightPhoneOs({
                 <button
                   key={app.id}
                   type="button"
+                  data-onboarding-target={`phone-app-${app.id}`}
                   onClick={(e) => handleLaunchFromHome(app.id, e)}
                   className="flex flex-col items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer group"
                   aria-label={app.label}
@@ -517,7 +569,7 @@ export function BrightPhoneOs({
             <div className="flex items-center gap-2" style={{ color: 'var(--nagi-ink)' }}>
               <BatteryMicroSvg size={20} />
               {onClose && (
-                <BrightButton variant="ghost" onClick={onClose} title="收起">
+                <BrightButton variant="ghost" onClick={onClose} title="收起" dataOnboardingTarget="phone-close-btn">
                   <CloseIcon size={16} />
                 </BrightButton>
               )}
@@ -528,6 +580,7 @@ export function BrightPhoneOs({
             <div className="flex items-center">
               <button
                 type="button"
+                data-onboarding-target="phone-nav-back"
                 onClick={handleBack}
                 aria-label="Back"
                 className="w-8 h-8 -ml-1.5 rounded-full flex items-center justify-center transition active:scale-95 cursor-pointer hover:bg-slate-900/6"
@@ -555,7 +608,7 @@ export function BrightPhoneOs({
               <SignalBarsMicroSvg size={12} />
               <BatteryMicroSvg size={19} />
               {onClose && (
-                <BrightButton variant="ghost" onClick={onClose} title="收起">
+                <BrightButton variant="ghost" onClick={onClose} title="收起" dataOnboardingTarget="phone-close-btn">
                   <CloseIcon size={16} />
                 </BrightButton>
               )}
@@ -602,6 +655,9 @@ export function BrightPhoneOs({
                   typingReplayNonce={typingReplayNonce}
                   onAcceptBooking={handleAcceptBooking}
                   onCounterBooking={(startMin) => handleCounterBooking(startMin)}
+                  onDispatch={onDispatch}
+                  onCommitFreeChatSummary={onCommitFreeChatSummary}
+                  characterMemoryByNpc={characterMemoryByNpc}
                 />
               </div>
             )}
@@ -630,6 +686,7 @@ export function BrightPhoneOs({
                 registries={registries}
                 cardLayout={variants.cardLayout}
                 onDispatch={onDispatch}
+                onOpenSettlement={onOpenSettlement}
               />
             )}
 
@@ -685,6 +742,7 @@ export function BrightPhoneOs({
                     if (tab === 'messages') setSelectedThreadIdx(0);
                     onChangeApp(tab);
                   }}
+                  onPushToast={onPushToast}
                 />
               </div>
             )}
@@ -693,6 +751,7 @@ export function BrightPhoneOs({
               <HealthStylizedPanel
                 state={state}
                 iconSet={variants.needIconsSet}
+                onDispatch={onDispatch}
               />
             )}
 
@@ -705,7 +764,24 @@ export function BrightPhoneOs({
               />
             )}
 
-            {mountedApp === 'settings' && <SettingsStylizedPanel />}
+            {mountedApp === 'settings' && (
+              <SettingsStylizedPanel
+                state={state}
+                onDispatch={onDispatch}
+                onStartNewOnboarding={onStartNewOnboarding}
+              />
+            )}
+
+            {mountedApp === 'sims' && (
+              <SimsBodyCreatorView
+                embedded
+                onApplyBodyProfile={onApplyBodyProfile}
+                onBackToWorkbench={() => {
+                  onChangeApp('home');
+                  onPushToast?.('已套用塑形鏡體態設定');
+                }}
+              />
+            )}
           </div>
         )}
       </div>

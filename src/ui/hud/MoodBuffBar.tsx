@@ -1,6 +1,26 @@
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
-import type { GameState } from '../../core/types.ts';
-import { NeedGlyphSvg } from '../primitives/VectorIcons.tsx';
+import type { GameAction, GameState } from '../../core/types.ts';
+import { ClockSlotIcon, NeedGlyphSvg } from '../primitives/VectorIcons.tsx';
+
+const WAKE_ALARM_PRESETS = [
+  { min: 390, label: '06:30' },
+  { min: 420, label: '07:00' },
+  { min: 450, label: '07:30' },
+  { min: 480, label: '08:00' },
+  { min: 540, label: '09:00' },
+] as const;
+
+function formatAlarmHHMM(minOfDay: number): string {
+  const safe = ((Math.round(minOfDay) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+}
+
+function clampWithDeadzone(val: number, minB: number, maxB: number, deadzone = 0.001): number {
+  if (minB >= maxB) return minB;
+  if (Math.abs(val - minB) < deadzone) return minB;
+  if (Math.abs(val - maxB) < deadzone) return maxB;
+  return Math.max(minB, Math.min(maxB, val));
+}
 
 export type ProtagonistMoodId = 'happy' | 'focused' | 'calm' | 'tired' | 'exhausted' | 'tense';
 
@@ -288,7 +308,7 @@ function VitalityOrbGauge({
 
   const r = 15.4;
   const circ = 2 * Math.PI * r;
-  const displayPct = Math.max(0, Math.min(100, displayVal)) / 100;
+  const displayPct = clampWithDeadzone(displayVal, 0, 100) / 100;
   const dashOffset = circ * (1 - displayPct);
 
   // Inner circle radius 13.0 -> top y=6, bottom y=32 (span=26)
@@ -298,8 +318,8 @@ function VitalityOrbGauge({
   let flashArcOffset = 0;
   let flashArcLen = 0;
   if (flashStartVal !== null) {
-    const loPct = Math.max(0, Math.min(100, Math.min(flashStartVal, displayVal))) / 100;
-    const hiPct = Math.max(0, Math.min(100, Math.max(flashStartVal, displayVal))) / 100;
+    const loPct = clampWithDeadzone(Math.min(flashStartVal, displayVal), 0, 100) / 100;
+    const hiPct = clampWithDeadzone(Math.max(flashStartVal, displayVal), 0, 100) / 100;
     if (hiPct - loPct > 0.005) {
       flashArcOffset = -circ * loPct;
       flashArcLen = circ * (hiPct - loPct);
@@ -317,8 +337,8 @@ function VitalityOrbGauge({
   if (hasPreview && spec.previewValue !== null && spec.previewValue !== undefined) {
     const pvDiff = spec.previewValue - spec.value;
     previewPositive = spec.id === 'tension' ? pvDiff < 0 : pvDiff > 0;
-    const pLo = Math.max(0, Math.min(100, Math.min(displayVal, spec.previewValue))) / 100;
-    const pHi = Math.max(0, Math.min(100, Math.max(displayVal, spec.previewValue))) / 100;
+    const pLo = clampWithDeadzone(Math.min(displayVal, spec.previewValue), 0, 100) / 100;
+    const pHi = clampWithDeadzone(Math.max(displayVal, spec.previewValue), 0, 100) / 100;
     previewArcOffset = -circ * pLo;
     previewArcLen = Math.max(0, circ * (pHi - pLo));
   }
@@ -517,7 +537,7 @@ function SimsMoodletSquareSvg({ buff, size = 28 }: { buff: DerivedBuffItem; size
   const grad = TONE_GRADIENTS[buff.tone];
   const progress =
     buff.remainingMin && buff.maxMin
-      ? Math.max(0.18, Math.min(1, buff.remainingMin / buff.maxMin))
+      ? clampWithDeadzone(buff.remainingMin / buff.maxMin, 0.18, 1)
       : null;
 
   return (
@@ -566,11 +586,14 @@ function SimsMoodletSquareSvg({ buff, size = 28 }: { buff: DerivedBuffItem; size
 export function MoodBuffBar({
   state,
   iconSet = 'set_a',
+  onDispatch,
 }: {
   state: GameState;
   iconSet?: 'set_a' | 'set_b';
+  onDispatch?: (action: GameAction) => void;
 }): ReactElement {
   const [open, setOpen] = useState<boolean>(false);
+  const [alarmOpen, setAlarmOpen] = useState<boolean>(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const summary = computeProtagonistMood(state);
   const moodPal = MOOD_GRADIENTS[summary.id];
@@ -697,6 +720,60 @@ export function MoodBuffBar({
               {gauges.map((g) => (
                 <VitalityOrbGauge key={g.id} spec={g} iconSet={iconSet} />
               ))}
+            </div>
+
+            {/* Consolidated Wake-Up Alarm Preset Selector */}
+            <div className="pt-1.5 pb-1 border-t border-slate-900/6 space-y-1.5">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[10.5px] font-bold" style={{ color: 'var(--nagi-ink-muted)' }}>
+                  <ClockSlotIcon size={11} />
+                  <span>起床鬧鐘</span>
+                </span>
+                {onDispatch ? (
+                  <button
+                    type="button"
+                    onClick={() => setAlarmOpen((v) => !v)}
+                    className="h-5 px-2 rounded-full text-[10.5px] font-extrabold tabular-nums border cursor-pointer transition hover:brightness-95"
+                    style={{
+                      backgroundColor: alarmOpen ? 'var(--nagi-card-gold)' : 'rgba(255,255,255,0.9)',
+                      borderColor: alarmOpen ? 'rgba(184,144,102,0.45)' : 'rgba(69,104,114,0.16)',
+                      color: alarmOpen ? '#7D5524' : 'var(--nagi-ink)',
+                    }}
+                  >
+                    {formatAlarmHHMM(needs.alarmMinuteOfDay)}
+                  </button>
+                ) : (
+                  <span className="text-[10.5px] font-extrabold tabular-nums" style={{ color: 'var(--nagi-ink)' }}>
+                    {formatAlarmHHMM(needs.alarmMinuteOfDay)}
+                  </span>
+                )}
+              </div>
+
+              {alarmOpen && onDispatch && (
+                <div className="flex flex-wrap gap-1">
+                  {WAKE_ALARM_PRESETS.map((p) => {
+                    const active = needs.alarmMinuteOfDay === p.min;
+                    return (
+                      <button
+                        key={p.min}
+                        type="button"
+                        onClick={() => {
+                          onDispatch({ type: 'SET_ALARM', alarmMinuteOfDay: p.min });
+                          setAlarmOpen(false);
+                        }}
+                        className="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums border cursor-pointer transition"
+                        style={{
+                          backgroundColor: active ? 'var(--nagi-warm)' : 'rgba(24,34,50,0.05)',
+                          borderColor: active ? 'var(--nagi-warm)' : 'transparent',
+                          color: active ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
+                        }}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Compact Active Buff Tiles */}

@@ -5,9 +5,32 @@ import type {
   ActiveSessionState,
   ActionResult,
   GameState,
+  NpcRuntimeState,
   RegistryBundle,
   ScheduledAppointment,
 } from './types.ts';
+
+export function appendNpcMemory(
+  npc: NpcRuntimeState,
+  worldMin: number,
+  venueId: string,
+  kind: string,
+  note: string,
+  digestLine?: string
+): void {
+  const cleanNote = note.trim().slice(0, 140);
+  if (!cleanNote) return;
+  const mem = npc.memory ?? { rawLedger: [], playerDigest: [] };
+  mem.rawLedger.push({ worldMin, venueId, kind, note: cleanNote });
+  if (mem.rawLedger.length > 24) {
+    mem.rawLedger.splice(0, mem.rawLedger.length - 24);
+  }
+  const digestText = (digestLine ?? cleanNote).trim().slice(0, 80);
+  if (digestText) {
+    mem.playerDigest = [...mem.playerDigest.filter((d) => d !== digestText), digestText].slice(-6);
+  }
+  npc.memory = mem;
+}
 
 function getTierDelta(tierId: string, registries: RegistryBundle): number {
   const tier = registries.gameplay.sessionMechanics.affinityTiers.find((t) => t.id === tierId);
@@ -149,6 +172,14 @@ export function finishVignetteSession(
       registries.gameplay.relationships
     );
     state.metrics.totalSliderMicroShifts += shifted;
+    appendNpcMemory(
+      npc,
+      state.worldMinutes,
+      state.location.venueId,
+      'session_vignette',
+      `${session.familyId}:${tipChoice}`,
+      `${state.clock.dateKey} 完成調理（${tipChoice === 'attentive' ? '細心照料' : '標準節奏'}）`
+    );
   }
 
   const appt = state.appointments.find((a) => a.appointmentId === session.appointmentId);
@@ -172,6 +203,12 @@ export function finishVignetteSession(
     timeHHMM: state.clock.timeHHMM,
     code: 'VIGNETTE_SESSION_COMPLETED',
     detail: { payout: basePay + tip },
+    payoutBreakdown: {
+      basePay,
+      sweetBandBonus: 0,
+      extraBonus: 0,
+      tipBonus: tip,
+    },
   });
   return { state, ok: true };
 }
@@ -216,7 +253,9 @@ function finalizeType1Session(
   const inSweetBand =
     Math.abs(session.arousal - session.sweetSpotCenter) <=
     Math.ceil(registries.gameplay.sessionMechanics.arousalGauge.dynamicSweetBandWidth / 2);
-  const satisfactionTip = (secretMet ? 4500 : 1500) + (inSweetBand ? 2500 : 500) + prepTipBonus;
+  const extraBonus = secretMet ? 4500 : 1500;
+  const sweetBandBonus = inSweetBand ? 2500 : 500;
+  const satisfactionTip = extraBonus + sweetBandBonus + prepTipBonus;
   const totalCash = basePay + satisfactionTip;
 
   state.economy.cash += totalCash;
@@ -251,6 +290,14 @@ function finalizeType1Session(
       registries.gameplay.relationships
     );
     state.metrics.totalSliderMicroShifts += shifted;
+    appendNpcMemory(
+      npc,
+      state.worldMinutes,
+      state.location.venueId,
+      'session_type1',
+      `${session.familyId}:${secretMet ? 'expectation_met' : 'standard'}`,
+      `${state.clock.dateKey} 療程（${secretMet ? '契合期待' : '溫和放鬆'}）`
+    );
   }
 
   grantStatXp(state.protagonistStats, 'tech', 2, registries.gameplay.socialCheck);
@@ -274,6 +321,12 @@ function finalizeType1Session(
     timeHHMM: state.clock.timeHHMM,
     code: 'TYPE1_SESSION_COMPLETED',
     detail: { payout: totalCash, secretMet, releasedCount: session.releasedCount },
+    payoutBreakdown: {
+      basePay,
+      sweetBandBonus,
+      extraBonus,
+      tipBonus: prepTipBonus,
+    },
   });
 }
 

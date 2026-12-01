@@ -193,6 +193,17 @@ const CAM_POS_Y = Number((manifestJson.camPos as number[] | undefined)?.[1] ?? 4
 const ISO_UP_Y = 0.8354087;
 const ISO_FWD_Y = -0.54962933;
 
+/** Clamps `val` to `[minB, maxB]` with a deadzone guard against inverted or collapsed bounds. */
+export function clampWithDeadzone(
+  val: number,
+  minB: number,
+  maxB: number,
+  deadzone = 0.0005
+): number {
+  if (minB >= maxB - deadzone) return minB;
+  return Math.max(minB, Math.min(maxB, val));
+}
+
 /** Computes normalized camera depth [0..0.98] matching zone_<id>_depth.webp for exact back-to-front sorting. */
 export function computeFloorCamDepthNorm(
   footV: number,
@@ -201,7 +212,8 @@ export function computeFloorCamDepthNorm(
 ): number {
   const cy = (0.5 - footV) * orthoHeightUnits;
   const tCam = (floorY - CAM_POS_Y - cy * ISO_UP_Y) / ISO_FWD_Y;
-  return Math.max(0.0, Math.min(0.98, (tCam - T_CAM_MIN) / Math.max(1.0, T_CAM_MAX - T_CAM_MIN)));
+  const norm = (tCam - T_CAM_MIN) / Math.max(1.0, T_CAM_MAX - T_CAM_MIN);
+  return clampWithDeadzone(norm, 0.0, 0.98);
 }
 
 const CALIBRATION_PROPS: readonly PlacedPropInstance[] = [

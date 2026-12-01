@@ -284,3 +284,31 @@ export function SwapOpeningIcon({ size = 14, className = '' }: BuildIconProps): 
     </svg>
   );
 }
+
+export function CloneIcon({ size = 14, className = '' }: BuildIconProps): ReactElement {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <rect x="7" y="7" width="9.5" height="9.5" rx="2" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M5 12.8H4.5A1.5 1.5 0 0 1 3 11.3V4.5A1.5 1.5 0 0 1 4.5 3h6.8a1.5 1.5 0 0 1 1.5 1.5V5"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function LockGuardIcon({ size = 14, className = '' }: BuildIconProps): ReactElement {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <rect x="4.5" y="9" width="11" height="7.5" rx="2" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M7 9V6.8a3 3 0 1 1 6 0V9"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

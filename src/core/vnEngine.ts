@@ -1,6 +1,7 @@
 import { applyPervasiveMicroShift } from './relationships.ts';
 import { createRng } from './rng.ts';
 import {
+  grantStatXp,
   resolveItemBoostDieKind,
   rollSocialCheck,
   type BoostDieKind,
@@ -14,9 +15,19 @@ export type VnDispatchActionType =
   | 'START_AGENCY_INTERVIEW_TOUR'
   | 'INTERVIEW_FOR_CAREER';
 
+export type VnInteractionCategory = 'chat' | 'mingle' | 'joint_event' | 'session';
+
+export interface VnVoiceCueDef {
+  clipId?: string;
+  textSpan?: string;
+  emotion?: string;
+}
+
 export interface VnChoiceDef {
   label: string;
   nextNodeId: string;
+  durationMinutes?: number;
+  interactionCategory?: VnInteractionCategory;
   actionType?: VnDispatchActionType;
   careerId?: string;
   chatDepth?: 'quick' | 'coffee';
@@ -31,11 +42,16 @@ export interface VnNodeDef {
   text: string;
   nextNodeId?: string;
   choices?: VnChoiceDef[];
+  durationMinutes?: number;
+  interactionCategory?: VnInteractionCategory;
   stat?: 'tech' | 'talk' | 'dom';
   difficulty?: SocialDifficulty;
   checkLabel?: string;
+  critNodeId?: string;
   passNodeId?: string;
   failNodeId?: string;
+  bodyVariants?: Partial<Record<string, string>>;
+  voiceCue?: VnVoiceCueDef;
   actionType?: VnDispatchActionType;
   careerId?: string;
   chatDepth?: 'quick' | 'coffee';
@@ -101,6 +117,15 @@ export function getCurrentVnNode(
 
 export function formatVnText(raw: string, vnState: ActiveVnRuntimeState): string {
   return raw.replace(/\{npcName\}/g, vnState.contextNpcDisplayName);
+}
+
+export function resolveVnNodeText(
+  node: VnNodeDef,
+  vnState: ActiveVnRuntimeState,
+  currentBodyId?: string
+): string {
+  const chosen = (currentBodyId && node.bodyVariants?.[currentBodyId]) || node.text;
+  return formatVnText(chosen, vnState);
 }
 
 function buildPendingActionFromNode(
@@ -171,7 +196,7 @@ export function chooseVnOption(
       const shifted = applyPervasiveMicroShift(
         npcTarget,
         choice.microShift,
-        'chat',
+        choice.interactionCategory ?? node.interactionCategory ?? 'chat',
         registries.gameplay.relationships
       );
       nextGame.metrics.totalSliderMicroShifts += shifted;
@@ -263,12 +288,27 @@ export function rollVnDiceCheck(
     moodBonus,
     node.difficulty ?? 'normal',
     registries.gameplay.socialCheck,
-    boostDieKind
+    boostDieKind,
+    nextGame.clock.elapsedDays
   );
 
   const nextNodeId =
-    result.outcome === 'fail' ? node.failNodeId ?? node.nextNodeId ?? node.id : node.passNodeId ?? node.nextNodeId ?? node.id;
+    result.outcome === 'crit'
+      ? node.critNodeId ?? node.passNodeId ?? node.nextNodeId ?? node.id
+      : result.outcome === 'fail'
+        ? node.failNodeId ?? node.nextNodeId ?? node.id
+        : node.passNodeId ?? node.nextNodeId ?? node.id;
   const targetNode = scriptsReg.scripts[vnState.scriptId]?.nodes[nextNodeId];
+
+  if (result.outcome !== 'fail') {
+    const targetState = ensureCloned();
+    grantStatXp(
+      targetState.protagonistStats,
+      statKey,
+      result.outcome === 'crit' ? 2 : 1,
+      registries.gameplay.socialCheck
+    );
+  }
 
   if (targetNode?.microShift && vnState.contextNpcId && nextGame.npcs[vnState.contextNpcId]) {
     const targetState = ensureCloned();
@@ -277,7 +317,7 @@ export function rollVnDiceCheck(
       const shifted = applyPervasiveMicroShift(
         npcTarget,
         targetNode.microShift,
-        'chat',
+        targetNode.interactionCategory ?? node.interactionCategory ?? 'chat',
         registries.gameplay.relationships
       );
       targetState.metrics.totalSliderMicroShifts += shifted;

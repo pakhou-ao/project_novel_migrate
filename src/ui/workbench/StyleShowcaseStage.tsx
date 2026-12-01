@@ -10,6 +10,8 @@ import { BrightPhoneOs, MiniPhoneDockButton, type PhoneAppTab } from '../phone/B
 import { BrightButton, GlassPanel } from '../primitives/GlassPrimitives.tsx';
 import { DiceD8Icon } from '../primitives/VectorIcons.tsx';
 import { RoomSceneStage } from '../scene/RoomSceneStage.tsx';
+import { BUILD_CATALOG, resolveSpriteMeta } from '../build/buildModeTypes.ts';
+import { CancelCloseIcon, MoveDragIcon } from '../build/buildModeIcons.tsx';
 
 export type ShowcaseElementTab = 'room' | 'phone' | 'map' | 'vn_dice' | 'session';
 
@@ -48,6 +50,15 @@ export function StyleShowcaseStage({
   const [sessionCompareMode, setSessionCompareMode] = useState<'pure_glass' | 'room_silhouette'>('pure_glass');
   const [sessionTensionHeat, setSessionTensionHeat] = useState<number>(6);
   const [awkwardStateDemo, setAwkwardStateDemo] = useState<boolean>(false);
+  const [showOutlineBoard, setShowOutlineBoard] = useState<boolean>(false);
+  const [outlineSampleId, setOutlineSampleId] = useState<string>(
+    BUILD_CATALOG[0]?.catalogId ?? 'f095_chesterfield_tufted_sofa_3seat'
+  );
+  const [activeOutlinePreset, setActiveOutlinePreset] = useState<'1.5' | '2.0' | '2.5' | '0.0'>('2.0');
+
+  const outlineSampleMeta =
+    resolveSpriteMeta(outlineSampleId, 0) ??
+    resolveSpriteMeta(BUILD_CATALOG[0]?.catalogId ?? '', 0);
 
   const currentVenue =
     registries.venues.venues.find((v) => v.id === state.location.venueId) ??
@@ -265,7 +276,7 @@ export function StyleShowcaseStage({
                         : 'bg-slate-900/8 text-[#52627A]'
                     }`}
                   >
-                    {awkwardStateDemo ? '尷尬戒備中' : '模擬越界反應'}
+                    {awkwardStateDemo ? '戒備' : '越界'}
                   </button>
                 </div>
 
@@ -323,13 +334,183 @@ export function StyleShowcaseStage({
           </div>
         )}
 
-        {/* Persistent Mini Phone Dock strictly on Room Stage (never overlaps Map/VN/Session action cards) */}
+        {/* Persistent Mini Phone Dock & Outline Comparison Trigger strictly on Room Stage */}
         {activeTab === 'room' && (
-          <div className="absolute bottom-3 left-3 z-30">
-            <MiniPhoneDockButton
-              unreadCount={Math.max(state.unreadPhoneCount, 1)}
-              onOpen={() => onSelectTab('phone')}
-            />
+          <>
+            <div className="absolute bottom-3 left-3 z-30">
+              <MiniPhoneDockButton
+                unreadCount={Math.max(state.unreadPhoneCount, 1)}
+                onOpen={() => onSelectTab('phone')}
+              />
+            </div>
+            <div className="absolute bottom-3 right-3 z-30">
+              <button
+                type="button"
+                data-outline-compare-toggle="true"
+                onClick={() => setShowOutlineBoard((v) => !v)}
+                className="h-9 px-3 rounded-full border text-[12px] font-bold cursor-pointer transition active:scale-95"
+                style={{
+                  backgroundColor: showOutlineBoard ? 'var(--nagi-accent)' : 'var(--nagi-glass-strong-bg)',
+                  backdropFilter: 'blur(var(--nagi-glass-blur))',
+                  WebkitBackdropFilter: 'blur(var(--nagi-glass-blur))',
+                  borderColor: 'var(--nagi-glass-border)',
+                  boxShadow: 'var(--nagi-glass-shadow)',
+                  color: showOutlineBoard ? '#FFFFFF' : 'var(--nagi-ink)',
+                }}
+              >
+                白邊對比
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* 4-Pane Selection Outline Width Comparison Board (`原 #18`: Game 1.5x / 2.0x / 2.5x vs Build 0x + 格線手把) */}
+        {showOutlineBoard && (
+          <div
+            data-outline-compare-board="true"
+            className="absolute inset-x-3 top-14 z-40 rounded-2xl p-2.5 border space-y-2"
+            style={{
+              backgroundColor: 'var(--nagi-glass-strong-bg)',
+              backdropFilter: 'blur(18px)',
+              WebkitBackdropFilter: 'blur(18px)',
+              borderColor: 'var(--nagi-glass-border)',
+              boxShadow: 'var(--nagi-glass-shadow)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12.5px] font-extrabold text-[#182232]">白邊粗細對比</span>
+              <div className="flex items-center gap-1">
+                {(
+                  [
+                    { id: 'f095_chesterfield_tufted_sofa_3seat', label: '沙發' },
+                    { id: 'f003_hinoki_cold_plunge_barrel', label: '浴桶' },
+                    { id: 'f243_cantilevered_arc_floor_lamp', label: '立燈' },
+                  ] as const
+                ).map((sample) => (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    onClick={() => setOutlineSampleId(sample.id)}
+                    className="h-6 px-2 rounded-full text-[10.5px] font-bold cursor-pointer transition"
+                    style={{
+                      backgroundColor: outlineSampleId === sample.id ? 'var(--nagi-accent)' : 'rgba(15,23,42,0.06)',
+                      color: outlineSampleId === sample.id ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
+                    }}
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-label="關閉"
+                  onClick={() => setShowOutlineBoard(false)}
+                  className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer hover:bg-slate-900/6"
+                  style={{ color: 'var(--nagi-ink-secondary)' }}
+                >
+                  <CancelCloseIcon size={13} />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { key: '1.5', title: 'Game 1.5x', tag: '細邊', radius: 1.4, isBuild: false },
+                  { key: '2.0', title: 'Game 2.0x', tag: '預設', radius: 2.2, isBuild: false },
+                  { key: '2.5', title: 'Game 2.5x', tag: '粗邊', radius: 3.1, isBuild: false },
+                  { key: '0.0', title: 'Build 0x', tag: '格線手把', radius: 0, isBuild: true },
+                ] as const
+              ).map((pane) => {
+                const selected = activeOutlinePreset === pane.key;
+                const filterId = `nagi-outline-cmp-${pane.key.replace('.', '_')}`;
+                return (
+                  <button
+                    key={pane.key}
+                    type="button"
+                    data-outline-pane={pane.key}
+                    onClick={() => setActiveOutlinePreset(pane.key)}
+                    className="rounded-xl p-1.5 border text-left cursor-pointer transition flex flex-col gap-1"
+                    style={{
+                      backgroundColor: selected ? 'var(--nagi-card-selected)' : 'rgba(255,255,255,0.78)',
+                      borderColor: selected ? 'var(--nagi-accent)' : 'var(--nagi-glass-hairline)',
+                      boxShadow: selected ? '0 0 0 1.5px var(--nagi-accent)' : undefined,
+                    }}
+                  >
+                    <div
+                      className="relative w-full h-[108px] rounded-lg overflow-hidden flex items-center justify-center"
+                      style={{
+                        background: pane.isBuild
+                          ? 'linear-gradient(180deg, #E3DCD0 0%, #D3C7B4 100%)'
+                          : 'linear-gradient(180deg, #CDD7DD 0%, #B8C4CC 100%)',
+                      }}
+                    >
+                      {pane.isBuild && (
+                        <svg viewBox="0 0 140 96" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                          <polygon
+                            points="70,22 118,48 70,74 22,48"
+                            fill="rgba(41, 140, 107, 0.24)"
+                            stroke="#298C6B"
+                            strokeWidth="1.6"
+                          />
+                          <line x1="46" y1="35" x2="94" y2="61" stroke="#298C6B" strokeWidth="0.9" strokeOpacity="0.65" />
+                          <line x1="94" y1="35" x2="46" y2="61" stroke="#298C6B" strokeWidth="0.9" strokeOpacity="0.65" />
+                        </svg>
+                      )}
+                      {outlineSampleMeta && (
+                        <svg viewBox="0 0 120 96" className="relative z-10 w-full h-full" aria-hidden="true">
+                          {!pane.isBuild && (
+                            <defs>
+                              <filter id={filterId} x="-15%" y="-15%" width="130%" height="130%">
+                                <feMorphology in="SourceAlpha" operator="dilate" radius={pane.radius} result="dilated" />
+                                <feFlood floodColor="#FEFEFF" floodOpacity="0.96" result="white" />
+                                <feComposite in="white" in2="dilated" operator="in" result="outline" />
+                                <feMerge>
+                                  <feMergeNode in="outline" />
+                                  <feMergeNode in="SourceGraphic" />
+                                </feMerge>
+                              </filter>
+                            </defs>
+                          )}
+                          <image
+                            href={outlineSampleMeta.urls.colorUrl}
+                            x="18"
+                            y="8"
+                            width="84"
+                            height="80"
+                            preserveAspectRatio="xMidYMid meet"
+                            filter={pane.isBuild ? undefined : `url(#${filterId})`}
+                          />
+                        </svg>
+                      )}
+                      {pane.isBuild && (
+                        <div
+                          className="absolute z-20 w-7 h-7 rounded-full border flex items-center justify-center shadow-sm"
+                          style={{
+                            backgroundColor: 'rgba(255,255,255,0.92)',
+                            borderColor: 'var(--nagi-accent)',
+                            color: 'var(--nagi-accent)',
+                          }}
+                        >
+                          <MoveDragIcon size={14} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between px-0.5 text-[10.5px] font-bold">
+                      <span className="text-[#182232]">{pane.title}</span>
+                      <span
+                        className="px-1.5 py-0.2 rounded-full text-[9.5px]"
+                        style={{
+                          backgroundColor: pane.isBuild ? 'rgba(41,140,107,0.14)' : 'var(--nagi-accent-soft)',
+                          color: pane.isBuild ? '#298C6B' : 'var(--nagi-accent)',
+                        }}
+                      >
+                        {pane.tag}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

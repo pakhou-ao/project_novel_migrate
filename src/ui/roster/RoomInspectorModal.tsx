@@ -40,6 +40,17 @@ export function RoomInspectorModal({
   const [zoom, setZoom] = useState<number>(1.25);
   const [panPx, setPanPx] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const wheelRafRef = useRef<number | null>(null);
+  const panRafRef = useRef<number | null>(null);
+  const pendingZoomDeltaRef = useRef<number>(0);
+  const pendingPanRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (wheelRafRef.current !== null) cancelAnimationFrame(wheelRafRef.current);
+      if (panRafRef.current !== null) cancelAnimationFrame(panRafRef.current);
+    };
+  }, []);
 
   const sceneParams = useMemo(() => loadPersistedSceneParams(), []);
   const protagUrls = useMemo(() => getProtagonistPlaceholderUrls(), []);
@@ -97,10 +108,22 @@ export function RoomInspectorModal({
   const themeMeta = ROOM_THEME_META[room.theme];
   const bldgSizePct = (100 / Math.max(0.5, bundle.buildingScaleRatio)).toFixed(2);
 
+  const clampBound = (val: number, minBound: number, maxBound: number): number => {
+    const deadzone = 1e-4;
+    if (minBound >= maxBound - deadzone) return minBound;
+    return Math.max(minBound, Math.min(maxBound, val));
+  };
+
   const handleWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.16 : -0.16;
-    setZoom((z) => Number(Math.max(0.75, Math.min(2.8, z + delta)).toFixed(2)));
+    pendingZoomDeltaRef.current += e.deltaY < 0 ? 0.16 : -0.16;
+    if (wheelRafRef.current !== null) return;
+    wheelRafRef.current = requestAnimationFrame(() => {
+      wheelRafRef.current = null;
+      const delta = pendingZoomDeltaRef.current;
+      pendingZoomDeltaRef.current = 0;
+      setZoom((z) => Number(clampBound(z + delta, 0.75, 2.8).toFixed(2)));
+    });
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -109,9 +132,14 @@ export function RoomInspectorModal({
     const sx = e.clientX - panPx.x;
     const sy = e.clientY - panPx.y;
     const onMove = (ev: PointerEvent) => {
-      setPanPx({
-        x: Math.max(-520, Math.min(520, ev.clientX - sx)),
-        y: Math.max(-440, Math.min(440, ev.clientY - sy)),
+      pendingPanRef.current = {
+        x: clampBound(ev.clientX - sx, -520, 520),
+        y: clampBound(ev.clientY - sy, -440, 440),
+      };
+      if (panRafRef.current !== null) return;
+      panRafRef.current = requestAnimationFrame(() => {
+        panRafRef.current = null;
+        if (pendingPanRef.current) setPanPx(pendingPanRef.current);
       });
     };
     const onUp = () => {
