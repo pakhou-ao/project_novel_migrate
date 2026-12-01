@@ -21,8 +21,8 @@ export interface BuildGridBounds {
 
 export const BUILD_GRID_TIERS: Readonly<Record<BuildVenueTier, BuildGridBounds>> = {
   S: { tier: 'S', minX: -8, maxX: 8, minZ: -8, maxZ: 8, spanX: 16, spanZ: 16 },
-  M: { tier: 'M', minX: -10, maxX: 10, minZ: -8, maxZ: 8, spanX: 20, spanZ: 16 },
-  L: { tier: 'L', minX: -14, maxX: 14, minZ: -11, maxZ: 11, spanX: 28, spanZ: 22 },
+  M: { tier: 'M', minX: -12, maxX: 12, minZ: -10, maxZ: 10, spanX: 24, spanZ: 20 },
+  L: { tier: 'L', minX: -16, maxX: 16, minZ: -12, maxZ: 12, spanX: 32, spanZ: 24 },
 };
 
 export function resolveVenueGridBounds(
@@ -31,14 +31,16 @@ export function resolveVenueGridBounds(
 ): BuildGridBounds {
   if (tierOverride) return BUILD_GRID_TIERS[tierOverride];
   const vid = venueId.toLowerCase();
+  if (vid === 'ginza_boss_loft' || vid === 'spa_hq') {
+    return BUILD_GRID_TIERS.S;
+  }
   if (
-    vid === 'spa_hq' ||
     vid === 'canal_sento' ||
     vid === 'roppongi_pool_club' ||
     vid === 'bay_yacht_club' ||
     vid === 'ueno_cruising_bath' ||
     vid === 'bay_abandoned_warehouse_cruise' ||
-    /(?:_hq\b|sento|pool_club|yacht_club|warehouse|penthouse)/.test(vid)
+    /(?:sento|pool_club|yacht_club|warehouse|penthouse)/.test(vid)
   ) {
     return BUILD_GRID_TIERS.L;
   }
@@ -327,10 +329,93 @@ const SURFACE_BED_RE = /(?:bed|daybed|sofa|couch|futon|mattress|寢榻|沙發|�
 const SURFACE_RUG_RE = /(?:rug|carpet|tatami_mat|地毯|地墊|榻榻米)/i;
 const SMALL_DECOR_RE = /(?:table_lamp|desk_lamp|akari|andon|lantern|candle|vase|diffuser|aroma|mug|cup|towel|tray|bonsai|clock|book|oil_warmer|小燈|檯燈|行燈|燭|花瓶|香氛|擴香|杯|毛巾|托盤|小盆栽|精油)/i;
 
+export interface PropSurfaceContractOverride {
+  readonly provideSurface: PropSurfaceSpec | null;
+  readonly placeableSurfaces: ReadonlyArray<PlaceableSurfaceKind>;
+}
+
+/**
+ * Exact Furniture v2 surface rules (kept headless-safe in core types so
+ * `furnitureV2Contract.ts` never creates a circular module import).
+ */
+export const FURNITURE_V2_SURFACE_OVERRIDES: Readonly<Record<string, PropSurfaceContractOverride>> = {
+  v2_treatment_bed_hinoki: {
+    provideSurface: { surfaceKind: 'bed_top', heightY: 0.83, marginM: 0.1 },
+    placeableSurfaces: [],
+  },
+  f003_hinoki_cold_plunge_barrel: {
+    provideSurface: null,
+    placeableSurfaces: [],
+  },
+  v2_onsen_stone_bath: {
+    provideSurface: null,
+    placeableSurfaces: [],
+  },
+  v2_tea_bar_counter: {
+    provideSurface: { surfaceKind: 'counter_top', heightY: 0.96, marginM: 0.08 },
+    placeableSurfaces: [],
+  },
+  v2_apothecary_shop_shelf: {
+    provideSurface: { surfaceKind: 'shelf_tier', heightY: 1.06, marginM: 0.08 },
+    placeableSurfaces: [],
+  },
+  v2_ginza_study_desk: {
+    provideSurface: { surfaceKind: 'table_top', heightY: 0.8, marginM: 0.08 },
+    placeableSurfaces: [],
+  },
+  v2_loft_platform_sleep_bed: {
+    provideSurface: { surfaceKind: 'bed_top', heightY: 0.58, marginM: 0.12 },
+    placeableSurfaces: [],
+  },
+  f095_chesterfield_tufted_sofa_3seat: {
+    provideSurface: { surfaceKind: 'bed_top', heightY: 0.57, marginM: 0.12 },
+    placeableSurfaces: [],
+  },
+  f107_cashmere_throw_lounge_daybed: {
+    provideSurface: { surfaceKind: 'bed_top', heightY: 0.54, marginM: 0.1 },
+    placeableSurfaces: [],
+  },
+  f054_hinoki_cypress_steam_bench: {
+    provideSurface: { surfaceKind: 'table_top', heightY: 0.88, marginM: 0.08 },
+    placeableSurfaces: [],
+  },
+  v2_chabudai_low_tea_table: {
+    provideSurface: { surfaceKind: 'table_top', heightY: 0.52, marginM: 0.08 },
+    placeableSurfaces: ['floor_rug'],
+  },
+  f243_cantilevered_arc_floor_lamp: {
+    provideSurface: null,
+    placeableSurfaces: ['floor_rug'],
+  },
+  v2_washi_andon_table_lamp: {
+    provideSurface: null,
+    placeableSurfaces: ['counter_top', 'table_top', 'shelf_tier', 'floor_rug'],
+  },
+  v2_ceramic_aroma_diffuser: {
+    provideSurface: null,
+    placeableSurfaces: ['counter_top', 'table_top', 'shelf_tier'],
+  },
+  v2_hinoki_towel_tray: {
+    provideSurface: null,
+    placeableSurfaces: ['counter_top', 'table_top', 'shelf_tier', 'bed_top'],
+  },
+  v2_ikebana_moss_planter: {
+    provideSurface: null,
+    placeableSurfaces: ['counter_top', 'table_top', 'shelf_tier', 'floor_rug'],
+  },
+  v2_woven_linen_floor_rug: {
+    provideSurface: { surfaceKind: 'floor_rug', heightY: 0.035, marginM: 0.05 },
+    placeableSurfaces: [],
+  },
+};
+
 export function resolvePropProvidedSurface(
   catalogId: string,
-  labelZh = ''
+  labelZh = '',
+  overrideMap: Readonly<Record<string, PropSurfaceContractOverride>> = FURNITURE_V2_SURFACE_OVERRIDES
 ): PropSurfaceSpec | null {
+  const exact = overrideMap[catalogId];
+  if (exact !== undefined) return exact.provideSurface;
   const probe = `${catalogId} ${labelZh}`;
   if (SURFACE_COUNTER_RE.test(probe)) return { surfaceKind: 'counter_top', heightY: 0.9, marginM: 0.08 };
   if (SURFACE_SHELF_RE.test(probe)) return { surfaceKind: 'shelf_tier', heightY: 1.02, marginM: 0.08 };
@@ -345,8 +430,11 @@ export function resolvePropPlaceableSurfaces(
   labelZh = '',
   isLamp = false,
   fw = 2,
-  fd = 2
+  fd = 2,
+  overrideMap: Readonly<Record<string, PropSurfaceContractOverride>> = FURNITURE_V2_SURFACE_OVERRIDES
 ): ReadonlyArray<PlaceableSurfaceKind> {
+  const exact = overrideMap[catalogId];
+  if (exact !== undefined) return exact.placeableSurfaces;
   const probe = `${catalogId} ${labelZh}`;
   const isCompactFootprint = fw <= 2 && fd <= 2;
   if (SMALL_DECOR_RE.test(probe)) {
@@ -403,8 +491,8 @@ export function resolveSurfacePlacement(
   // Prefer the topmost matching host surface whose footprint contains (wx, wz)
   let bestHost: { prop: PlacedBuildProp; surface: PropSurfaceSpec } | null = null;
   for (const host of state.props) {
-    if (host.instanceId === ignoreInstanceId) continue;
-    if (host.hostPropId === ignoreInstanceId) continue;
+    if (ignoreInstanceId !== undefined && host.instanceId === ignoreInstanceId) continue;
+    if (ignoreInstanceId !== undefined && host.hostPropId === ignoreInstanceId) continue;
     const hMeta = getMeta(host.catalogId, host.yawDeg);
     if (!hMeta) continue;
     const spec = resolvePropProvidedSurface(host.catalogId, hMeta.labelZh ?? '');
@@ -423,7 +511,7 @@ export function resolveSurfacePlacement(
 
   // Ensure no overlap with sibling items already stacked on the same host prop
   for (const sib of state.props) {
-    if (sib.instanceId === ignoreInstanceId) continue;
+    if (ignoreInstanceId !== undefined && sib.instanceId === ignoreInstanceId) continue;
     if (sib.hostPropId !== bestHost.prop.instanceId) continue;
     const sMeta = getMeta(sib.catalogId, sib.yawDeg);
     if (!sMeta) continue;

@@ -5,12 +5,23 @@ import type {
   VenueNavGraph,
   VenueRoomNavSpec,
 } from '../scene/bakedVenueManifest.ts';
-import type { ResolvedFurnitureHotspot } from '../scene/roomFurnitureHotspots.ts';
+import type {
+  FurnitureIconKind,
+  ResolvedFurnitureHotspot,
+} from '../scene/roomFurnitureHotspots.ts';
 import {
+  BUILD_GRID_TIERS,
+  resolvePropProvidedSurface,
   resolveVenueGridBounds,
   type BuildGridBounds,
   type BuildVenueTier,
 } from './buildModeCoreTypes.ts';
+import {
+  FURNITURE_V2_BY_ID,
+  isPropLockedEssential,
+  resolvePropInteractionSpec,
+  violatesDoorwayClearance,
+} from './furnitureV2Contract.ts';
 import {
   cellKey,
   resolveSpriteMeta,
@@ -32,18 +43,26 @@ const ESSENTIAL_CATALOGS_BY_VENUE: Readonly<Record<string, ReadonlySet<string>>>
   ginza_boss_loft: new Set([
     'f003_hinoki_cold_plunge_barrel',
     'f107_cashmere_throw_lounge_daybed',
+    'v2_loft_platform_sleep_bed',
+    'v2_ginza_study_desk',
   ]),
   spa_hq: new Set([
+    'v2_treatment_bed_hinoki',
     'f107_cashmere_throw_lounge_daybed',
     'f003_hinoki_cold_plunge_barrel',
+    'v2_onsen_stone_bath',
+    'v2_apothecary_shop_shelf',
   ]),
   canal_sento: new Set([
     'f003_hinoki_cold_plunge_barrel',
+    'v2_onsen_stone_bath',
     'f054_hinoki_cypress_steam_bench',
+    'v2_apothecary_shop_shelf',
   ]),
 };
 
 export function isCatalogEssentialForVenue(venueId: string, catalogId: string): boolean {
+  if (isPropLockedEssential(catalogId)) return true;
   const set = ESSENTIAL_CATALOGS_BY_VENUE[venueId] ?? ESSENTIAL_CATALOGS_BY_VENUE.ginza_boss_loft;
   return set.has(catalogId);
 }
@@ -64,8 +83,7 @@ export function propagateEssentialLocks(
     if (p.lockedEssential === false) {
       return p;
     }
-    const isSeeded = p.instanceId.startsWith('starter_') || p.instanceId.startsWith('loft_');
-    if (isSeeded && isCatalogEssentialForVenue(venueId, p.catalogId) && !lockedCatalogSeen.has(p.catalogId)) {
+    if (isCatalogEssentialForVenue(venueId, p.catalogId) && !lockedCatalogSeen.has(p.catalogId)) {
       lockedCatalogSeen.add(p.catalogId);
       changed = true;
       return { ...p, lockedEssential: true };
@@ -207,7 +225,10 @@ export function buildStateToGamePlacedProps(
     const zoneId = !rm || rm.index === 0 ? venueId : `${venueId}__room_${rm.index + 1}`;
     const hx = meta.sizeX_m * 0.44;
     const hz = meta.sizeZ_m * 0.44;
-    const isSurfaceStacked = Boolean(p.hostPropId) || p.floorY > 0.01;
+    const providedSurf = resolvePropProvidedSurface(p.catalogId, meta.labelZh);
+    const isFloorRug = providedSurf?.surfaceKind === 'floor_rug';
+    const isElevatedChild =
+      (Boolean(p.hostPropId) && p.surfaceKind !== 'floor_rug') || p.floorY > 0.06;
     out.push({
       instanceId: p.instanceId,
       venueId,
@@ -221,12 +242,124 @@ export function buildStateToGamePlacedProps(
       shadowRadiusM: Math.max(meta.sizeX_m, meta.sizeZ_m) * 0.35,
       worldPosXZ: [p.wx, p.wz],
       worldBoxXZ: [p.wx - hx, p.wz - hz, p.wx + hx, p.wz + hz],
-      blocksWalk: !isSurfaceStacked,
+      blocksWalk: !isElevatedChild && !isFloorRug,
       isLamp: meta.isLamp,
       isActiveRoom: true,
     });
   }
   return out;
+}
+
+const TEMPLATE_IDS_BY_ICON_KIND: Readonly<Record<Exclude<FurnitureIconKind, 'door_exit'>, ReadonlyArray<string>>> = {
+  treatment_bed: ['hq_treat_bed', 'hq_vip_bed', 'loft_bed'],
+  sleep_bed: ['loft_bed', 'loft_sofa', 'hq_rest_bed', 'sento_tatami'],
+  bath: ['loft_bath', 'hq_vip_bath', 'sento_main_bath', 'sento_roten', 'sento_sauna'],
+  tea_bar: ['loft_bar', 'hq_tea_nook', 'hq_lobby_bar', 'hq_terrace_tea', 'sento_tatami'],
+  shop_shelf: ['hq_aroma_shelf', 'sento_counter'],
+  study_desk: ['loft_desk'],
+};
+
+const FALLBACK_HOTSPOT_LABEL_BY_KIND: Readonly<Record<FurnitureIconKind, string>> = {
+  treatment_bed: '調理床',
+  sleep_bed: '休憩臥榻',
+  bath: '湯浴設備',
+  tea_bar: '迎賓茶吧',
+  shop_shelf: '備品展示櫃',
+  study_desk: '書桌手札',
+  door_exit: '玄關大門',
+};
+
+function resolveCatalogHotspotIconKind(catalogId: string): Exclude<FurnitureIconKind, 'door_exit'> | null {
+  const v2 = FURNITURE_V2_BY_ID.get(catalogId);
+  if (v2?.iconKind && v2.iconKind !== 'door_exit') {
+    return v2.iconKind;
+  }
+  if (catalogId === 'f095_chesterfield_tufted_sofa_3seat') return 'sleep_bed';
+  if (catalogId === 'f107_cashmere_throw_lounge_daybed') return 'sleep_bed';
+  if (catalogId === 'f003_hinoki_cold_plunge_barrel') return 'bath';
+  if (catalogId === 'f054_hinoki_cypress_steam_bench') return 'tea_bar';
+  return null;
+}
+
+function createSynthesizedHotspotTemplate(
+  iconKind: FurnitureIconKind,
+  venueId: string,
+  customLabel?: string
+): ResolvedFurnitureHotspot {
+  const label = customLabel || FALLBACK_HOTSPOT_LABEL_BY_KIND[iconKind];
+  if (iconKind === 'door_exit') {
+    return {
+      id: `${venueId}_door_exit`,
+      label,
+      iconKind: 'door_exit',
+      uv: [0.5, 0.5],
+      zoneId: venueId,
+      lockedEssential: true,
+      actions: [
+        {
+          id: 'open_city_map',
+          label: '外出地圖',
+          variant: 'primary',
+          kind: 'open_map',
+        },
+      ],
+    };
+  }
+  if (iconKind === 'shop_shelf') {
+    return {
+      id: `${venueId}_${iconKind}`,
+      label,
+      iconKind,
+      uv: [0.5, 0.5],
+      zoneId: venueId,
+      lockedEssential: true,
+      actions: [
+        {
+          id: 'open_shop',
+          label: '備品採購',
+          variant: 'primary',
+          kind: 'open_shop',
+        },
+      ],
+    };
+  }
+  if (iconKind === 'study_desk') {
+    return {
+      id: `${venueId}_${iconKind}`,
+      label,
+      iconKind,
+      uv: [0.5, 0.5],
+      zoneId: venueId,
+      lockedEssential: true,
+      actions: [
+        {
+          id: 'open_save',
+          label: '手札紀錄',
+          variant: 'primary',
+          kind: 'open_save',
+        },
+      ],
+    };
+  }
+  return {
+    id: `${venueId}_${iconKind}`,
+    label,
+    iconKind,
+    uv: [0.5, 0.5],
+    zoneId: venueId,
+    lockedEssential: iconKind === 'treatment_bed' || iconKind === 'bath',
+    supportsWakeAlarm: iconKind === 'sleep_bed',
+    actions: [
+      {
+        id: `use_${iconKind}`,
+        label: label.slice(0, 4),
+        variant: 'primary',
+        kind: 'dispatch',
+        action: { type: 'WAIT_MINUTES', minutes: 15 },
+        durationLabel: '15m',
+      },
+    ],
+  };
 }
 
 export function buildStateToGameHotspots(
@@ -246,98 +379,128 @@ export function buildStateToGameHotspots(
   const out: ResolvedFurnitureHotspot[] = [];
 
   for (const p of state.props) {
-    let tpl: ResolvedFurnitureHotspot | undefined;
-    if (p.catalogId === 'f095_chesterfield_tufted_sofa_3seat') {
-      tpl = findActionTemplate('loft_sofa', 'hq_rest_bed', 'sento_tatami');
-    } else if (p.catalogId === 'f107_cashmere_throw_lounge_daybed') {
-      tpl = findActionTemplate('loft_bed', 'hq_treat_bed', 'hq_rest_bed');
-    } else if (p.catalogId === 'f003_hinoki_cold_plunge_barrel') {
-      tpl = findActionTemplate('loft_bath', 'hq_vip_bath', 'sento_main_bath');
-    } else if (p.catalogId === 'f054_hinoki_cypress_steam_bench') {
-      tpl = findActionTemplate('loft_bar', 'hq_tea_nook', 'sento_sauna', 'loft_sofa');
-    }
-    if (!tpl) continue;
+    const iconKind = resolveCatalogHotspotIconKind(p.catalogId);
+    if (!iconKind) continue;
+
+    const v2 = FURNITURE_V2_BY_ID.get(p.catalogId);
+    const interactionSpec = resolvePropInteractionSpec(p.catalogId);
+    const preferredIds =
+      p.catalogId === 'f095_chesterfield_tufted_sofa_3seat'
+        ? ['loft_sofa', 'hq_rest_bed', 'sento_tatami']
+        : p.catalogId === 'f107_cashmere_throw_lounge_daybed'
+          ? ['loft_bed', 'hq_treat_bed', 'hq_rest_bed']
+          : p.catalogId === 'f054_hinoki_cypress_steam_bench'
+            ? ['loft_bar', 'hq_tea_nook', 'sento_sauna', 'loft_sofa']
+            : TEMPLATE_IDS_BY_ICON_KIND[iconKind];
+
+    const matchedByKind = baseHotspots.find((h) => h.iconKind === iconKind);
+    const matchedById = findActionTemplate(...preferredIds);
+    const tpl =
+      (matchedById && matchedById.iconKind === iconKind ? matchedById : undefined) ??
+      matchedByKind ??
+      matchedById ??
+      createSynthesizedHotspotTemplate(iconKind, venueId, v2?.labelZh);
+
+    const lockedEssential = Boolean(
+      p.lockedEssential ?? (isPropLockedEssential(p.catalogId) || tpl.lockedEssential)
+    );
 
     out.push({
       ...tpl,
       id: `${tpl.id}__${p.instanceId}`,
+      label: v2?.labelZh ?? tpl.label,
+      iconKind,
       zoneId: tpl.zoneId || venueId,
-      lockedEssential: Boolean(p.lockedEssential || tpl.lockedEssential),
+      lockedEssential,
+      supportsWakeAlarm:
+        tpl.supportsWakeAlarm ?? (iconKind === 'sleep_bed' && interactionSpec.requiresChibiAnim),
       uv: worldXZToIsoUv(p.wx, p.wz, orthoHeightUnits, aspectRatio),
     });
   }
 
   // Locate exterior doorway on the perimeter for exit to city map
-  const doorTpl = findActionTemplate('loft_door', 'hq_front_door', 'sento_door') ??
-    baseHotspots.find((h) => h.iconKind === 'door_exit');
-  if (doorTpl) {
-    const extDoors = new Map<string, Array<(typeof state.walls)[string]>>();
-    for (const w of Object.values(state.walls)) {
-      if (w.kind !== 'door') continue;
-      const negIn =
-        w.axis === 'x'
-          ? state.floorCells.has(cellKey(w.c - 1, w.s))
-          : state.floorCells.has(cellKey(w.s, w.c - 1));
-      const posIn =
-        w.axis === 'x'
-          ? state.floorCells.has(cellKey(w.c, w.s))
-          : state.floorCells.has(cellKey(w.s, w.c));
-      if (negIn !== posIn) {
-        const key = w.openingId ?? w.id;
-        const arr = extDoors.get(key) ?? [];
-        arr.push(w);
-        extDoors.set(key, arr);
-      }
-    }
+  const doorTpl =
+    findActionTemplate('loft_door', 'hq_front_door', 'sento_door') ??
+    baseHotspots.find((h) => h.iconKind === 'door_exit') ??
+    createSynthesizedHotspotTemplate('door_exit', venueId);
 
-    let doorWx = -7.0;
-    let doorWz = 3.0;
-    const firstExt = extDoors.values().next().value;
-    if (firstExt && firstExt.length > 0) {
-      const f0 = firstExt[0];
-      const sMin = Math.min(...firstExt.map((d) => d.s));
-      const sMax = Math.max(...firstExt.map((d) => d.s)) + 1;
-      const mid = 0.5 * (sMin + sMax);
-      doorWx = f0.axis === 'x' ? f0.c : mid;
-      doorWz = f0.axis === 'x' ? mid : f0.c;
-    } else if (state.floorCells.size > 0) {
-      // Fallback: pick southwesternmost floor edge so the player is never trapped
-      let bestScore = -Infinity;
-      for (const ck of state.floorCells) {
-        const [gx, gz] = ck.split(',').map(Number);
-        const score = gz - gx;
-        if (score > bestScore) {
-          bestScore = score;
-          doorWx = gx + 0.5;
-          doorWz = gz + 0.5;
-        }
-      }
+  const extDoors = new Map<string, Array<(typeof state.walls)[string]>>();
+  for (const w of Object.values(state.walls)) {
+    if (w.kind !== 'door') continue;
+    const negIn =
+      w.axis === 'x'
+        ? state.floorCells.has(cellKey(w.c - 1, w.s))
+        : state.floorCells.has(cellKey(w.s, w.c - 1));
+    const posIn =
+      w.axis === 'x'
+        ? state.floorCells.has(cellKey(w.c, w.s))
+        : state.floorCells.has(cellKey(w.s, w.c));
+    if (negIn !== posIn) {
+      const key = w.openingId ?? w.id;
+      const arr = extDoors.get(key) ?? [];
+      arr.push(w);
+      extDoors.set(key, arr);
     }
-
-    out.push({
-      ...doorTpl,
-      zoneId: doorTpl.zoneId || venueId,
-      lockedEssential: true,
-      uv: worldXZToIsoUv(doorWx, doorWz, orthoHeightUnits, aspectRatio),
-    });
   }
+
+  let doorWx = -7.0;
+  let doorWz = 3.0;
+  const firstExt = extDoors.values().next().value;
+  if (firstExt && firstExt.length > 0) {
+    const f0 = firstExt[0];
+    const sMin = Math.min(...firstExt.map((d) => d.s));
+    const sMax = Math.max(...firstExt.map((d) => d.s)) + 1;
+    const mid = 0.5 * (sMin + sMax);
+    doorWx = f0.axis === 'x' ? f0.c : mid;
+    doorWz = f0.axis === 'x' ? mid : f0.c;
+  } else if (state.floorCells.size > 0) {
+    // Fallback: pick southwesternmost floor edge so the player is never trapped
+    let bestScore = -Infinity;
+    for (const ck of state.floorCells) {
+      const [gx, gz] = ck.split(',').map(Number);
+      const score = gz - gx;
+      if (score > bestScore) {
+        bestScore = score;
+        doorWx = gx + 0.5;
+        doorWz = gz + 0.5;
+      }
+    }
+  }
+
+  out.push({
+    ...doorTpl,
+    iconKind: 'door_exit',
+    zoneId: doorTpl.zoneId || venueId,
+    lockedEssential: true,
+    uv: worldXZToIsoUv(doorWx, doorWz, orthoHeightUnits, aspectRatio),
+  });
 
   return out;
 }
 
 /**
- * Resolves a safe walkable floor tile center inside the custom loft layout
- * so the protagonist chibi never spawns trapped inside a remodeled wall or furniture piece.
+ * Resolves a safe walkable floor tile center inside the venue layout
+ * so the protagonist chibi never spawns inside a wall, doorway hazard, or solid furniture footprint.
  */
 export function resolveSafeLoftSpawnXZ(
   state: SimsBuildState,
   preferredXZ: readonly [number, number] = [-1.5, 0.5]
 ): [number, number] {
+  const bounds =
+    state.bounds ??
+    (state.venueId || state.gridTier
+      ? resolveVenueGridBounds(state.venueId, state.gridTier)
+      : BUILD_GRID_TIERS.S);
+
   const propBoxes = state.props
     .map((p) => {
-      if (p.hostPropId || p.floorY > 0.01) return null;
+      const isElevatedChild =
+        (Boolean(p.hostPropId) && p.surfaceKind !== 'floor_rug') || p.floorY > 0.06;
+      if (isElevatedChild) return null;
       const meta = resolveSpriteMeta(p.catalogId, p.yawDeg);
       if (!meta) return null;
+      const providedSurf = resolvePropProvidedSurface(p.catalogId, meta.labelZh);
+      if (providedSurf?.surfaceKind === 'floor_rug') return null;
       return {
         x0: p.wx - meta.sizeX_m * 0.5 - 0.25,
         x1: p.wx + meta.sizeX_m * 0.5 + 0.25,
@@ -347,13 +510,28 @@ export function resolveSafeLoftSpawnXZ(
     })
     .filter((b): b is NonNullable<typeof b> => b !== null);
 
-  let bestClear: [number, number] | null = null;
-  let bestClearDist = Infinity;
+  const wallBoxes: Array<{ x0: number; x1: number; z0: number; z1: number }> = [];
+  for (const w of Object.values(state.walls)) {
+    if (w.kind === 'door') continue;
+    if (w.axis === 'x') {
+      wallBoxes.push({ x0: w.c - 0.22, x1: w.c + 0.22, z0: w.s - 0.05, z1: w.s + 1.05 });
+    } else {
+      wallBoxes.push({ x0: w.s - 0.05, x1: w.s + 1.05, z0: w.c - 0.22, z1: w.c + 0.22 });
+    }
+  }
+
+  let bestSafe: [number, number] | null = null;
+  let bestSafeScore = Infinity;
+  let bestPropClear: [number, number] | null = null;
+  let bestPropClearScore = Infinity;
   let bestAny: [number, number] = [preferredXZ[0], preferredXZ[1]];
   let bestAnyDist = Infinity;
 
   for (const ck of state.floorCells) {
     const [gx, gz] = ck.split(',').map(Number);
+    if (gx < bounds.minX || gx >= bounds.maxX || gz < bounds.minZ || gz >= bounds.maxZ) {
+      continue;
+    }
     const cx = gx + 0.5;
     const cz = gz + 0.5;
     const dist = Math.hypot(cx - preferredXZ[0], cz - preferredXZ[1]);
@@ -361,21 +539,27 @@ export function resolveSafeLoftSpawnXZ(
       bestAnyDist = dist;
       bestAny = [cx, cz];
     }
-    const nearBackWall = Array.from(state.floorCells).some((other) => {
-      const [ox, oz] = other.split(',').map(Number);
-      return (ox === gx - 1 && oz === gz && !state.floorCells.has(`${gx - 1},${gz}`)) ||
-        (oz === gz - 1 && ox === gx && !state.floorCells.has(`${gx},${gz - 1}`));
-    });
+
+    const inWall = wallBoxes.some((b) => cx >= b.x0 && cx <= b.x1 && cz >= b.z0 && cz <= b.z1);
+    const inProp = propBoxes.some((b) => cx >= b.x0 && cx <= b.x1 && cz >= b.z0 && cz <= b.z1);
+    if (inWall || inProp) continue;
+
     const backWallPenalty =
-      (!state.floorCells.has(`${gx - 1},${gz}`) || !state.floorCells.has(`${gx},${gz - 1}`) || nearBackWall)
+      !state.floorCells.has(`${gx - 1},${gz}`) || !state.floorCells.has(`${gx},${gz - 1}`)
         ? 0.48
         : 0;
-    const blocked = propBoxes.some((b) => cx >= b.x0 && cx <= b.x1 && cz >= b.z0 && cz <= b.z1);
-    if (!blocked && dist + backWallPenalty < bestClearDist) {
-      bestClearDist = dist + backWallPenalty;
-      bestClear = [cx, cz];
+    const score = dist + backWallPenalty;
+    if (score < bestPropClearScore) {
+      bestPropClearScore = score;
+      bestPropClear = [cx, cz];
+    }
+
+    const inDoorHazard = violatesDoorwayClearance(state.walls, cx, cz, 0.5, 0.5, 0.9);
+    if (!inDoorHazard && score < bestSafeScore) {
+      bestSafeScore = score;
+      bestSafe = [cx, cz];
     }
   }
 
-  return bestClear ?? bestAny;
+  return bestSafe ?? bestPropClear ?? bestAny;
 }
