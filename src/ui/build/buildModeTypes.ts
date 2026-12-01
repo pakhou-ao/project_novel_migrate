@@ -1,5 +1,6 @@
 import { BUILD_MODE_MANIFEST, BUILD_PROP_URLS, type BuildPropUrls } from './generatedBuildModeAssets.ts';
 import {
+  BUILD_GRID_TIERS,
   GRID_MIN,
   GRID_MAX,
   GRID_SPAN,
@@ -10,9 +11,15 @@ import {
   TIME_PRESET_LIGHTING,
   resolveOpeningPresetItem,
   resolveOpeningMeta,
+  resolvePropPlaceableSurfaces,
+  resolvePropProvidedSurface,
+  resolveSurfacePlacement,
+  resolveVenueGridBounds,
   cellKey,
   parseCellKey,
   wallId,
+  type BuildGridBounds,
+  type BuildVenueTier,
   type BuildToolKind,
   type WallCutawayMode,
   type TimeOfDayPreset,
@@ -34,7 +41,13 @@ import {
   type SimsBuildState,
 } from './buildModeCoreTypes.ts';
 
+import {
+  resolvePropInteractionSpec,
+  violatesDoorwayClearance,
+} from './furnitureV2Contract.ts';
+
 export {
+  BUILD_GRID_TIERS,
   GRID_MIN,
   GRID_MAX,
   GRID_SPAN,
@@ -45,10 +58,28 @@ export {
   TIME_PRESET_LIGHTING,
   resolveOpeningPresetItem,
   resolveOpeningMeta,
+  resolvePropPlaceableSurfaces,
+  resolvePropProvidedSurface,
+  resolveSurfacePlacement,
+  resolveVenueGridBounds,
   cellKey,
   parseCellKey,
   wallId,
 };
+
+export type { BuildGridBounds, BuildVenueTier };
+
+export function resolveEffectiveGridBounds(
+  state: Pick<SimsBuildState, 'bounds' | 'venueId' | 'gridTier'>,
+  override?: BuildGridBounds
+): BuildGridBounds {
+  if (override) return override;
+  if (state.bounds) return state.bounds;
+  if (state.venueId || state.gridTier) {
+    return resolveVenueGridBounds(state.venueId, state.gridTier);
+  }
+  return BUILD_GRID_TIERS.S;
+}
 
 export type {
   BuildToolKind,
@@ -118,6 +149,7 @@ export function detectRoomsAndMaterials(state: SimsBuildState): {
   rooms: DetectedRoomRegion[];
   cellToRoom: Map<string, DetectedRoomRegion>;
 } {
+  const gridBounds = resolveEffectiveGridBounds(state);
   const visited = new Set<string>();
   const rawComponents: Array<{ cells: Array<[number, number]>; seedKey: string; minX: number; minZ: number; maxX: number; maxZ: number }> = [];
   const roomIds = state.cellRoomIds;
@@ -153,7 +185,7 @@ export function detectRoomsAndMaterials(state: SimsBuildState): {
         [cx, cz + 1, wallId('z', cz + 1, cx)],
       ];
       for (const [nx, nz, wid] of neighbors) {
-        if (nx < GRID_MIN || nx >= GRID_MAX || nz < GRID_MIN || nz >= GRID_MAX) continue;
+        if (nx < gridBounds.minX || nx >= gridBounds.maxX || nz < gridBounds.minZ || nz >= gridBounds.maxZ) continue;
         const nk = cellKey(nx, nz);
         if (visited.has(nk) || !state.floorCells.has(nk)) continue;
         if (state.walls[wid]) continue;
@@ -317,8 +349,8 @@ export function createStarterBuildState(): SimsBuildState {
       instanceId: 'starter_f003',
       catalogId: 'f003_hinoki_cold_plunge_barrel',
       yawDeg: 0,
-      wx: 4.0,
-      wz: -2.0,
+      wx: 4.6,
+      wz: -2.6,
       floorY: 0.0,
     },
     {
@@ -344,6 +376,7 @@ export function canPlacePropAt(
 ): boolean {
   const meta = resolveSpriteMeta(catalogId, yawDeg);
   if (!meta) return false;
+  const gridBounds = resolveEffectiveGridBounds(state);
   const hx = meta.sizeX_m * 0.46;
   const hz = meta.sizeZ_m * 0.46;
   const x0 = wx - hx;
@@ -351,8 +384,61 @@ export function canPlacePropAt(
   const z0 = wz - hz;
   const z1 = wz + hz;
 
-  if (x0 < GRID_MIN + 0.05 || x1 > GRID_MAX - 0.05 || z0 < GRID_MIN + 0.05 || z1 > GRID_MAX - 0.05) {
+  if (
+    x0 < gridBounds.minX + 0.05 ||
+    x1 > gridBounds.maxX - 0.05 ||
+    z0 < gridBounds.minZ + 0.05 ||
+    z1 > gridBounds.maxZ - 0.05
+  ) {
     return false;
+  }
+
+  const existingSelf = ignoreInstanceId
+    ? state.props.find((p) => p.instanceId === ignoreInstanceId)
+    : undefined;
+  const isUntouchedLegacyLoftSeed = Boolean(
+    existingSelf &&
+      existingSelf.instanceId.startsWith('loft_') &&
+      Math.abs(existingSelf.wx - wx) < 1e-3 &&
+      Math.abs(existingSelf.wz - wz) < 1e-3 &&
+      existingSelf.yawDeg === yawDeg
+  );
+
+  // Enforce 1.5m doorway circulation guard for props declaring doorwayClearanceM > 0
+  const interactionSpec = resolvePropInteractionSpec(catalogId);
+  if (
+    !isUntouchedLegacyLoftSeed &&
+    interactionSpec.doorwayClearanceM > 0 &&
+    violatesDoorwayClearance(
+      state.walls,
+      wx,
+      wz,
+      meta.sizeX_m,
+      meta.sizeZ_m,
+      interactionSpec.doorwayClearanceM
+    )
+  ) {
+    return false;
+  }
+
+  // Surface-stacked child props (hostPropId / floorY > 0.01) validate via resolveSurfacePlacement
+  if (existingSelf) {
+    if (
+      existingSelf &&
+      (Boolean(existingSelf.hostPropId) || existingSelf.floorY > 0.01) &&
+      existingSelf.surfaceKind !== 'floor_rug'
+    ) {
+      const surfCheck = resolveSurfacePlacement(
+        state,
+        catalogId,
+        yawDeg,
+        wx,
+        wz,
+        resolveSpriteMeta,
+        ignoreInstanceId
+      );
+      if (surfCheck.valid) return true;
+    }
   }
 
   // Must sit completely on existing floor cells
@@ -378,11 +464,43 @@ export function canPlacePropAt(
     }
   }
 
-  // Must not overlap existing furniture footprints
+  const candProvided = resolvePropProvidedSurface(catalogId, meta.labelZh);
+  const candIsRug = candProvided?.surfaceKind === 'floor_rug';
+  const candPlaceable = resolvePropPlaceableSurfaces(
+    catalogId,
+    meta.labelZh,
+    meta.isLamp,
+    meta.sizeX_m * 0.5,
+    meta.sizeZ_m * 0.5
+  );
+  const candCanSitOnRug = candPlaceable.includes('floor_rug');
+
+  // Must not overlap existing floor furniture footprints (with floor_rug co-occupancy & elevated child skip)
   for (const other of state.props) {
     if (other.instanceId === ignoreInstanceId) continue;
+    const otherIsElevatedChild =
+      (Boolean(other.hostPropId) && other.surfaceKind !== 'floor_rug') || other.floorY > 0.06;
+    if (otherIsElevatedChild) continue;
+
     const om = resolveSpriteMeta(other.catalogId, other.yawDeg);
     if (!om) continue;
+
+    const otherProvided = resolvePropProvidedSurface(other.catalogId, om.labelZh);
+    const otherIsRug = otherProvided?.surfaceKind === 'floor_rug';
+    if (otherIsRug && !candIsRug && candCanSitOnRug) {
+      continue;
+    }
+    if (candIsRug && !otherIsRug) {
+      const otherPlaceable = resolvePropPlaceableSurfaces(
+        other.catalogId,
+        om.labelZh,
+        om.isLamp,
+        om.sizeX_m * 0.5,
+        om.sizeZ_m * 0.5
+      );
+      if (otherPlaceable.includes('floor_rug')) continue;
+    }
+
     const ox0 = other.wx - om.sizeX_m * 0.44;
     const ox1 = other.wx + om.sizeX_m * 0.44;
     const oz0 = other.wz - om.sizeZ_m * 0.44;
@@ -393,29 +511,36 @@ export function canPlacePropAt(
 }
 
 /**
- * Flood-fills from outside the build lot (`GRID_MIN-1..GRID_MAX`) across non-walled edges;
- * any empty cell unreachable from outside is enclosed by walls and automatically becomes floor.
+ * Flood-fills from outside the build lot (`bounds.minX-1..bounds.maxX`, `bounds.minZ-1..bounds.maxZ`)
+ * across non-walled edges; any empty cell unreachable from outside becomes floor.
  */
 export function fillEnclosedFloorCells(
   floorCells: ReadonlySet<string>,
-  walls: Readonly<Record<string, WallSegmentSpec>>
+  walls: Readonly<Record<string, WallSegmentSpec>>,
+  bounds: BuildGridBounds = BUILD_GRID_TIERS.S
 ): Set<string> {
-  const outMin = GRID_MIN - 1;
-  const outMax = GRID_MAX;
+  const minX = bounds.minX;
+  const maxX = bounds.maxX;
+  const minZ = bounds.minZ;
+  const maxZ = bounds.maxZ;
+  const outMinX = minX - 1;
+  const outMaxX = maxX;
+  const outMinZ = minZ - 1;
+  const outMaxZ = maxZ;
   const outside = new Set<string>();
-  const queue: Array<[number, number]> = [[outMin, outMin]];
-  outside.add(cellKey(outMin, outMin));
+  const queue: Array<[number, number]> = [[outMinX, outMinZ]];
+  outside.add(cellKey(outMinX, outMinZ));
 
   while (queue.length > 0) {
     const [cx, cz] = queue.shift()!;
     const steps: Array<[number, number, string | null]> = [
-      [cx - 1, cz, cx >= GRID_MIN && cx <= GRID_MAX && cz >= GRID_MIN && cz < GRID_MAX ? wallId('x', cx, cz) : null],
-      [cx + 1, cz, cx + 1 >= GRID_MIN && cx + 1 <= GRID_MAX && cz >= GRID_MIN && cz < GRID_MAX ? wallId('x', cx + 1, cz) : null],
-      [cx, cz - 1, cz >= GRID_MIN && cz <= GRID_MAX && cx >= GRID_MIN && cx < GRID_MAX ? wallId('z', cz, cx) : null],
-      [cx, cz + 1, cz + 1 >= GRID_MIN && cz + 1 <= GRID_MAX && cx >= GRID_MIN && cx < GRID_MAX ? wallId('z', cz + 1, cx) : null],
+      [cx - 1, cz, cx >= minX && cx <= maxX && cz >= minZ && cz < maxZ ? wallId('x', cx, cz) : null],
+      [cx + 1, cz, cx + 1 >= minX && cx + 1 <= maxX && cz >= minZ && cz < maxZ ? wallId('x', cx + 1, cz) : null],
+      [cx, cz - 1, cz >= minZ && cz <= maxZ && cx >= minX && cx < maxX ? wallId('z', cz, cx) : null],
+      [cx, cz + 1, cz + 1 >= minZ && cz + 1 <= maxZ && cx >= minX && cx < maxX ? wallId('z', cz + 1, cx) : null],
     ];
     for (const [nx, nz, wid] of steps) {
-      if (nx < outMin || nx > outMax || nz < outMin || nz > outMax) continue;
+      if (nx < outMinX || nx > outMaxX || nz < outMinZ || nz > outMaxZ) continue;
       const nk = cellKey(nx, nz);
       if (outside.has(nk)) continue;
       if (wid && walls[wid]) continue;
@@ -425,8 +550,8 @@ export function fillEnclosedFloorCells(
   }
 
   const nextCells = new Set(floorCells);
-  for (let gx = GRID_MIN; gx < GRID_MAX; gx++) {
-    for (let gz = GRID_MIN; gz < GRID_MAX; gz++) {
+  for (let gx = minX; gx < maxX; gx++) {
+    for (let gz = minZ; gz < maxZ; gz++) {
       const ck = cellKey(gx, gz);
       if (!outside.has(ck)) nextCells.add(ck);
     }
@@ -490,9 +615,28 @@ export function syncWallsFromRoomCells(
   floorCells: ReadonlySet<string>,
   cellRoomIds: Readonly<Record<string, string>>,
   prevWalls: Readonly<Record<string, WallSegmentSpec>>,
-  prevFloorCells: ReadonlySet<string>
+  prevFloorCells: ReadonlySet<string>,
+  bounds: BuildGridBounds = BUILD_GRID_TIERS.S
 ): Record<string, WallSegmentSpec> {
   const nextWalls: Record<string, WallSegmentSpec> = {};
+  let minX = bounds.minX;
+  let maxX = bounds.maxX;
+  let minZ = bounds.minZ;
+  let maxZ = bounds.maxZ;
+  for (const ck of floorCells) {
+    const [gx, gz] = parseCellKey(ck);
+    if (gx < minX) minX = gx;
+    if (gx + 1 > maxX) maxX = gx + 1;
+    if (gz < minZ) minZ = gz;
+    if (gz + 1 > maxZ) maxZ = gz + 1;
+  }
+  for (const ck of prevFloorCells) {
+    const [gx, gz] = parseCellKey(ck);
+    if (gx < minX) minX = gx;
+    if (gx + 1 > maxX) maxX = gx + 1;
+    if (gz < minZ) minZ = gz;
+    if (gz + 1 > maxZ) maxZ = gz + 1;
+  }
 
   const checkEdge = (axis: WallAxis, c: number, s: number, negKey: string, posKey: string) => {
     const rNeg = floorCells.has(negKey) ? (cellRoomIds[negKey] ?? 'r_def') : null;
@@ -513,10 +657,14 @@ export function syncWallsFromRoomCells(
     }
   };
 
-  for (let c = GRID_MIN; c <= GRID_MAX; c++) {
-    for (let s = GRID_MIN; s < GRID_MAX; s++) {
-      checkEdge('x', c, s, cellKey(c - 1, s), cellKey(c, s));
-      checkEdge('z', c, s, cellKey(s, c - 1), cellKey(s, c));
+  for (let cx = minX; cx <= maxX; cx++) {
+    for (let sz = minZ; sz < maxZ; sz++) {
+      checkEdge('x', cx, sz, cellKey(cx - 1, sz), cellKey(cx, sz));
+    }
+  }
+  for (let cz = minZ; cz <= maxZ; cz++) {
+    for (let sx = minX; sx < maxX; sx++) {
+      checkEdge('z', cz, sx, cellKey(sx, cz - 1), cellKey(sx, cz));
     }
   }
 
@@ -555,11 +703,12 @@ export function commitCarvedRoomRect(
   rect: readonly [number, number, number, number],
   newRoomName?: string
 ): { nextState: SimsBuildState; newSeedKey: string } {
+  const gridBounds = resolveEffectiveGridBounds(state);
   const [rawX0, rawZ0, rawX1, rawZ1] = rect;
-  const x0 = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, rawX0));
-  const z0 = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, rawZ0));
-  const x1 = Math.max(x0 + 1, Math.min(GRID_MAX, rawX1));
-  const z1 = Math.max(z0 + 1, Math.min(GRID_MAX, rawZ1));
+  const x0 = Math.max(gridBounds.minX, Math.min(gridBounds.maxX - 1, rawX0));
+  const z0 = Math.max(gridBounds.minZ, Math.min(gridBounds.maxZ - 1, rawZ0));
+  const x1 = Math.max(x0 + 1, Math.min(gridBounds.maxX, rawX1));
+  const z1 = Math.max(z0 + 1, Math.min(gridBounds.maxZ, rawZ1));
 
   const { rooms: prevRooms, cellToRoom: prevCellToRoom } = detectRoomsAndMaterials(state);
   const nextCells = new Set(state.floorCells);
@@ -574,12 +723,21 @@ export function commitCarvedRoomRect(
     }
   }
 
-  const nextWalls = syncWallsFromRoomCells(nextCells, nextCellRoomIds, state.walls, state.floorCells);
+  const nextWalls = syncWallsFromRoomCells(
+    nextCells,
+    nextCellRoomIds,
+    state.walls,
+    state.floorCells,
+    gridBounds
+  );
   const nextStyles: Record<string, RoomStyleAssignment> = {};
   const nextNames: Record<string, string> = {};
 
   // Remap surviving styles/names accurately even if a carved room shifted another room's seedKey
   const { rooms: newRooms } = detectRoomsAndMaterials({
+    venueId: state.venueId,
+    gridTier: state.gridTier,
+    bounds: gridBounds,
     floorCells: nextCells,
     cellRoomIds: nextCellRoomIds,
     walls: nextWalls,
@@ -592,7 +750,9 @@ export function commitCarvedRoomRect(
   for (const nr of newRooms) {
     if (nr.seedKey === newSeedKey) {
       nextStyles[nr.seedKey] = { wallMatId: 'oat_plaster', floorMatId: 'natural_oak' };
-      nextNames[nr.seedKey] = newRoomName?.trim() || `新房間`;
+      if (newRoomName && newRoomName.trim()) {
+        nextNames[nr.seedKey] = newRoomName.trim();
+      }
       continue;
     }
     const sampleCell = nr.cells[0];
@@ -607,6 +767,9 @@ export function commitCarvedRoomRect(
   return {
     newSeedKey,
     nextState: {
+      venueId: state.venueId,
+      gridTier: state.gridTier,
+      bounds: state.bounds,
       floorCells: nextCells,
       cellRoomIds: nextCellRoomIds,
       roomNamesBySeed: nextNames,
@@ -625,6 +788,7 @@ export function demolishWholeRoom(
   state: SimsBuildState,
   targetRoom: DetectedRoomRegion
 ): SimsBuildState {
+  const gridBounds = resolveEffectiveGridBounds(state);
   const nextCells = new Set(state.floorCells);
   const nextCellRoomIds = ensureCellRoomIds(state);
 
@@ -633,7 +797,13 @@ export function demolishWholeRoom(
     delete nextCellRoomIds[ck];
   }
 
-  const nextWalls = syncWallsFromRoomCells(nextCells, nextCellRoomIds, state.walls, state.floorCells);
+  const nextWalls = syncWallsFromRoomCells(
+    nextCells,
+    nextCellRoomIds,
+    state.walls,
+    state.floorCells,
+    gridBounds
+  );
   const nextStyles: Record<string, RoomStyleAssignment> = { ...state.roomStylesBySeed };
   const nextNames: Record<string, string> = { ...(state.roomNamesBySeed ?? {}) };
   delete nextStyles[targetRoom.seedKey];
@@ -645,6 +815,9 @@ export function demolishWholeRoom(
   });
 
   return {
+    venueId: state.venueId,
+    gridTier: state.gridTier,
+    bounds: state.bounds,
     floorCells: nextCells,
     cellRoomIds: nextCellRoomIds,
     roomNamesBySeed: nextNames,
