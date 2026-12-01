@@ -1324,7 +1324,7 @@ async function applySinglePacketWorktreePr({ packet, sourceLabel, flags, hubRoot
   const { hasOrigin, baseRef } = resolveBaseBranchRef(repoRoot, flags);
   cleanupLaneWorktree({ repoRoot, worktreeDir, branchName, deleteBranch: true });
 
-  const wtRes = runGit(["worktree", "add", "-B", branchName, worktreeDir, baseRef], repoRoot);
+  const wtRes = runGit(["-c", "core.autocrlf=false", "worktree", "add", "-B", branchName, worktreeDir, baseRef], repoRoot);
   if (!wtRes.ok) {
     throw new Error(`Failed to create worktree '${branchName}': ${wtRes.output}`);
   }
