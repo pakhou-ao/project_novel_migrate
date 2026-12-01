@@ -23,6 +23,21 @@ import {
 import { createRng, fnv1a32 } from './rng.ts';
 import type { DeterministicRng } from './rng.ts';
 import {
+  acceptAgencyBounty,
+  applyPhysiqueDelta,
+  createInitialAgencyState,
+  createInitialPhysiqueState,
+  interviewForCareer,
+  playCareerGigTurn,
+  shootAgencyPortrait,
+  startAgencyInterviewTour,
+  startCareerGig,
+  syncWeeklyAgencyBounties,
+  trainProtagonistPhysique,
+  unlockFamePerk,
+  unlockPersonalStudioRoom,
+} from './gigEngine.ts';
+import {
   finishVignetteSession,
   playType1SessionAction,
   startAppointmentSession,
@@ -176,6 +191,18 @@ function getMetricValue(state: GameState, metric: string): number {
       return state.economy.debtTrancheStage;
     case 'metNamedCount':
       return Object.values(state.npcs).filter((n) => n.met).length;
+    case 'hiredCareersCount':
+      return state.agency.hiredCareerIds.length;
+    case 'fameTier':
+      return state.agency.fameTier;
+    case 'agencyBountiesCompleted':
+      return state.metrics.agencyBountiesCompleted;
+    case 'unlockedStudioRoomsCount':
+      return state.agency.unlockedStudioRoomIds.length;
+    case 'careerShiftsCompleted':
+      return state.metrics.careerShiftsCompleted;
+    case 'physiquePortraitsCount':
+      return state.metrics.physiquePortraitsCount;
     default:
       return 0;
   }
@@ -256,6 +283,7 @@ function advanceWorldMinutesPipeline(
     );
 
     runReactiveDirectorTick(state, prevClock, rng, registries);
+    syncWeeklyAgencyBounties(state, registries);
 
     // Exhaustion check if awake past 04:30 with very low energy (never Game Over)
     if (
@@ -403,6 +431,9 @@ export function createInitialGameState(
       starRating: initialStarStatus.starRating,
       starScore: initialStarStatus.starScore,
     },
+    physique: createInitialPhysiqueState(registries.gameplay),
+    agency: createInitialAgencyState(seed, registries.gameplay),
+    activeGig: null,
     protagonistStats,
     inventory: { key_spa_deed: 1 },
     shopPurchaseDayKey: clock.dateKey,
@@ -422,6 +453,9 @@ export function createInitialGameState(
       creditorWarningsTriggered: 0,
       entranceCrossingsTriggered: 0,
       appointmentGuardsTriggered: 0,
+      careerShiftsCompleted: 0,
+      agencyBountiesCompleted: 0,
+      physiquePortraitsCount: 0,
     },
     completedQuests: [],
     eventLog: [
@@ -494,6 +528,24 @@ export function dispatchGameAction(
       return res.ok ? commit(true) : commit(false, res.reason);
     }
     return commit(false, 'Finish the active salon session first.');
+  }
+
+  // Active career gig gate
+  if (state.activeGig && !state.activeGig.finished) {
+    if (action.type === 'PLAY_CAREER_GIG_TURN') {
+      const res = playCareerGigTurn(
+        state,
+        action.actionId,
+        action.boostItemId,
+        rng,
+        registries,
+        advanceTime
+      );
+      return res.ok
+        ? commit(true, undefined, res.socialCheck ? { socialCheck: res.socialCheck } : undefined)
+        : commit(false, res.reason);
+    }
+    return commit(false, 'Finish the active career gig first.');
   }
 
   switch (action.type) {
@@ -677,6 +729,10 @@ export function dispatchGameAction(
       state.economy.cash -= cost;
       advanceTime(dur.sitDownMeal, false);
       state.needs.satiety = Math.min(100, state.needs.satiety + needsCfg.satiety.mealGain);
+      const mealFat = registries.gameplay.protagonistPhysique?.mealFatDeltas[action.mealType] ?? 0;
+      if (mealFat !== 0) {
+        applyPhysiqueDelta(state.physique, 0, mealFat, registries.gameplay);
+      }
       upsertMoodlet(state.needs, {
         id: 'buff_well_fed',
         label: '飽足滿足',
@@ -974,6 +1030,11 @@ export function dispatchGameAction(
       if (item.effects?.checkBonusGain) {
         state.needs.prayerLuckUntilMin = state.worldMinutes + 720;
       }
+      if (action.itemId === 'food_herbal_tea') {
+        applyPhysiqueDelta(state.physique, 0, -1.5, registries.gameplay);
+      } else if (action.itemId === 'food_bento_box') {
+        applyPhysiqueDelta(state.physique, 0.5, 2.0, registries.gameplay);
+      }
       return commit(true);
     }
 
@@ -1270,6 +1331,116 @@ export function dispatchGameAction(
       state.salon.starRating = starStatus.starRating;
       state.salon.starScore = starStatus.starScore;
       return commit(true);
+    }
+
+    case 'START_AGENCY_INTERVIEW_TOUR': {
+      const res = startAgencyInterviewTour(state, registries);
+      return res.ok ? commit(true) : commit(false, res.reason);
+    }
+
+    case 'INTERVIEW_FOR_CAREER': {
+      const guard = checkAppointmentGuard(state, 30);
+      if (guard) {
+        state.metrics.appointmentGuardsTriggered += 1;
+        return commit(false, 'Booked salon client waiting; return to spa_hq first.', {
+          guardCode: 'APPOINTMENT_WAITING_GUARD',
+          appointmentId: guard.appointmentId,
+        });
+      }
+      const res = interviewForCareer(
+        state,
+        action.careerId,
+        action.boostItemId,
+        rng,
+        registries,
+        advanceTime
+      );
+      return res.ok
+        ? commit(true, undefined, res.socialCheck ? { socialCheck: res.socialCheck } : undefined)
+        : commit(false, res.reason);
+    }
+
+    case 'SET_PRIMARY_CAREER': {
+      if (!state.agency.hiredCareerIds.includes(action.careerId)) {
+        return commit(false, `Not hired for '${action.careerId}'.`);
+      }
+      state.agency.primaryCareerId = action.careerId;
+      return commit(true);
+    }
+
+    case 'START_CAREER_GIG': {
+      const careerDef = registries.gameplay.careerModules?.catalog.find(
+        (c) => c.id === action.careerId
+      );
+      const estMins = careerDef?.shiftDurationMinutes ?? 60;
+      const guard = checkAppointmentGuard(state, estMins);
+      if (guard) {
+        state.metrics.appointmentGuardsTriggered += 1;
+        return commit(false, 'Scheduled salon appointment conflicts with this shift.', {
+          guardCode: 'APPOINTMENT_WAITING_GUARD',
+          appointmentId: guard.appointmentId,
+        });
+      }
+      const res = startCareerGig(
+        state,
+        action.careerId,
+        action.mode ?? 'venue_shift',
+        action.targetNpcId,
+        action.prepItemIds ?? [],
+        rng,
+        registries
+      );
+      return res.ok ? commit(true) : commit(false, res.reason);
+    }
+
+    case 'PLAY_CAREER_GIG_TURN': {
+      return commit(false, 'No active career gig in progress.');
+    }
+
+    case 'ACCEPT_AGENCY_BOUNTY': {
+      const res = acceptAgencyBounty(state, action.bountyId, registries);
+      return res.ok ? commit(true) : commit(false, res.reason);
+    }
+
+    case 'SHOOT_AGENCY_PORTRAIT': {
+      const shootMins = registries.gameplay.agencyAndFame?.photoshootDurationMinutes ?? 45;
+      const guard = checkAppointmentGuard(state, shootMins);
+      if (guard) {
+        state.metrics.appointmentGuardsTriggered += 1;
+        return commit(false, 'Appointment imminent; cannot start promo photoshoot.', {
+          guardCode: 'APPOINTMENT_WAITING_GUARD',
+          appointmentId: guard.appointmentId,
+        });
+      }
+      const res = shootAgencyPortrait(state, action.boostItemId, rng, registries, advanceTime);
+      return res.ok
+        ? commit(true, undefined, res.socialCheck ? { socialCheck: res.socialCheck } : undefined)
+        : commit(false, res.reason);
+    }
+
+    case 'UNLOCK_FAME_PERK': {
+      const res = unlockFamePerk(state, action.perkId, registries);
+      return res.ok ? commit(true) : commit(false, res.reason);
+    }
+
+    case 'TRAIN_PHYSIQUE': {
+      const tDur =
+        registries.gameplay.protagonistPhysique?.trainingModes[action.focus]?.durationMinutes ?? 45;
+      const guard = checkAppointmentGuard(state, tDur);
+      if (guard) {
+        state.metrics.appointmentGuardsTriggered += 1;
+        return commit(false, 'Appointment imminent; return to salon.', {
+          guardCode: 'APPOINTMENT_WAITING_GUARD',
+          appointmentId: guard.appointmentId,
+        });
+      }
+      const res = trainProtagonistPhysique(state, action.focus, registries, advanceTime);
+      return res.ok ? commit(true) : commit(false, res.reason);
+    }
+
+    case 'UNLOCK_STUDIO_ROOM': {
+      const res = unlockPersonalStudioRoom(state, action.studioRoomId, registries);
+      return res.ok ? commit(true) : commit(false, res.reason);
     }
 
     default:

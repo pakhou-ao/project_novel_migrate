@@ -2,8 +2,8 @@ import type { SocialCheckResult } from './socialCheck.ts';
 
 /**
  * Canonical TypeScript domain types aligned strictly with registry/*.json (gameplay-config v4).
- * Zero abstract AP - all gameplay, travel, needs, presence, bookings, and month-end billing
- * derive from real-calendar `worldMinutes` in 15-minute increments.
+ * Zero abstract AP - all gameplay, travel, needs, presence, bookings, career gigs, agency fame,
+ * 6-grid physique, and month-end billing derive from real-calendar `worldMinutes` in 15-minute increments.
  */
 
 export interface AppearanceRegistry {
@@ -103,6 +103,10 @@ export interface VenuesRegistry {
 export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
 export type SkyIcon = 'dawn' | 'sun' | 'sunset' | 'moon';
 export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'snow';
+export type CareerStatId = 'tech' | 'talk' | 'dom';
+export type PhysiqueMuscleBand = 'low' | 'mid' | 'high';
+export type PhysiqueFatBand = 'lean' | 'thick';
+export type PhysiqueFocusMode = 'weights' | 'cardio' | 'sculpt_stretch';
 
 export interface HospitalityCosts {
   hqMeal: number;
@@ -196,6 +200,91 @@ export interface QuestDef {
     reputation?: number;
     statXp?: { stat: string; xp: number };
   };
+}
+
+export interface CareerActionDef {
+  id: string;
+  label: string;
+  tier: 'basic' | 'intimate';
+  stat: CareerStatId;
+  tags: string[];
+  defenseRelax: number;
+  arousalDelta: number;
+  grantsCombo?: boolean;
+  consumesCombo?: boolean;
+  triggersDiceCheck?: boolean;
+}
+
+export interface CareerModuleDef {
+  id: string;
+  label: string;
+  shortLabel: string;
+  hiringVenueId: string;
+  privateStudioRoomId: string;
+  primaryStat: CareerStatId;
+  secondaryStat: CareerStatId;
+  interviewDifficulty: SocialDifficulty;
+  shiftDurationMinutes: number;
+  maxTurns: number;
+  venueShareRatio: number;
+  studioShareRatio: number;
+  basePayoutRange: [number, number];
+  energyCost: number;
+  hygieneCost: number;
+  tensionDelta: number;
+  physiqueDelta: { muscleDelta: number; fatDelta: number };
+  preferredBodyIds: string[];
+  actions: CareerActionDef[];
+}
+
+export interface AgencyFameTierDef {
+  tier: SalonStarRating;
+  minPoints: number;
+  label: string;
+}
+
+export interface AgencyFamePerkDef {
+  id: string;
+  label: string;
+  minFameTier: SalonStarRating;
+  costPoints: number;
+  effect: string;
+}
+
+export interface AgencyBountyDef {
+  id: string;
+  label: string;
+  careerId: string;
+  preferredBodyIds: string[];
+  minFameTier: SalonStarRating;
+  rewardCash: number;
+  rewardFame: number;
+}
+
+export interface PhysiqueArchetypeDef {
+  id: string;
+  muscleBand: PhysiqueMuscleBand;
+  fatBand: PhysiqueFatBand;
+  bodyId: string;
+  label: string;
+}
+
+export interface PhysiqueTrainingModeDef {
+  durationMinutes: number;
+  energyCost: number;
+  hygieneCost: number;
+  muscleDelta: number;
+  fatDelta: number;
+  statXp?: { stat: CareerStatId; xp: number };
+}
+
+export interface PersonalStudioRoomDef {
+  id: string;
+  label: string;
+  linkedCareerId: string;
+  cost: number;
+  minFameTier: SalonStarRating;
+  repBonus: number;
 }
 
 export interface GameplayConfigRegistry {
@@ -408,6 +497,35 @@ export interface GameplayConfigRegistry {
     milestones: QuestDef[];
     sideGoals: QuestDef[];
   };
+  careerModules?: {
+    allowConcurrentJobs: boolean;
+    starterInterviewUnlockedVenues: string[];
+    catalog: CareerModuleDef[];
+  };
+  agencyAndFame?: {
+    hubVenueId: string;
+    weeklyBountySlots: number;
+    photoshootCost: number;
+    photoshootDurationMinutes: number;
+    photoshootFameGain: number;
+    fameTiers: AgencyFameTierDef[];
+    famePerks: AgencyFamePerkDef[];
+    bountyPool: AgencyBountyDef[];
+  };
+  protagonistPhysique?: {
+    initialMuscleMass: number;
+    initialBodyFat: number;
+    masterAnchorBodyId: string;
+    muscleThresholds: { mid: number; high: number };
+    fatThresholdThick: number;
+    archetypes: PhysiqueArchetypeDef[];
+    trainingModes: Record<PhysiqueFocusMode, PhysiqueTrainingModeDef>;
+    mealFatDeltas: Record<string, number>;
+  };
+  personalStudio?: {
+    hostVenueIds: string[];
+    rooms: PersonalStudioRoomDef[];
+  };
 }
 
 export interface RegistryBundle {
@@ -575,6 +693,54 @@ export interface ActiveSessionState {
   finished: boolean;
 }
 
+export interface ProtagonistPhysiqueState {
+  muscleMass: number;
+  bodyFat: number;
+  currentArchetypeId: string;
+  currentBodyId: string;
+  unlockedBodyIds: string[];
+  portraitShotBodyIds: string[];
+}
+
+export interface ActiveAgencyBounty {
+  bountyId: string;
+  weekIndex: number;
+  status: 'available' | 'accepted' | 'completed';
+}
+
+export interface ProtagonistAgencyState {
+  tourStarted: boolean;
+  primaryCareerId: string | null;
+  hiredCareerIds: string[];
+  famePoints: number;
+  fameTier: SalonStarRating;
+  unlockedPerkIds: string[];
+  unlockedStudioRoomIds: string[];
+  activeBountyWeek: number;
+  weeklyBounties: ActiveAgencyBounty[];
+}
+
+export interface ActiveGigState {
+  careerId: string;
+  mode: 'venue_shift' | 'private_studio';
+  venueId: string;
+  npcId: string | null;
+  npcType: 'romanceable' | 'supporting' | 'extra';
+  turn: number;
+  maxTurns: number;
+  defense: number;
+  arousal: number;
+  enduranceCap: number;
+  sweetSpotCenter: number;
+  hasCombo: boolean;
+  prepItemIds: string[];
+  matchedPhysique: boolean;
+  matchedBountyId: string | null;
+  releasedCount: number;
+  lastReactionCue: string;
+  finished: boolean;
+}
+
 export interface SerializedHomeBuildState {
   version: 1;
   presetId: string;
@@ -630,6 +796,9 @@ export interface GameState {
     starRating: SalonStarRating;
     starScore: number;
   };
+  physique: ProtagonistPhysiqueState;
+  agency: ProtagonistAgencyState;
+  activeGig: ActiveGigState | null;
   protagonistStats: Record<string, { rank: number; xp: number }>;
   inventory: Record<string, number>;
   shopPurchaseDayKey: string;
@@ -649,6 +818,9 @@ export interface GameState {
     creditorWarningsTriggered: number;
     entranceCrossingsTriggered: number;
     appointmentGuardsTriggered: number;
+    careerShiftsCompleted: number;
+    agencyBountiesCompleted: number;
+    physiquePortraitsCount: number;
   };
   completedQuests: string[];
   eventLog: Array<{ worldMinutes: number; dateKey: string; timeHHMM: string; code: string; detail?: Record<string, unknown> }>;
@@ -694,7 +866,23 @@ export type GameAction =
   | { type: 'PLAY_SESSION_ACTION'; actionId: string; implementItemId?: string }
   | { type: 'FINISH_VIGNETTE_SESSION'; tipChoice: 'attentive' | 'standard' }
   | { type: 'PAY_DEBT'; amount: number }
-  | { type: 'SAVE_HOME_BUILD'; homeBuild: SerializedHomeBuildState };
+  | { type: 'SAVE_HOME_BUILD'; homeBuild: SerializedHomeBuildState }
+  | { type: 'START_AGENCY_INTERVIEW_TOUR' }
+  | { type: 'INTERVIEW_FOR_CAREER'; careerId: string; boostItemId?: string }
+  | { type: 'SET_PRIMARY_CAREER'; careerId: string }
+  | {
+      type: 'START_CAREER_GIG';
+      careerId: string;
+      mode?: 'venue_shift' | 'private_studio';
+      targetNpcId?: string;
+      prepItemIds?: string[];
+    }
+  | { type: 'PLAY_CAREER_GIG_TURN'; actionId: string; boostItemId?: string }
+  | { type: 'ACCEPT_AGENCY_BOUNTY'; bountyId: string }
+  | { type: 'SHOOT_AGENCY_PORTRAIT'; boostItemId?: string }
+  | { type: 'UNLOCK_FAME_PERK'; perkId: string }
+  | { type: 'TRAIN_PHYSIQUE'; focus: PhysiqueFocusMode }
+  | { type: 'UNLOCK_STUDIO_ROOM'; studioRoomId: string };
 
 export interface ActionResult {
   state: GameState;
