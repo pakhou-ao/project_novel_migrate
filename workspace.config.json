@@ -1,5 +1,10 @@
 {
   "project": "nagi",
+  "github": {
+    "owner": "pakhou-ao",
+    "repo": "project_novel_migrate",
+    "email": "pakhou.ao@gmail.com"
+  },
   "paths": {
     "registry": "./registry",
     "docs": "./docs",

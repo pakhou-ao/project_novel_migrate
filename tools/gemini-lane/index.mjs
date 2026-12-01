@@ -1009,12 +1009,40 @@ function resolveGhBinary() {
   return null;
 }
 
-function getGhSpawnEnv() {
+function resolveExpectedGithubOwner(repoRoot = WORKSPACE_ROOT) {
+  try {
+    const cfg = loadWorkspaceConfig(fs.existsSync(path.join(repoRoot, "workspace.config.json")) ? repoRoot : WORKSPACE_ROOT);
+    const cfgOwner = String(cfg?.github?.owner || "").trim();
+    if (cfgOwner) return cfgOwner;
+  } catch {
+    // Ignore missing/invalid config and fall back to remote URL parsing
+  }
+  const remoteRes = runGit(["remote", "get-url", "origin"], repoRoot);
+  if (remoteRes.ok) {
+    const m = remoteRes.stdout.trim().match(/github\.com[:/]([^/]+)\//i);
+    if (m && m[1]) return m[1].trim();
+  }
+  return "";
+}
+
+function getGhSpawnEnv(repoRoot = WORKSPACE_ROOT) {
   const env = { ...process.env };
   const ghBin = resolveGhBinary();
   if (!ghBin) return { ghBin: null, env, token: "" };
   let token = (env.GH_TOKEN || env.GITHUB_TOKEN || "").trim();
   if (!token) {
+    const expectedOwner = resolveExpectedGithubOwner(repoRoot);
+    if (expectedOwner) {
+      const tokRes = spawnSync(ghBin, ["auth", "token", "-h", "github.com", "-u", expectedOwner], {
+        env,
+        encoding: "utf8",
+      });
+      if (tokRes.status === 0 && String(tokRes.stdout || "").trim()) {
+        token = String(tokRes.stdout).trim();
+        env.GH_TOKEN = token;
+      }
+      return { ghBin, env, token };
+    }
     const authProbe = spawnSync(ghBin, ["auth", "status"], { env, encoding: "utf8" });
     if (authProbe.status !== 0) {
       const cred = spawnSync("git", ["credential", "fill"], {
@@ -1043,7 +1071,7 @@ function runGit(args, cwd) {
 }
 
 function runGh(args, cwd) {
-  const { ghBin, env, token } = getGhSpawnEnv();
+  const { ghBin, env, token } = getGhSpawnEnv(cwd || WORKSPACE_ROOT);
   if (!ghBin) {
     return {
       ok: false,
