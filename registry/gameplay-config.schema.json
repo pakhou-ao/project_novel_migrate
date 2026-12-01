@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Nagi Mechanism-Agnostic Gameplay Configuration (v4 — Real Calendar & 15-Minute Simulation)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "presentationAndRuntime",
+    "calendarAndTime",
+    "protagonistNeeds",
+    "bookingAndRoutines",
+    "salonOperations",
+    "sessionMechanics",
+    "socialCheck",
+    "relationships",
+    "items",
+    "quests"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 4 },
+    "presentationAndRuntime": { "type": "object" },
+    "calendarAndTime": { "type": "object" },
+    "protagonistNeeds": { "type": "object" },
+    "bookingAndRoutines": { "type": "object" },
+    "salonOperations": { "type": "object" },
+    "sessionMechanics": { "type": "object" },
+    "socialCheck": { "type": "object" },
+    "relationships": { "type": "object" },
+    "items": { "type": "object" },
+    "quests": { "type": "object" }
+  }
+}

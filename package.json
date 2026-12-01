@@ -1,0 +1,30 @@
+{
+  "name": "project-novel",
+  "private": true,
+  "version": "0.3.0-clean",
+  "type": "module",
+  "scripts": {
+    "tool": "node tools/cli.mjs",
+    "status": "node tools/cli.mjs status",
+    "inspect": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json",
+    "smoke": "node tools/cli.mjs qa-smoke --self-test",
+    "gemini:sync": "node tools/cli.mjs gemini-lane sync-packs",
+    "gemini:watch": "node tools/cli.mjs gemini-lane watch --clipboard --run-jobs",
+    "gemini:apply": "node tools/cli.mjs gemini-lane apply --run-jobs"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

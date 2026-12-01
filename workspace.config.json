@@ -1,0 +1,23 @@
+{
+  "project": "nagi",
+  "paths": {
+    "registry": "./registry",
+    "docs": "./docs",
+    "tools": "./tools",
+    "pipelines": "./pipelines",
+    "assetsSrc": "./assets-src",
+    "sandbox": "./sandbox",
+    "logs": "./logs",
+    "dshWorkspace": "D:/project_novel_dsh",
+    "driveHub": "G:/My Drive/Nagi_Hub",
+    "legacySource": "D:/project_novel"
+  },
+  "dsh": {
+    "command": "dsh.cmd",
+    "allowedEnvKeys": [
+      "DEEPSEEK_API_KEY",
+      "ATLASCLOUD_API_KEY",
+      "CIVITAI_API_TOKEN"
+    ]
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Nagi Character Registry (Pipeline-Agnostic & Tag-Mapped)",
+  "type": "object",
+  "required": ["schemaVersion", "protagonist", "npcs"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 2 },
+    "protagonist": { "$ref": "#/$defs/protagonistOrRomanceable" },
+    "npcs": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/romanceableNpc" },
+          { "$ref": "#/$defs/supportingNpc" },
+          { "$ref": "#/$defs/extraTemplate" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "pipelineStatus": {
+      "type": "object",
+      "required": ["stage", "stages", "everydayDisplayReady"],
+      "properties": {
+        "stage": { "type": "string" },
+        "stages": { "type": "object" },
+        "everydayDisplayReady": { "type": "boolean" }
+      }
+    },
+    "appearanceSpec": {
+      "type": "object",
+      "required": ["bodyId", "skinId", "visualDesc", "everydayDesc"],
+      "properties": {
+        "bodyId": { "type": "string", "pattern": "^[ABCD]_(0[1-9]|10)$" },
+        "skinId": { "type": "string", "pattern": "^S(0[1-9]|10)$" },
+        "visualDesc": { "type": "string", "minLength": 1 },
+        "everydayDesc": { "type": "string", "minLength": 1 }
+      }
+    },
+    "characterTags": {
+      "type": "object",
+      "required": ["pos", "ori", "persona"],
+      "properties": {
+        "pos": { "type": "string" },
+        "ori": { "type": "string" },
+        "persona": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "protagonistOrRomanceable": {
+      "type": "object",
+      "required": [
+        "id",
+        "fullName",
+        "displayName",
+        "age",
+        "heightCm",
+        "appearance",
+        "tags",
+        "profile",
+        "revealLevel",
+        "pipelineStatus"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "fullName": { "type": "string", "minLength": 1 },
+        "displayName": { "type": "string", "minLength": 1 },
+        "speakerAliases": { "type": "array", "items": { "type": "string" } },
+        "age": { "type": "integer", "minimum": 18, "maximum": 99 },
+        "heightCm": { "type": "integer", "minimum": 155, "maximum": 200 },
+        "appearance": { "$ref": "#/$defs/appearanceSpec" },
+        "tags": { "$ref": "#/$defs/characterTags" },
+        "profile": { "type": "object" },
+        "voice": { "type": ["object", "null"] },
+        "revealLevel": { "type": "integer", "minimum": 0 },
+        "pipelineStatus": { "$ref": "#/$defs/pipelineStatus" }
+      }
+    },
+    "romanceableNpc": {
+      "allOf": [
+        { "$ref": "#/$defs/protagonistOrRomanceable" },
+        {
+          "properties": { "npcType": { "const": "romanceable" } },
+          "required": ["npcType"]
+        }
+      ]
+    },
+    "supportingNpc": {
+      "type": "object",
+      "required": [
+        "id",
+        "npcType",
+        "fullName",
+        "displayName",
+        "age",
+        "heightCm",
+        "appearance",
+        "profile",
+        "voice",
+        "revealLevel",
+        "pipelineStatus"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "npcType": { "const": "supporting" },
+        "fullName": { "type": "string", "minLength": 1 },
+        "displayName": { "type": "string", "minLength": 1 },
+        "speakerAliases": { "type": "array", "items": { "type": "string" } },
+        "age": { "type": "integer", "minimum": 18, "maximum": 99 },
+        "heightCm": { "type": "integer", "minimum": 155, "maximum": 200 },
+        "appearance": { "$ref": "#/$defs/appearanceSpec" },
+        "profile": { "type": "object" },
+        "voice": { "type": "null" },
+        "revealLevel": { "type": "integer", "minimum": 0 },
+        "pipelineStatus": { "$ref": "#/$defs/pipelineStatus" }
+      }
+    },
+    "extraTemplate": {
+      "type": "object",
+      "required": ["id", "npcType", "fullName", "displayName", "voice", "roleLabels", "situations", "appearance", "pipelineStatus"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^extra_[a-z0-9_]+$" },
+        "npcType": { "const": "extra" },
+        "fullName": { "type": "null" },
+        "displayName": { "type": "null" },
+        "voice": { "type": "null" },
+        "roleLabels": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "situations": { "type": "array", "items": { "type": "string" } },
+        "appearance": {
+          "type": "object",
+          "required": ["hasUniquePortrait", "bodyPool", "skinPool"],
+          "properties": {
+            "hasUniquePortrait": { "const": false },
+            "bodyPool": { "type": "array", "items": { "type": "string" } },
+            "skinPool": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "pipelineStatus": { "$ref": "#/$defs/pipelineStatus" }
+      }
+    }
+  }
+}

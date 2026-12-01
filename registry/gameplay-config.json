@@ -1,0 +1,468 @@
+{
+  "schemaVersion": 4,
+  "presentationAndRuntime": {
+    "narrativePerspective": "second_person_you",
+    "routineEncounterStyle": "concise_micro_choice",
+    "hudClockStyle": "calendar_badge_and_sky_weather_icons",
+    "voiceMode": "deferred_text_first",
+    "playAndDebugChannel": "cloudflare_protected_preview"
+  },
+  "calendarAndTime": {
+    "startMonth": 4,
+    "startDay": 1,
+    "startWeekdayIndex": 0,
+    "startHour": 8,
+    "startMinute": 0,
+    "stepMinutes": 15,
+    "minutesPerDay": 1440,
+    "progressionMode": "action_driven",
+    "initialUnlockedVenues": ["ginza_boss_loft"],
+    "months": [
+      { "month": 1, "short": "Jan", "days": 31, "season": "winter" },
+      { "month": 2, "short": "Feb", "days": 28, "season": "winter" },
+      { "month": 3, "short": "Mar", "days": 31, "season": "spring" },
+      { "month": 4, "short": "Apr", "days": 30, "season": "spring" },
+      { "month": 5, "short": "May", "days": 31, "season": "spring" },
+      { "month": 6, "short": "Jun", "days": 30, "season": "summer" },
+      { "month": 7, "short": "Jul", "days": 31, "season": "summer" },
+      { "month": 8, "short": "Aug", "days": 31, "season": "summer" },
+      { "month": 9, "short": "Sep", "days": 30, "season": "autumn" },
+      { "month": 10, "short": "Oct", "days": 31, "season": "autumn" },
+      { "month": 11, "short": "Nov", "days": 30, "season": "autumn" },
+      { "month": 12, "short": "Dec", "days": 31, "season": "winter" }
+    ],
+    "weatherWeightsBySeason": {
+      "spring": { "clear": 55, "cloudy": 25, "rain": 20, "snow": 0 },
+      "summer": { "clear": 60, "cloudy": 20, "rain": 20, "snow": 0 },
+      "autumn": { "clear": 55, "cloudy": 30, "rain": 15, "snow": 0 },
+      "winter": { "clear": 50, "cloudy": 30, "rain": 10, "snow": 10 }
+    },
+    "annualCalendarEvents": [
+      { "id": "ev_cherry_blossom", "month": 4, "day": 5, "label": "??????" },
+      { "id": "ev_golden_week", "month": 5, "day": 3, "label": "?????" },
+      { "id": "ev_tanabata", "month": 7, "day": 7, "label": "????" },
+      { "id": "ev_summer_fireworks", "month": 8, "day": 10, "label": "???????" },
+      { "id": "ev_halloween", "month": 10, "day": 31, "label": "?????" },
+      { "id": "ev_christmas_eve", "month": 12, "day": 24, "label": "?????" },
+      { "id": "ev_new_year_eve", "month": 12, "day": 31, "label": "????" },
+      { "id": "ev_hatsumode", "month": 1, "day": 1, "label": "????" },
+      { "id": "ev_valentine", "month": 2, "day": 14, "label": "???" }
+    ],
+    "durationsMinutes": {
+      "sameBuildingRoomSwitch": 0,
+      "sameDistrictWalk": 15,
+      "adjacentDistrictTransit": 30,
+      "farDistrictTransit": 45,
+      "rushHourTransitPenalty": 15,
+      "taxiSameOrAdjacent": 15,
+      "taxiFarDistrict": 30,
+      "quickGreetOrShop": 15,
+      "coffeeChat": 30,
+      "sitDownMeal": 45,
+      "loftShower": 15,
+      "sentoBathSoak": 30,
+      "phoneScroll": 15,
+      "selfPractice": 60,
+      "shortNap": 45,
+      "soloUnwind": 30,
+      "supportingSession": 60,
+      "romanceableSession": 90,
+      "majorStoryScene": 90,
+      "clientLobbyEarlyArrival": 15,
+      "clientLobbyPostLinger": 15
+    },
+    "transitAndTaxi": {
+      "trainCurfewStartMinute": 0,
+      "trainCurfewEndMinute": 300,
+      "weekdayRushHours": [[480, 570], [1080, 1170]],
+      "taxiDayFare": 3500,
+      "taxiNightFare": 4200
+    },
+    "venueHoursByCategory": {
+      "flagship": [0, 1440],
+      "living": [0, 1440],
+      "outdoor": [0, 1440],
+      "workplace": [540, 1260],
+      "social_day": [600, 1320],
+      "social_night": [1080, 180],
+      "underground": [1080, 240]
+    },
+    "hospitalityCosts": {
+      "hqMeal": 1800,
+      "cafeMeal": 2200,
+      "sentoBathAndMeal": 2600,
+      "loungeMeal": 4200,
+      "capsuleSleep": 4500,
+      "hotelSleep": 14000
+    }
+  },
+  "protagonistNeeds": {
+    "causesGameOver": false,
+    "defaultAlarmMinuteOfDay": 480,
+    "defaultTargetSleepMinutes": 450,
+    "preAppointmentWakeLeadMinutes": 45,
+    "exhaustionPassOutMinuteOfDay": 270,
+    "energy": {
+      "min": 0,
+      "max": 100,
+      "initial": 85,
+      "decayPer15m": 0.75,
+      "romanceableSessionCost": 12,
+      "supportingSessionCost": 8,
+      "sleepRecoveryPer60m": 12,
+      "shortNapGain": 12,
+      "lowThreshold": 25
+    },
+    "satiety": {
+      "min": 0,
+      "max": 100,
+      "initial": 75,
+      "decayPer15m": 0.9,
+      "mealGain": 60,
+      "snackGain": 30,
+      "lowThreshold": 25
+    },
+    "hygiene": {
+      "min": 0,
+      "max": 100,
+      "initial": 92,
+      "decayPer15m": 0.45,
+      "sessionSweatCost": 18,
+      "showerSetTo": 100,
+      "bathSetTo": 100,
+      "lowThreshold": 35
+    },
+    "tension": {
+      "min": 0,
+      "max": 100,
+      "initial": 15,
+      "gainPer15m": 0.25,
+      "intimateSessionGain": 14,
+      "showerRelief": 12,
+      "bathRelief": 20,
+      "soloUnwindRelief": 45,
+      "focusedRange": [40, 74],
+      "highThreshold": 75
+    }
+  },
+  "bookingAndRoutines": {
+    "allowInstantStreetInviteTeleport": false,
+    "npcAutonomyScope": "all_named_npcs",
+    "npcTimetableDriven": true,
+    "allowSlotCounterProposal": true,
+    "supportingNpcBookingMode": "lightweight_vignette_tip_choice",
+    "multiCharacterEventRule": "curated_timetable_overlap_only",
+    "salonBookingHours": "all_day_24h",
+    "appointmentGuardMode": "warn_or_auto_return_to_salon",
+    "phoneNotificationMode": "non_interrupting_unread_inbox",
+    "phoneReplyWindowMinutes": 240,
+    "scheduleJitterMinutes": [-15, 0, 15],
+    "useVenuePoolRandomness": true,
+    "channels": [
+      {
+        "id": "inbound_phone",
+        "primary": true,
+        "description": "NPC checks own free timetable and sends a non-interrupting phone request; player replies within window or counter-proposes"
+      },
+      {
+        "id": "direct_propose",
+        "primary": false,
+        "description": "Player proposes an upcoming calendar time or joint slot aligned with NPC timetable"
+      },
+      {
+        "id": "fixed_calendar_trigger",
+        "primary": false,
+        "description": "Scheduled seasonal, debt assessment, or story triggers bound to calendar dates and clock windows"
+      }
+    ],
+    "calendarSlotRules": {
+      "minLeadMinutes": 60,
+      "bookingHorizonDaysMax": 14,
+      "cancellationPenalties": { "reputationDelta": -2, "affinityDelta": -2 }
+    }
+  },
+  "salonOperations": {
+    "startingCash": 25000,
+    "walkInVisitorsEnabled": false,
+    "staffRecruitmentEnabled": false,
+    "customDecorPlacementEnabled": false,
+    "baseSessionPayoutRange": [9000, 15000],
+    "debtAndEquity": {
+      "totalPrincipal": 12000000,
+      "assessmentSchedule": "month_end_last_day",
+      "minimumAssessmentInstallment": 220000,
+      "monthlyFixedOverhead": 120000,
+      "missedAssessmentOutcome": "creditor_event_and_penalty",
+      "causesGameOver": false,
+      "targetMinPayoffDays": 180,
+      "tranches": [
+        { "stage": 1, "id": "debt_tranche_1", "amount": 2500000, "unlocks": ["room_expansion_tier_1"] },
+        { "stage": 2, "id": "debt_tranche_2", "amount": 4000000, "unlocks": ["room_expansion_tier_2"] },
+        { "stage": 3, "id": "debt_full_redemption", "amount": 5500000, "unlocks": ["full_store_ownership"] }
+      ]
+    },
+    "reputationRanks": [0, 15, 35, 65, 100],
+    "treatmentFamilies": [
+      {
+        "id": "massage_therapy",
+        "label": "??????",
+        "unlockedByDefault": false,
+        "requiredRoomUpgradeId": "room_basic_massage",
+        "regionalSkillSourceDistricts": ["Z06", "Z04", "Z08"]
+      },
+      {
+        "id": "hydro_bath",
+        "label": "??????",
+        "unlockedByDefault": false,
+        "requiredRoomUpgradeId": "room_hinoki_bath",
+        "regionalSkillSourceDistricts": ["Z01", "Z03"]
+      },
+      {
+        "id": "partition_booth",
+        "label": "????????",
+        "unlockedByDefault": false,
+        "requiredRoomUpgradeId": "room_glory_partition",
+        "regionalSkillSourceDistricts": ["Z02", "Z10"]
+      },
+      {
+        "id": "sensory_control",
+        "label": "??????",
+        "unlockedByDefault": false,
+        "requiredRoomUpgradeId": "room_sensory_suite",
+        "regionalSkillSourceDistricts": ["Z05", "Z06"]
+      }
+    ],
+    "modularRoomUpgrades": [
+      { "id": "room_basic_massage", "label": "?????????", "category": "treatment_room", "cost": 15000, "repBonus": 1, "unlocksTreatmentFamily": "massage_therapy" },
+      { "id": "room_hinoki_bath", "label": "?????????", "category": "treatment_room", "cost": 160000, "repBonus": 4, "unlocksTreatmentFamily": "hydro_bath" },
+      { "id": "room_glory_partition", "label": "?????????", "category": "treatment_room", "cost": 620000, "repBonus": 5, "unlocksTreatmentFamily": "partition_booth" },
+      { "id": "room_sensory_suite", "label": "?????????", "category": "treatment_room", "cost": 880000, "repBonus": 6, "unlocksTreatmentFamily": "sensory_control" },
+      { "id": "fixture_oil_warmer", "label": "????????", "category": "room_fixture", "cost": 85000, "repBonus": 2, "effect": "oil_combo_bonus_plus_1" },
+      { "id": "fixture_bass_audio", "label": "????????", "category": "room_fixture", "cost": 120000, "repBonus": 2, "effect": "initial_defense_relax_plus_1" }
+    ]
+  },
+  "sessionMechanics": {
+    "maxTurns": 7,
+    "hintSubtlety": "subtle_implicit_reaction_only",
+    "allowPrematureBoundaryAttempt": true,
+    "prematureBoundaryOutcome": "strong_rejection_abort_and_heavy_penalty",
+    "defenseGauge": { "poseFlipTurnCost": 1, "towelRemoveTurnCost": 0 },
+    "arousalGauge": {
+      "scaleMin": 0,
+      "scaleMax": 10,
+      "dynamicSweetBandWidth": 2,
+      "releaseOnExceedingClientEnduranceCap": true,
+      "enduranceCapByTier": {
+        "quick": 5,
+        "fast": 6,
+        "normal": 8,
+        "steady": 9,
+        "iron": 10
+      }
+    },
+    "secretExpectationPool": [
+      { "id": "edge_without_release", "label": "??????�??????" },
+      { "id": "avoid_early_release", "label": "??????�?????" },
+      { "id": "deep_relief_before_tease", "label": "????????????????" },
+      { "id": "craves_specific_zone", "label": "???????????????" },
+      { "id": "seeks_special_facility_or_implement", "label": "????????(??/??)???????" }
+    ],
+    "comboBonuses": { "oil": 1, "edge": 1 },
+    "domesticationRule": { "sessionsPerStep": 3, "maxAutoTier": "like" },
+    "affinityTiers": [
+      { "id": "resist", "label": "??", "delta": -2 },
+      { "id": "neutral", "label": "??", "delta": 0 },
+      { "id": "normal", "label": "??", "delta": 1 },
+      { "id": "like", "label": "??", "delta": 1 },
+      { "id": "sensitive", "label": "??", "delta": 2 }
+    ],
+    "somaticTags": [
+      { "id": "neck_shoulder", "label": "??", "group": "body_zone" },
+      { "id": "back_waist", "label": "??", "group": "body_zone" },
+      { "id": "glute_leg", "label": "??", "group": "body_zone" },
+      { "id": "inner_thigh", "label": "????", "group": "body_zone" },
+      { "id": "ear_nape", "label": "??", "group": "body_zone" },
+      { "id": "oil_glide", "label": "??", "group": "massage_method" },
+      { "id": "acupressure", "label": "??", "group": "massage_method" },
+      { "id": "deep_knead", "label": "??", "group": "massage_method" },
+      { "id": "feather_touch", "label": "??", "group": "massage_method" },
+      { "id": "warm_soak", "label": "????", "group": "hydro_method" },
+      { "id": "close_friction", "label": "??", "group": "intimate_contact" },
+      { "id": "hand_work", "label": "??", "group": "intimate_contact" },
+      { "id": "chest_point", "label": "??", "group": "intimate_contact" },
+      { "id": "oral_touch", "label": "??", "group": "intimate_contact" },
+      { "id": "posterior", "label": "??", "group": "intimate_contact" },
+      { "id": "penetration", "label": "????", "group": "intimate_contact" },
+      { "id": "implement_aid", "label": "????", "group": "intimate_contact" },
+      { "id": "gentle", "label": "??", "group": "tempo_style" },
+      { "id": "intense", "label": "??", "group": "tempo_style" },
+      { "id": "edging", "label": "??", "group": "tempo_style" },
+      { "id": "firm_lead", "label": "??", "group": "tempo_style" }
+    ],
+    "actions": [
+      { "id": "warm_oil_back", "familyId": "massage_therapy", "label": "????", "tier": "basic", "tags": ["back_waist", "oil_glide"], "effects": { "defenseRelax": 1, "arousalDelta": 1, "grantsOil": true } },
+      { "id": "neck_acupressure", "familyId": "massage_therapy", "label": "????", "tier": "basic", "tags": ["neck_shoulder", "acupressure"], "effects": { "defenseRelax": 1, "arousalDelta": 0 } },
+      { "id": "glute_knead", "familyId": "massage_therapy", "label": "????", "tier": "basic", "tags": ["glute_leg", "deep_knead"], "effects": { "defenseRelax": 1, "arousalDelta": 1 } },
+      { "id": "ear_caress", "familyId": "massage_therapy", "label": "????", "tier": "basic", "tags": ["ear_nape", "feather_touch"], "effects": { "defenseRelax": 1, "arousalDelta": 1 } },
+      { "id": "inner_thigh_oil", "familyId": "massage_therapy", "label": "??????", "tier": "basic", "tags": ["inner_thigh", "oil_glide"], "effects": { "defenseRelax": 1, "arousalDelta": 2, "consumesOil": true, "grantsOil": true } },
+      { "id": "close_measure", "familyId": "massage_therapy", "label": "??????", "tier": "intimate", "tags": ["close_friction", "gentle"], "effects": { "defenseRelax": 0, "arousalDelta": 2, "consumesOil": true, "revealsSpec": true } },
+      { "id": "oiled_slow_hand", "familyId": "massage_therapy", "label": "????", "tier": "intimate", "tags": ["hand_work", "gentle"], "effects": { "defenseRelax": 0, "arousalDelta": 2, "consumesOil": true, "consumesEdge": true } },
+      { "id": "hinoki_body_wash", "familyId": "hydro_bath", "label": "??????", "tier": "basic", "tags": ["warm_soak", "gentle"], "effects": { "defenseRelax": 2, "arousalDelta": 1 } },
+      { "id": "hand_edging", "familyId": "sensory_control", "label": "??????", "tier": "intimate", "tags": ["hand_work", "edging"], "effects": { "defenseRelax": 0, "arousalDelta": -1, "grantsEdge": true } },
+      { "id": "partition_blind_service", "familyId": "partition_booth", "label": "??????", "tier": "intimate", "tags": ["hand_work", "firm_lead"], "effects": { "defenseRelax": 1, "arousalDelta": 3 } }
+    ]
+  },
+  "socialCheck": {
+    "mode": "dice",
+    "dieSides": 8,
+    "stats": [
+      { "id": "tech", "label": "??", "initialRank": 1 },
+      { "id": "talk", "label": "??", "initialRank": 1 },
+      { "id": "dom", "label": "??", "initialRank": 1 }
+    ],
+    "maxRank": 5,
+    "rankXpThresholds": [3, 4, 5, 6],
+    "difficultyTargets": { "easy": 3, "normal": 2, "hard": 1 },
+    "critRule": { "minSuccessFaces": 6, "orMinStatRank": 5 },
+    "outcomes": { "crit": 2, "success": 1, "fail": -1 },
+    "bonusCaps": { "wellFed": 1, "prayerLuck": 2 }
+  },
+  "relationships": {
+    "sliderVisibility": "hidden",
+    "pervasiveMicroShift": {
+      "enabled": true,
+      "microDeltaRange": [1, 3],
+      "drivesFuturePlotTone": true
+    },
+    "stages": {
+      "maxStage": 4,
+      "pointsPerStage": 5,
+      "regularUnlockScore": 3,
+      "crossroadsScore": 6,
+      "favoriteThresholdCount": 5,
+      "warmIntroCooldownMinutes": 720
+    },
+    "interactionWeights": {
+      "chat": 1.0,
+      "mingle": 1.5,
+      "session": 3.0,
+      "joint_event": 2.5
+    },
+    "impactCaps": {
+      "bidirectionalElevatedCap": 55,
+      "bidirectionalExtremeCap": 100,
+      "unidirectionalNeutralAnchor": 25,
+      "unidirectionalElevatedCap": 60,
+      "unidirectionalExtremeCap": 100,
+      "repeatDecayAfter": 4
+    },
+    "sliders": [
+      { "id": "positionRole", "label": "????", "lowLabel": "???", "highLabel": "???", "min": -100, "max": 100, "default": 25 },
+      { "id": "bondNature", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 15 },
+      { "id": "openness", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 10 },
+      { "id": "exteriorStyle", "label": "????", "lowLabel": "?????", "highLabel": "????", "min": -100, "max": 100, "default": 10 },
+      { "id": "powerLead", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 15 },
+      { "id": "touchIntensity", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 20 },
+      { "id": "teaseTension", "label": "????", "lowLabel": "????", "highLabel": "????", "min": 0, "max": 100, "default": 25 },
+      { "id": "verbalTone", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 25 },
+      { "id": "trustExposure", "label": "????", "lowLabel": "????", "highLabel": "????", "min": 0, "max": 100, "default": 30 },
+      { "id": "possessiveness", "label": "????", "lowLabel": "????", "highLabel": "????", "min": 0, "max": 100, "default": 25 }
+    ]
+  },
+  "items": {
+    "maxSessionPrepSlots": 2,
+    "dailyGiftLimitPerCharacter": 1,
+    "categories": ["food", "gift", "prep", "implement", "key"],
+    "residenceKeyRule": {
+      "category": "key",
+      "scope": "character_residence",
+      "unlocksPrivateVenue": true
+    },
+    "catalog": [
+      { "id": "food_herbal_tea", "label": "???????", "category": "food", "price": 2600, "dailyStock": 2, "shopVenues": ["roastery_cafe", "neon_kampo_pharmacy"], "effects": { "energyGain": 18, "tensionDelta": -5 } },
+      { "id": "food_bento_box", "label": "??????", "category": "food", "price": 2200, "dailyStock": 2, "shopVenues": ["shibuya_yakiniku_house", "neon_yokocho_alley", "roastery_cafe"], "effects": { "mealBuff": true, "satietyGain": 55 } },
+      { "id": "food_menthol_towel", "label": "???????", "category": "food", "price": 3200, "dailyStock": 1, "shopVenues": ["canal_sento", "barber_salon"], "effects": { "hygieneGain": 35, "energyGain": 10 } },
+      { "id": "food_omamori_charm", "label": "???????", "category": "food", "price": 3600, "dailyStock": 1, "shopVenues": ["rural_shrine_stairs"], "effects": { "checkBonusGain": 1 } },
+      { "id": "gift_cedar_perfume", "label": "???????", "category": "gift", "price": 6800, "dailyStock": 2, "shopVenues": ["aroma_boutique"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
+      { "id": "gift_vintage_vinyl", "label": "??????", "category": "gift", "price": 5500, "dailyStock": 2, "shopVenues": ["shibuya_vinyl_shop", "canal_gallery"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
+      { "id": "gift_whey_pack", "label": "????????", "category": "gift", "price": 4800, "dailyStock": 2, "shopVenues": ["shibuya_gym"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
+      { "id": "gift_silk_pocket_square", "label": "???????", "category": "gift", "price": 8500, "dailyStock": 1, "shopVenues": ["bespoke_tailor"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
+      { "id": "gift_single_malt", "label": "??????????", "category": "gift", "price": 9200, "dailyStock": 1, "shopVenues": ["ginza_lounge"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
+      { "id": "prep_bergamot_oil", "label": "????????", "category": "prep", "price": 4500, "dailyStock": 2, "shopVenues": ["aroma_boutique"], "effects": { "grantsOil": true, "defenseRelaxBonus": 1 } },
+      { "id": "prep_kampo_incense", "label": "???????", "category": "prep", "price": 6000, "dailyStock": 2, "shopVenues": ["neon_kampo_pharmacy", "aroma_boutique"], "effects": { "turnBonus": 1, "boostTags": ["back_waist", "glute_leg", "gentle"] } },
+      { "id": "prep_warming_balm", "label": "???????", "category": "prep", "price": 3800, "dailyStock": 2, "shopVenues": ["shibuya_gym", "canal_sento", "cbd_baize_clinic"], "effects": { "boostTags": ["neck_shoulder", "acupressure", "deep_knead"], "tipBonus": 3000 } },
+      { "id": "impl_velvet_cuff", "label": "???????", "category": "implement", "price": 18000, "dailyStock": 1, "shopVenues": ["ginza_fetish_boutique"], "effects": { "grantsEdge": true, "boostTags": ["firm_lead", "edging"] } },
+      { "id": "impl_silicone_sleeve", "label": "????????", "category": "implement", "price": 0, "dailyStock": 0, "shopVenues": [], "effects": { "boostTags": ["implement_aid", "hand_work"] } },
+      { "id": "impl_anatomical_probe", "label": "???????", "category": "implement", "price": 0, "dailyStock": 0, "shopVenues": [], "effects": { "boostTags": ["implement_aid", "posterior"] } },
+      { "id": "key_spa_deed", "label": "�?�??????", "category": "key", "price": 0, "dailyStock": 0, "shopVenues": [] }
+    ]
+  },
+  "quests": {
+    "milestones": [
+      {
+        "id": "quest_settle_bedroom",
+        "kind": "milestone",
+        "phase": "opening",
+        "minDay": 1,
+        "venueId": "ginza_boss_loft",
+        "label": "?????????????",
+        "requirements": [{ "metric": "loftSettledAndHqInspected", "min": 1 }],
+        "rewards": { "cash": 5000 }
+      },
+      {
+        "id": "quest_restore_basic_room",
+        "kind": "milestone",
+        "phase": "opening",
+        "minDay": 2,
+        "venueId": "spa_hq",
+        "label": "?????????�????",
+        "requirements": [{ "metric": "unlockedTreatmentFamiliesCount", "min": 1 }],
+        "rewards": { "reputation": 2 }
+      },
+      {
+        "id": "quest_first_booked_session",
+        "kind": "milestone",
+        "phase": "act1",
+        "minDay": 5,
+        "venueId": "spa_hq",
+        "label": "???????????",
+        "requirements": [{ "metric": "bookedSessionsCompleted", "min": 1 }],
+        "rewards": { "cash": 10000, "reputation": 2 }
+      },
+      {
+        "id": "quest_expand_second_room",
+        "kind": "milestone",
+        "phase": "act1",
+        "minDay": 20,
+        "venueId": "spa_hq",
+        "label": "???????????",
+        "requirements": [{ "metric": "unlockedTreatmentFamiliesCount", "min": 2 }],
+        "rewards": { "reputation": 4 }
+      },
+      {
+        "id": "quest_redeem_debt_tranche_1",
+        "kind": "milestone",
+        "phase": "long_arc",
+        "minDay": 60,
+        "venueId": "spa_hq",
+        "label": "???????????",
+        "requirements": [{ "metric": "debtTrancheStage", "min": 1 }],
+        "rewards": { "reputation": 6 }
+      },
+      {
+        "id": "quest_full_debt_redemption",
+        "kind": "milestone",
+        "phase": "long_arc",
+        "minDay": 180,
+        "venueId": "spa_hq",
+        "label": "??????????�????",
+        "requirements": [{ "metric": "debtTrancheStage", "min": 3 }],
+        "rewards": { "reputation": 15 }
+      }
+    ],
+    "sideGoals": [
+      { "id": "goal_network_builder", "kind": "side", "label": "?????????", "requirements": [{ "metric": "metNamedCount", "min": 10 }], "rewards": { "cash": 15000, "reputation": 3, "statXp": { "stat": "talk", "xp": 3 } } },
+      { "id": "goal_multi_specialty", "kind": "side", "label": "???????????", "requirements": [{ "metric": "unlockedTreatmentFamiliesCount", "min": 3 }], "rewards": { "cash": 30000, "reputation": 5, "statXp": { "stat": "tech", "xp": 3 } } }
+    ]
+  }
+}

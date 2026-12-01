@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "bodyTypes": {
+    "sourceCount": 40,
+    "groups": {
+      "A": { "suffix": "lean", "desc": "Low body-fat crisp lean frame" },
+      "B": { "suffix": "standard", "desc": "Balanced athletic-standard frame" },
+      "C": { "suffix": "midsoft", "desc": "Thick meaty-solid frame" },
+      "D": { "suffix": "soft", "desc": "Soft low-definition frame" }
+    },
+    "items": {
+      "A_01": { "group": "A", "rank": 1, "file": "A_01_lean.png", "buildTag": "slender" },
+      "A_02": { "group": "A", "rank": 2, "file": "A_02_lean.png", "buildTag": "slender" },
+      "A_03": { "group": "A", "rank": 3, "file": "A_03_lean.png", "buildTag": "lean" },
+      "A_04": { "group": "A", "rank": 4, "file": "A_04_lean.png", "buildTag": "lean" },
+      "A_05": { "group": "A", "rank": 5, "file": "A_05_lean.png", "buildTag": "athletic" },
+      "A_06": { "group": "A", "rank": 6, "file": "A_06_lean.png", "buildTag": "athletic" },
+      "A_07": { "group": "A", "rank": 7, "file": "A_07_lean.png", "buildTag": "muscular" },
+      "A_08": { "group": "A", "rank": 8, "file": "A_08_lean.png", "buildTag": "muscular" },
+      "A_09": { "group": "A", "rank": 9, "file": "A_09_lean.png", "buildTag": "heavy" },
+      "A_10": { "group": "A", "rank": 10, "file": "A_10_lean.png", "buildTag": "heavy" },
+      "B_01": { "group": "B", "rank": 1, "file": "B_01_standard.png", "buildTag": "slender" },
+      "B_02": { "group": "B", "rank": 2, "file": "B_02_standard.png", "buildTag": "slender" },
+      "B_03": { "group": "B", "rank": 3, "file": "B_03_standard.png", "buildTag": "lean" },
+      "B_04": { "group": "B", "rank": 4, "file": "B_04_standard.png", "buildTag": "lean" },
+      "B_05": { "group": "B", "rank": 5, "file": "B_05_standard.png", "buildTag": "athletic" },
+      "B_06": { "group": "B", "rank": 6, "file": "B_06_standard.png", "buildTag": "athletic" },
+      "B_07": { "group": "B", "rank": 7, "file": "B_07_standard.png", "buildTag": "muscular" },
+      "B_08": { "group": "B", "rank": 8, "file": "B_08_standard.png", "buildTag": "muscular" },
+      "B_09": { "group": "B", "rank": 9, "file": "B_09_standard.png", "buildTag": "heavy" },
+      "B_10": { "group": "B", "rank": 10, "file": "B_10_standard.png", "buildTag": "heavy" },
+      "C_01": { "group": "C", "rank": 1, "file": "C_01_midsoft.png", "buildTag": "soft" },
+      "C_02": { "group": "C", "rank": 2, "file": "C_02_midsoft.png", "buildTag": "soft" },
+      "C_03": { "group": "C", "rank": 3, "file": "C_03_midsoft.png", "buildTag": "solid" },
+      "C_04": { "group": "C", "rank": 4, "file": "C_04_midsoft.png", "buildTag": "solid" },
+      "C_05": { "group": "C", "rank": 5, "file": "C_05_midsoft.png", "buildTag": "solid" },
+      "C_06": { "group": "C", "rank": 6, "file": "C_06_midsoft.png", "buildTag": "solid" },
+      "C_07": { "group": "C", "rank": 7, "file": "C_07_midsoft.png", "buildTag": "bear" },
+      "C_08": { "group": "C", "rank": 8, "file": "C_08_midsoft.png", "buildTag": "bear" },
+      "C_09": { "group": "C", "rank": 9, "file": "C_09_midsoft.png", "buildTag": "bear" },
+      "C_10": { "group": "C", "rank": 10, "file": "C_10_midsoft.png", "buildTag": "bear" },
+      "D_01": { "group": "D", "rank": 1, "file": "D_01_soft.png", "buildTag": "soft" },
+      "D_02": { "group": "D", "rank": 2, "file": "D_02_soft.png", "buildTag": "soft" },
+      "D_03": { "group": "D", "rank": 3, "file": "D_03_soft.png", "buildTag": "soft" },
+      "D_04": { "group": "D", "rank": 4, "file": "D_04_soft.png", "buildTag": "soft" },
+      "D_05": { "group": "D", "rank": 5, "file": "D_05_soft.png", "buildTag": "bear" },
+      "D_06": { "group": "D", "rank": 6, "file": "D_06_soft.png", "buildTag": "bear" },
+      "D_07": { "group": "D", "rank": 7, "file": "D_07_soft.png", "buildTag": "bear" },
+      "D_08": { "group": "D", "rank": 8, "file": "D_08_soft.png", "buildTag": "bear" },
+      "D_09": { "group": "D", "rank": 9, "file": "D_09_soft.png", "buildTag": "bear" },
+      "D_10": { "group": "D", "rank": 10, "file": "D_10_soft.png", "buildTag": "bear" }
+    }
+  },
+  "skinTones": {
+    "sourceCount": 10,
+    "items": {
+      "S01": { "rank": 1, "litHex": "#FBF1EA", "shdHex": "#D4B2A6", "skinTag": "fair", "desc": "Ultra-pale cool porcelain" },
+      "S02": { "rank": 2, "litHex": "#FAE9DA", "shdHex": "#CAA28E", "skinTag": "fair", "desc": "Pale warm ivory (dummy baseline)" },
+      "S03": { "rank": 3, "litHex": "#F9DFC6", "shdHex": "#C79880", "skinTag": "fair", "desc": "Fair natural ivory" },
+      "S04": { "rank": 4, "litHex": "#F8D5B3", "shdHex": "#C68F72", "skinTag": "natural", "desc": "Warm natural beige" },
+      "S05": { "rank": 5, "litHex": "#F6CAA0", "shdHex": "#C48666", "skinTag": "natural", "desc": "Light sun-kissed beige" },
+      "S06": { "rank": 6, "litHex": "#EEBD8E", "shdHex": "#BC7C5C", "skinTag": "tan", "desc": "Medium wheat tan" },
+      "S07": { "rank": 7, "litHex": "#E4B07E", "shdHex": "#B37252", "skinTag": "tan", "desc": "Warm outdoor tan" },
+      "S08": { "rank": 8, "litHex": "#D69E6D", "shdHex": "#A56446", "skinTag": "tan", "desc": "Deep tan / light bronze" },
+      "S09": { "rank": 9, "litHex": "#C48A5C", "shdHex": "#95563B", "skinTag": "bronze", "desc": "Rich sun bronze" },
+      "S10": { "rank": 10, "litHex": "#AE7249", "shdHex": "#824730", "skinTag": "bronze", "desc": "Deep bronzed umber" }
+    }
+  },
+  "heightScaleRule": {
+    "baselineCm": 178,
+    "deltaPer10Cm": 0.05,
+    "minCm": 155,
+    "maxCm": 200
+  }
+}

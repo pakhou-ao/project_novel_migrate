@@ -1,0 +1,982 @@
+import { BUILD_MODE_MANIFEST, BUILD_PROP_URLS, type BuildPropUrls } from './generatedBuildModeAssets.ts';
+import {
+  GRID_MIN,
+  GRID_MAX,
+  GRID_SPAN,
+  OPENING_CATALOG,
+  WALL_SWATCHES,
+  FLOOR_SWATCHES,
+  DEFAULT_BUILD_SHADING,
+  TIME_PRESET_LIGHTING,
+  resolveOpeningPresetItem,
+  resolveOpeningMeta,
+  cellKey,
+  parseCellKey,
+  wallId,
+  type BuildToolKind,
+  type WallCutawayMode,
+  type TimeOfDayPreset,
+  type BuildDebugViewMode,
+  type WallOpeningKind,
+  type WallAxis,
+  type OpeningPresetId,
+  type OpeningCatalogItem,
+  type WallMatId,
+  type FloorMatId,
+  type MaterialPatternKind,
+  type MaterialSwatchMeta,
+  type WallSegmentSpec,
+  type PlacedBuildProp,
+  type RoomStyleAssignment,
+  type DetectedRoomRegion,
+  type BuildSpriteCatalogEntry,
+  type BuildShadingSettings,
+  type SimsBuildState,
+} from './buildModeCoreTypes.ts';
+
+export {
+  GRID_MIN,
+  GRID_MAX,
+  GRID_SPAN,
+  OPENING_CATALOG,
+  WALL_SWATCHES,
+  FLOOR_SWATCHES,
+  DEFAULT_BUILD_SHADING,
+  TIME_PRESET_LIGHTING,
+  resolveOpeningPresetItem,
+  resolveOpeningMeta,
+  cellKey,
+  parseCellKey,
+  wallId,
+};
+
+export type {
+  BuildToolKind,
+  WallCutawayMode,
+  TimeOfDayPreset,
+  BuildDebugViewMode,
+  WallOpeningKind,
+  WallAxis,
+  OpeningPresetId,
+  OpeningCatalogItem,
+  WallMatId,
+  FloorMatId,
+  MaterialPatternKind,
+  MaterialSwatchMeta,
+  WallSegmentSpec,
+  PlacedBuildProp,
+  RoomStyleAssignment,
+  DetectedRoomRegion,
+  BuildSpriteCatalogEntry,
+  BuildShadingSettings,
+  SimsBuildState,
+};
+
+export interface BuildSpriteManifestMeta {
+  spriteKey: string;
+  catalogId: string;
+  labelZh: string;
+  yawDeg: number;
+  sizePx: number;
+  orthoUnits: number;
+  anchorUv: [number, number];
+  isLamp: boolean;
+  sizeX_m: number;
+  sizeZ_m: number;
+  lights: ReadonlyArray<ReadonlyArray<number>>;
+  proxyVerts: ReadonlyArray<number>;
+  proxyIndices: ReadonlyArray<number>;
+  proxyTriCount: number;
+  urls: BuildPropUrls;
+}
+
+
+export const BUILD_CATALOG: ReadonlyArray<BuildSpriteCatalogEntry> =
+  BUILD_MODE_MANIFEST.catalog as ReadonlyArray<BuildSpriteCatalogEntry>;
+
+export const BUILD_SPRITES_BY_KEY: Readonly<Record<string, BuildSpriteManifestMeta>> = (() => {
+  const raw = BUILD_MODE_MANIFEST.sprites as unknown as Record<string, Omit<BuildSpriteManifestMeta, 'urls'>>;
+  const out: Record<string, BuildSpriteManifestMeta> = {};
+  for (const [skey, meta] of Object.entries(raw)) {
+    const urls = BUILD_PROP_URLS[skey];
+    if (!urls) continue;
+    out[skey] = { ...meta, urls };
+  }
+  return out;
+})();
+
+export function resolveSpriteMeta(catalogId: string, yawDeg: number): BuildSpriteManifestMeta | null {
+  const entry = BUILD_CATALOG.find((c) => c.catalogId === catalogId);
+  if (!entry) return null;
+  const yaw = ((Math.round(yawDeg / 90) * 90) % 360 + 360) % 360;
+  const skey = `${catalogId}__y${yaw}__${entry.theme}`;
+  return BUILD_SPRITES_BY_KEY[skey] ?? null;
+}
+
+
+export function detectRoomsAndMaterials(state: SimsBuildState): {
+  rooms: DetectedRoomRegion[];
+  cellToRoom: Map<string, DetectedRoomRegion>;
+} {
+  const visited = new Set<string>();
+  const rawComponents: Array<{ cells: Array<[number, number]>; seedKey: string; minX: number; minZ: number; maxX: number; maxZ: number }> = [];
+  const roomIds = state.cellRoomIds;
+
+  const sortedCells = Array.from(state.floorCells)
+    .map(parseCellKey)
+    .sort((a, b) => (a[1] !== b[1] ? a[1] - b[1] : a[0] - b[0]));
+
+  for (const [sx, sz] of sortedCells) {
+    const sk = cellKey(sx, sz);
+    if (visited.has(sk)) continue;
+    const queue: Array<[number, number]> = [[sx, sz]];
+    visited.add(sk);
+    const cells: Array<[number, number]> = [];
+    let minX = sx;
+    let minZ = sz;
+    let maxX = sx + 1;
+    let maxZ = sz + 1;
+
+    while (queue.length > 0) {
+      const [cx, cz] = queue.shift()!;
+      const curKey = cellKey(cx, cz);
+      cells.push([cx, cz]);
+      if (cx < minX) minX = cx;
+      if (cz < minZ) minZ = cz;
+      if (cx + 1 > maxX) maxX = cx + 1;
+      if (cz + 1 > maxZ) maxZ = cz + 1;
+
+      const neighbors: Array<[number, number, string]> = [
+        [cx - 1, cz, wallId('x', cx, cz)],
+        [cx + 1, cz, wallId('x', cx + 1, cz)],
+        [cx, cz - 1, wallId('z', cz, cx)],
+        [cx, cz + 1, wallId('z', cz + 1, cx)],
+      ];
+      for (const [nx, nz, wid] of neighbors) {
+        if (nx < GRID_MIN || nx >= GRID_MAX || nz < GRID_MIN || nz >= GRID_MAX) continue;
+        const nk = cellKey(nx, nz);
+        if (visited.has(nk) || !state.floorCells.has(nk)) continue;
+        if (state.walls[wid]) continue;
+        if (roomIds && roomIds[curKey] && roomIds[nk] && roomIds[curKey] !== roomIds[nk]) continue;
+        visited.add(nk);
+        queue.push([nx, nz]);
+      }
+    }
+
+    cells.sort((a, b) => (a[1] !== b[1] ? a[1] - b[1] : a[0] - b[0]));
+    rawComponents.push({
+      cells,
+      seedKey: cellKey(cells[0][0], cells[0][1]),
+      minX,
+      minZ,
+      maxX,
+      maxZ,
+    });
+  }
+
+  const rooms: DetectedRoomRegion[] = [];
+  const cellToRoom = new Map<string, DetectedRoomRegion>();
+
+  rawComponents.forEach((comp, idx) => {
+    let assigned: RoomStyleAssignment | undefined = state.roomStylesBySeed[comp.seedKey];
+    if (!assigned) {
+      for (const [cx, cz] of comp.cells) {
+        const hit = state.roomStylesBySeed[cellKey(cx, cz)];
+        if (hit) {
+          assigned = hit;
+          break;
+        }
+      }
+    }
+    let customName: string | undefined = state.roomNamesBySeed?.[comp.seedKey];
+    if (!customName && state.roomNamesBySeed) {
+      for (const [cx, cz] of comp.cells) {
+        const nm = state.roomNamesBySeed[cellKey(cx, cz)];
+        if (nm) {
+          customName = nm;
+          break;
+        }
+      }
+    }
+    const wallMatId = assigned?.wallMatId ?? (idx % 2 === 0 ? 'oat_plaster' : 'onsen_stone');
+    const floorMatId = assigned?.floorMatId ?? (idx % 2 === 0 ? 'natural_oak' : 'sento_slate');
+    const cset = new Set(comp.cells.map(([cx, cz]) => cellKey(cx, cz)));
+
+    let hasDoorOnEdge = rawComponents.length <= 1;
+    if (!hasDoorOnEdge) {
+      for (const [cx, cz] of comp.cells) {
+        const edgeIds = [
+          wallId('x', cx, cz),
+          wallId('x', cx + 1, cz),
+          wallId('z', cz, cx),
+          wallId('z', cz + 1, cx),
+        ];
+        if (edgeIds.some((eid) => state.walls[eid]?.kind === 'door')) {
+          hasDoorOnEdge = true;
+          break;
+        }
+      }
+    }
+
+    const region: DetectedRoomRegion = {
+      id: `room_${idx + 1}`,
+      seedKey: comp.seedKey,
+      index: idx,
+      labelZh: customName && customName.trim().length > 0 ? customName.trim() : `房間 ${idx + 1}`,
+      customName: customName?.trim() || undefined,
+      hasDoorAccess: hasDoorOnEdge,
+      cells: comp.cells,
+      cellKeys: cset,
+      wallMatId,
+      floorMatId,
+      bounds: [comp.minX, comp.minZ, comp.maxX, comp.maxZ],
+    };
+    rooms.push(region);
+    for (const k of cset) cellToRoom.set(k, region);
+  });
+
+  return { rooms, cellToRoom };
+}
+
+export function createStarterBuildState(): SimsBuildState {
+  const floorCells = new Set<string>();
+  const walls: Record<string, WallSegmentSpec> = {};
+
+  const addRectFloor = (x0: number, z0: number, x1: number, z1: number) => {
+    for (let x = x0; x < x1; x++) {
+      for (let z = z0; z < z1; z++) {
+        floorCells.add(cellKey(x, z));
+      }
+    }
+  };
+  const setWall = (axis: WallAxis, c: number, s: number, kind: WallOpeningKind = 'solid', openingId?: string, openingPart?: 0 | 1) => {
+    const id = wallId(axis, c, s);
+    walls[id] = { id, axis, c, s, kind, openingId, openingPart };
+  };
+
+  // Room 1 (Living Loft: [-7..1) x [-5..4)) & Room 2 (Bath Suite: [1..7) x [-5..4))
+  addRectFloor(-7, -5, 1, 4);
+  addRectFloor(1, -5, 7, 4);
+
+  // Outer perimeter walls around [-7..7] x [-5..4]
+  for (let x = -7; x < 7; x++) {
+    setWall('z', -5, x, 'solid');
+    setWall('z', 4, x, 'solid');
+  }
+  for (let z = -5; z < 4; z++) {
+    setWall('x', -7, z, 'solid');
+    setWall('x', 7, z, 'solid');
+    setWall('x', 1, z, 'solid'); // Partition wall between Loft & Bath
+  }
+
+  // Three 2m panoramic windows on back walls casting crisp sunlight strips across furniture
+  setWall('z', -5, -5, 'window', 'win_loft_1', 0);
+  setWall('z', -5, -4, 'window', 'win_loft_1', 1);
+  setWall('z', -5, -2, 'window', 'win_loft_2', 0);
+  setWall('z', -5, -1, 'window', 'win_loft_2', 1);
+  setWall('x', -7, -2, 'window', 'win_loft_side', 0);
+  setWall('x', -7, -1, 'window', 'win_loft_side', 1);
+  setWall('z', -5, 3, 'window', 'win_bath_1', 0);
+  setWall('z', -5, 4, 'window', 'win_bath_1', 1);
+
+  // One 2m framed interior doorway connecting Living Loft and Bath Suite
+  setWall('x', 1, -1, 'door', 'door_loft_bath', 0);
+  setWall('x', 1, 0, 'door', 'door_loft_bath', 1);
+
+  const roomStylesBySeed: Record<string, RoomStyleAssignment> = {
+    '-7,-5': { wallMatId: 'oat_plaster', floorMatId: 'natural_oak' },
+    '1,-5': { wallMatId: 'onsen_stone', floorMatId: 'sento_slate' },
+  };
+
+  const props: PlacedBuildProp[] = [
+    {
+      instanceId: 'starter_f095',
+      catalogId: 'f095_chesterfield_tufted_sofa_3seat',
+      yawDeg: 0,
+      wx: -3.0,
+      wz: -2.0,
+      floorY: 0.0,
+    },
+    {
+      instanceId: 'starter_f107',
+      catalogId: 'f107_cashmere_throw_lounge_daybed',
+      yawDeg: 270,
+      wx: -5.0,
+      wz: 1.5,
+      floorY: 0.0,
+    },
+    {
+      instanceId: 'starter_f243',
+      catalogId: 'f243_cantilevered_arc_floor_lamp',
+      yawDeg: 90,
+      wx: -0.5,
+      wz: 2.0,
+      floorY: 0.0,
+    },
+    {
+      instanceId: 'starter_f003',
+      catalogId: 'f003_hinoki_cold_plunge_barrel',
+      yawDeg: 0,
+      wx: 4.0,
+      wz: -2.0,
+      floorY: 0.0,
+    },
+    {
+      instanceId: 'starter_f054',
+      catalogId: 'f054_hinoki_cypress_steam_bench',
+      yawDeg: 90,
+      wx: 5.0,
+      wz: 1.8,
+      floorY: 0.0,
+    },
+  ];
+
+  return { floorCells, walls, roomStylesBySeed, props };
+}
+
+export function canPlacePropAt(
+  state: SimsBuildState,
+  catalogId: string,
+  yawDeg: number,
+  wx: number,
+  wz: number,
+  ignoreInstanceId?: string
+): boolean {
+  const meta = resolveSpriteMeta(catalogId, yawDeg);
+  if (!meta) return false;
+  const hx = meta.sizeX_m * 0.46;
+  const hz = meta.sizeZ_m * 0.46;
+  const x0 = wx - hx;
+  const x1 = wx + hx;
+  const z0 = wz - hz;
+  const z1 = wz + hz;
+
+  if (x0 < GRID_MIN + 0.05 || x1 > GRID_MAX - 0.05 || z0 < GRID_MIN + 0.05 || z1 > GRID_MAX - 0.05) {
+    return false;
+  }
+
+  // Must sit completely on existing floor cells
+  const gx0 = Math.floor(x0);
+  const gx1 = Math.floor(x1);
+  const gz0 = Math.floor(z0);
+  const gz1 = Math.floor(z1);
+  for (let gx = gx0; gx <= gx1; gx++) {
+    for (let gz = gz0; gz <= gz1; gz++) {
+      if (!state.floorCells.has(cellKey(gx, gz))) return false;
+    }
+  }
+
+  // Must not straddle interior wall lines
+  for (let cx = gx0 + 1; cx <= gx1; cx++) {
+    for (let gz = gz0; gz <= gz1; gz++) {
+      if (state.walls[wallId('x', cx, gz)]) return false;
+    }
+  }
+  for (let cz = gz0 + 1; cz <= gz1; cz++) {
+    for (let gx = gx0; gx <= gx1; gx++) {
+      if (state.walls[wallId('z', cz, gx)]) return false;
+    }
+  }
+
+  // Must not overlap existing furniture footprints
+  for (const other of state.props) {
+    if (other.instanceId === ignoreInstanceId) continue;
+    const om = resolveSpriteMeta(other.catalogId, other.yawDeg);
+    if (!om) continue;
+    const ox0 = other.wx - om.sizeX_m * 0.44;
+    const ox1 = other.wx + om.sizeX_m * 0.44;
+    const oz0 = other.wz - om.sizeZ_m * 0.44;
+    const oz1 = other.wz + om.sizeZ_m * 0.44;
+    if (x0 < ox1 && x1 > ox0 && z0 < oz1 && z1 > oz0) return false;
+  }
+  return true;
+}
+
+/**
+ * Flood-fills from outside the build lot (`GRID_MIN-1..GRID_MAX`) across non-walled edges;
+ * any empty cell unreachable from outside is enclosed by walls and automatically becomes floor.
+ */
+export function fillEnclosedFloorCells(
+  floorCells: ReadonlySet<string>,
+  walls: Readonly<Record<string, WallSegmentSpec>>
+): Set<string> {
+  const outMin = GRID_MIN - 1;
+  const outMax = GRID_MAX;
+  const outside = new Set<string>();
+  const queue: Array<[number, number]> = [[outMin, outMin]];
+  outside.add(cellKey(outMin, outMin));
+
+  while (queue.length > 0) {
+    const [cx, cz] = queue.shift()!;
+    const steps: Array<[number, number, string | null]> = [
+      [cx - 1, cz, cx >= GRID_MIN && cx <= GRID_MAX && cz >= GRID_MIN && cz < GRID_MAX ? wallId('x', cx, cz) : null],
+      [cx + 1, cz, cx + 1 >= GRID_MIN && cx + 1 <= GRID_MAX && cz >= GRID_MIN && cz < GRID_MAX ? wallId('x', cx + 1, cz) : null],
+      [cx, cz - 1, cz >= GRID_MIN && cz <= GRID_MAX && cx >= GRID_MIN && cx < GRID_MAX ? wallId('z', cz, cx) : null],
+      [cx, cz + 1, cz + 1 >= GRID_MIN && cz + 1 <= GRID_MAX && cx >= GRID_MIN && cx < GRID_MAX ? wallId('z', cz + 1, cx) : null],
+    ];
+    for (const [nx, nz, wid] of steps) {
+      if (nx < outMin || nx > outMax || nz < outMin || nz > outMax) continue;
+      const nk = cellKey(nx, nz);
+      if (outside.has(nk)) continue;
+      if (wid && walls[wid]) continue;
+      outside.add(nk);
+      queue.push([nx, nz]);
+    }
+  }
+
+  const nextCells = new Set(floorCells);
+  for (let gx = GRID_MIN; gx < GRID_MAX; gx++) {
+    for (let gz = GRID_MIN; gz < GRID_MAX; gz++) {
+      const ck = cellKey(gx, gz);
+      if (!outside.has(ck)) nextCells.add(ck);
+    }
+  }
+  return nextCells;
+}
+
+/**
+ * Finds the best centered wall span of width `span` (`1m` or `2m`) around `alongCoord` for placing a door or window.
+ */
+export function resolveCenteredOpeningSpan(
+  walls: Readonly<Record<string, WallSegmentSpec>>,
+  axis: WallAxis,
+  c: number,
+  alongCoord: number,
+  span: 1 | 2 = 2
+): number | null {
+  const sFloor = Math.floor(alongCoord);
+  if (span === 1) {
+    const candidates = [sFloor, sFloor - 1, sFloor + 1];
+    for (const s0 of candidates) {
+      if (walls[wallId(axis, c, s0)]) return s0;
+    }
+    return null;
+  }
+  const sCenter = Math.round(alongCoord - 1.0);
+  const candidates = [sCenter, sCenter - 1, sCenter + 1, sFloor, sFloor - 1];
+  for (const s0 of candidates) {
+    if (walls[wallId(axis, c, s0)] && walls[wallId(axis, c, s0 + 1)]) {
+      return s0;
+    }
+  }
+  return null;
+}
+
+/**
+ * Finds the best centered 2m wall span `[s0, s0 + 1]` around `alongCoord` for placing a door or window.
+ */
+export function resolveCenteredOpeningPair(
+  walls: Readonly<Record<string, WallSegmentSpec>>,
+  axis: WallAxis,
+  c: number,
+  alongCoord: number
+): number | null {
+  return resolveCenteredOpeningSpan(walls, axis, c, alongCoord, 2);
+}
+
+export function ensureCellRoomIds(state: SimsBuildState): Record<string, string> {
+  const { rooms } = detectRoomsAndMaterials(state);
+  const out: Record<string, string> = {};
+  for (const r of rooms) {
+    const tag = (state.cellRoomIds && state.cellRoomIds[r.seedKey]) || `rm_${r.seedKey}`;
+    for (const ck of r.cellKeys) {
+      out[ck] = tag;
+    }
+  }
+  return out;
+}
+
+export function syncWallsFromRoomCells(
+  floorCells: ReadonlySet<string>,
+  cellRoomIds: Readonly<Record<string, string>>,
+  prevWalls: Readonly<Record<string, WallSegmentSpec>>,
+  prevFloorCells: ReadonlySet<string>
+): Record<string, WallSegmentSpec> {
+  const nextWalls: Record<string, WallSegmentSpec> = {};
+
+  const checkEdge = (axis: WallAxis, c: number, s: number, negKey: string, posKey: string) => {
+    const rNeg = floorCells.has(negKey) ? (cellRoomIds[negKey] ?? 'r_def') : null;
+    const rPos = floorCells.has(posKey) ? (cellRoomIds[posKey] ?? 'r_def') : null;
+    if (rNeg === rPos) return;
+    const id = wallId(axis, c, s);
+    const old = prevWalls[id];
+    if (old) {
+      const wasInterior = prevFloorCells.has(negKey) && prevFloorCells.has(posKey);
+      const nowExterior = floorCells.has(negKey) !== floorCells.has(posKey);
+      if (old.kind === 'door' && wasInterior && nowExterior) {
+        nextWalls[id] = { id, axis, c, s, kind: 'solid', cutawayLocked: old.cutawayLocked };
+      } else {
+        nextWalls[id] = { ...old };
+      }
+    } else {
+      nextWalls[id] = { id, axis, c, s, kind: 'solid' };
+    }
+  };
+
+  for (let c = GRID_MIN; c <= GRID_MAX; c++) {
+    for (let s = GRID_MIN; s < GRID_MAX; s++) {
+      checkEdge('x', c, s, cellKey(c - 1, s), cellKey(c, s));
+      checkEdge('z', c, s, cellKey(s, c - 1), cellKey(s, c));
+    }
+  }
+
+  // Seal any orphaned incomplete multi-segment openings after room carve/demolish (keep 1m openings intact)
+  const countByOid = new Map<string, number>();
+  for (const w of Object.values(nextWalls)) {
+    if (w.kind !== 'solid' && w.openingId) {
+      countByOid.set(w.openingId, (countByOid.get(w.openingId) ?? 0) + 1);
+    }
+  }
+  for (const [k, w] of Object.entries(nextWalls)) {
+    if (w.kind !== 'solid' && w.openingId) {
+      const expectedSpan = resolveOpeningMeta(w).span;
+      if ((countByOid.get(w.openingId) ?? 0) < expectedSpan) {
+        nextWalls[k] = {
+          id: w.id,
+          axis: w.axis,
+          c: w.c,
+          s: w.s,
+          kind: 'solid',
+          cutawayLocked: w.cutawayLocked,
+        };
+      }
+    }
+  }
+
+  return nextWalls;
+}
+
+/**
+ * Option A (`覆蓋分割`): Carves `[x0, z0, x1, z1)` into `floorCells`, assigns a new room ID,
+ * and auto-generates sealed perimeter & shared partition walls.
+ */
+export function commitCarvedRoomRect(
+  state: SimsBuildState,
+  rect: readonly [number, number, number, number],
+  newRoomName?: string
+): { nextState: SimsBuildState; newSeedKey: string } {
+  const [rawX0, rawZ0, rawX1, rawZ1] = rect;
+  const x0 = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, rawX0));
+  const z0 = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, rawZ0));
+  const x1 = Math.max(x0 + 1, Math.min(GRID_MAX, rawX1));
+  const z1 = Math.max(z0 + 1, Math.min(GRID_MAX, rawZ1));
+
+  const { rooms: prevRooms, cellToRoom: prevCellToRoom } = detectRoomsAndMaterials(state);
+  const nextCells = new Set(state.floorCells);
+  const nextCellRoomIds = ensureCellRoomIds(state);
+  const newTag = `rm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+
+  for (let gx = x0; gx < x1; gx++) {
+    for (let gz = z0; gz < z1; gz++) {
+      const ck = cellKey(gx, gz);
+      nextCells.add(ck);
+      nextCellRoomIds[ck] = newTag;
+    }
+  }
+
+  const nextWalls = syncWallsFromRoomCells(nextCells, nextCellRoomIds, state.walls, state.floorCells);
+  const nextStyles: Record<string, RoomStyleAssignment> = {};
+  const nextNames: Record<string, string> = {};
+
+  // Remap surviving styles/names accurately even if a carved room shifted another room's seedKey
+  const { rooms: newRooms } = detectRoomsAndMaterials({
+    floorCells: nextCells,
+    cellRoomIds: nextCellRoomIds,
+    walls: nextWalls,
+    roomStylesBySeed: state.roomStylesBySeed,
+    roomNamesBySeed: state.roomNamesBySeed,
+    props: state.props,
+  });
+
+  const newSeedKey = cellKey(x0, z0);
+  for (const nr of newRooms) {
+    if (nr.seedKey === newSeedKey) {
+      nextStyles[nr.seedKey] = { wallMatId: 'oat_plaster', floorMatId: 'natural_oak' };
+      nextNames[nr.seedKey] = newRoomName?.trim() || `新房間`;
+      continue;
+    }
+    const sampleCell = nr.cells[0];
+    const oldRoom = sampleCell ? prevCellToRoom.get(cellKey(sampleCell[0], sampleCell[1])) : undefined;
+    const matchedPrev = oldRoom ?? prevRooms.find((pr) => pr.seedKey === nr.seedKey);
+    if (matchedPrev) {
+      nextStyles[nr.seedKey] = { wallMatId: matchedPrev.wallMatId, floorMatId: matchedPrev.floorMatId };
+      if (matchedPrev.customName) nextNames[nr.seedKey] = matchedPrev.customName;
+    }
+  }
+
+  return {
+    newSeedKey,
+    nextState: {
+      floorCells: nextCells,
+      cellRoomIds: nextCellRoomIds,
+      roomNamesBySeed: nextNames,
+      walls: nextWalls,
+      roomStylesBySeed: nextStyles,
+      props: state.props,
+    },
+  };
+}
+
+/**
+ * Demolishes an entire room cleanly: deletes its floor cells and contained furniture while keeping
+ * shared boundary walls intact as sealed exterior walls for any neighboring rooms.
+ */
+export function demolishWholeRoom(
+  state: SimsBuildState,
+  targetRoom: DetectedRoomRegion
+): SimsBuildState {
+  const nextCells = new Set(state.floorCells);
+  const nextCellRoomIds = ensureCellRoomIds(state);
+
+  for (const ck of targetRoom.cellKeys) {
+    nextCells.delete(ck);
+    delete nextCellRoomIds[ck];
+  }
+
+  const nextWalls = syncWallsFromRoomCells(nextCells, nextCellRoomIds, state.walls, state.floorCells);
+  const nextStyles: Record<string, RoomStyleAssignment> = { ...state.roomStylesBySeed };
+  const nextNames: Record<string, string> = { ...(state.roomNamesBySeed ?? {}) };
+  delete nextStyles[targetRoom.seedKey];
+  delete nextNames[targetRoom.seedKey];
+
+  const nextProps = state.props.filter((p) => {
+    const pCell = cellKey(Math.floor(p.wx), Math.floor(p.wz));
+    return !targetRoom.cellKeys.has(pCell) && nextCells.has(pCell);
+  });
+
+  return {
+    floorCells: nextCells,
+    cellRoomIds: nextCellRoomIds,
+    roomNamesBySeed: nextNames,
+    walls: nextWalls,
+    roomStylesBySeed: nextStyles,
+    props: nextProps,
+  };
+}
+
+// ============================================================================
+// S1 Build Cutaway Persistence, Universal `房間 (N)` Label & Dropdown Indexing
+// (`[原 #12, #22, #24]` / `UI_STANDARD.md` Rule 16)
+// ============================================================================
+
+export const BUILD_CUTAWAY_PREF_STORAGE_KEY = 'nagi_build_cutaway_pref_v1';
+
+export interface BuildCutawayPreference {
+  version: 1;
+  interiorCutaway: boolean;
+  cutawayLocked: boolean;
+  wallCutaway: WallCutawayMode;
+  lockedWallIds: string[];
+}
+
+export const DEFAULT_BUILD_CUTAWAY_PREF: Readonly<BuildCutawayPreference> = {
+  version: 1,
+  interiorCutaway: false,
+  cutawayLocked: false,
+  wallCutaway: 'auto',
+  lockedWallIds: [],
+};
+
+const VALID_WALL_CUTAWAY_MODES: ReadonlySet<string> = new Set<WallCutawayMode>(['down', 'auto', 'up']);
+
+export function serializeBuildCutawayPreference(pref: Partial<BuildCutawayPreference>): string {
+  const interiorCutaway = Boolean(pref.interiorCutaway);
+  const cutawayLocked = pref.cutawayLocked !== undefined ? Boolean(pref.cutawayLocked) : interiorCutaway;
+  const wallCutaway: WallCutawayMode =
+    pref.wallCutaway && VALID_WALL_CUTAWAY_MODES.has(pref.wallCutaway) ? pref.wallCutaway : 'auto';
+  const lockedWallIds = Array.isArray(pref.lockedWallIds)
+    ? Array.from(new Set(pref.lockedWallIds.filter((id): id is string => typeof id === 'string' && id.length > 0))).sort()
+    : [];
+  const normalized: BuildCutawayPreference = {
+    version: 1,
+    interiorCutaway,
+    cutawayLocked,
+    wallCutaway,
+    lockedWallIds,
+  };
+  return JSON.stringify(normalized);
+}
+
+export function deserializeBuildCutawayPreference(raw: string | null | undefined): BuildCutawayPreference {
+  if (!raw || typeof raw !== 'string') {
+    return { ...DEFAULT_BUILD_CUTAWAY_PREF, lockedWallIds: [] };
+  }
+  try {
+    const parsed = JSON.parse(raw) as Partial<BuildCutawayPreference> | null;
+    if (!parsed || typeof parsed !== 'object') {
+      return { ...DEFAULT_BUILD_CUTAWAY_PREF, lockedWallIds: [] };
+    }
+    const interiorCutaway = Boolean(parsed.interiorCutaway);
+    const cutawayLocked = parsed.cutawayLocked !== undefined ? Boolean(parsed.cutawayLocked) : interiorCutaway;
+    const wallCutaway: WallCutawayMode =
+      parsed.wallCutaway && VALID_WALL_CUTAWAY_MODES.has(parsed.wallCutaway) ? parsed.wallCutaway : 'auto';
+    const lockedWallIds = Array.isArray(parsed.lockedWallIds)
+      ? Array.from(new Set(parsed.lockedWallIds.filter((id): id is string => typeof id === 'string' && id.length > 0))).sort()
+      : [];
+    return {
+      version: 1,
+      interiorCutaway,
+      cutawayLocked,
+      wallCutaway,
+      lockedWallIds,
+    };
+  } catch {
+    return { ...DEFAULT_BUILD_CUTAWAY_PREF, lockedWallIds: [] };
+  }
+}
+
+export interface MinimalKeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function getDefaultBrowserStorage(): MinimalKeyValueStorage | null {
+  try {
+    if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis) {
+      const ls = (globalThis as unknown as { localStorage?: MinimalKeyValueStorage }).localStorage;
+      return ls ?? null;
+    }
+  } catch {
+    // Ignore restricted sandbox storage environments
+  }
+  return null;
+}
+
+export function saveBuildCutawayPreferenceToStorage(
+  pref: Partial<BuildCutawayPreference>,
+  storage: MinimalKeyValueStorage | null = getDefaultBrowserStorage()
+): string {
+  const json = serializeBuildCutawayPreference(pref);
+  try {
+    storage?.setItem(BUILD_CUTAWAY_PREF_STORAGE_KEY, json);
+  } catch {
+    // Ignore quota/security exceptions in headless or private mode
+  }
+  return json;
+}
+
+export function loadBuildCutawayPreferenceFromStorage(
+  storage: MinimalKeyValueStorage | null = getDefaultBrowserStorage()
+): BuildCutawayPreference {
+  try {
+    const raw = storage?.getItem(BUILD_CUTAWAY_PREF_STORAGE_KEY) ?? null;
+    return deserializeBuildCutawayPreference(raw);
+  } catch {
+    return { ...DEFAULT_BUILD_CUTAWAY_PREF, lockedWallIds: [] };
+  }
+}
+
+/**
+ * Universal Build Room Count Formatter (`[原 #22]`):
+ * Strictly returns `房間 (${rooms.length})` (e.g. `'房間 (0)'`, `'房間 (3)'`),
+ * NEVER using an individual room's custom name such as `'客廳 (3)'`.
+ */
+export function formatBuildRoomCountLabel(rooms: readonly DetectedRoomRegion[]): string {
+  const count = Array.isArray(rooms) ? rooms.length : 0;
+  return `房間 (${count})`;
+}
+
+// 1. Door vs Window Split Dropdown Filter (`door` vs `window`)
+export type OpeningDropdownKind = 'door' | 'window';
+
+export interface OpeningDropdownGroupMeta {
+  kind: OpeningDropdownKind;
+  labelZh: string;
+  defaultPresetId: OpeningPresetId;
+  presetIds: ReadonlyArray<OpeningPresetId>;
+}
+
+export const OPENING_DROPDOWN_GROUPS: ReadonlyArray<OpeningDropdownGroupMeta> = [
+  {
+    kind: 'door',
+    labelZh: '門扇',
+    defaultPresetId: 'door_2m',
+    presetIds: OPENING_CATALOG.filter((i) => i.kind === 'door').map((i) => i.id),
+  },
+  {
+    kind: 'window',
+    labelZh: '採光窗',
+    defaultPresetId: 'win_2m',
+    presetIds: OPENING_CATALOG.filter((i) => i.kind === 'window').map((i) => i.id),
+  },
+];
+
+export function filterOpeningCatalogByKind(
+  kind: OpeningDropdownKind,
+  catalog: ReadonlyArray<OpeningCatalogItem> = OPENING_CATALOG
+): OpeningCatalogItem[] {
+  return catalog.filter((item) => item.kind === kind);
+}
+
+export function groupOpeningCatalogByKind(
+  catalog: ReadonlyArray<OpeningCatalogItem> = OPENING_CATALOG
+): Readonly<Record<OpeningDropdownKind, OpeningCatalogItem[]>> {
+  return {
+    door: catalog.filter((item) => item.kind === 'door'),
+    window: catalog.filter((item) => item.kind === 'window'),
+  };
+}
+
+// 2. Six Functional Furniture Categories (`treatment / bath / seating / surface / lighting / botanical`)
+export type FurnitureFunctionalCategory =
+  | 'treatment'
+  | 'bath'
+  | 'seating'
+  | 'surface'
+  | 'lighting'
+  | 'botanical';
+
+export interface FurnitureCategoryDropdownMeta {
+  id: FurnitureFunctionalCategory;
+  labelZh: string;
+  shortLabelZh: string;
+  descZh: string;
+}
+
+export const FURNITURE_CATEGORY_DROPDOWN_OPTIONS: ReadonlyArray<FurnitureCategoryDropdownMeta> = [
+  { id: 'treatment', labelZh: '調理設備', shortLabelZh: '調理', descZh: '溫玉熱石床、指壓調理榻與精油推車設備' },
+  { id: 'bath', labelZh: '湯浴水療', shortLabelZh: '湯浴', descZh: '檜木冷水桶、蒸氣桑拿長凳、浴池與盥洗台' },
+  { id: 'seating', labelZh: '坐臥休憩', shortLabelZh: '坐臥', descZh: '拉釦沙發、貴妃躺椅、臥榻床組與單椅坐墊' },
+  { id: 'surface', labelZh: '桌几櫃架', shortLabelZh: '桌櫃', descZh: '圍爐裡茶几、書桌、吧台櫃、屏風與收納層架' },
+  { id: 'lighting', labelZh: '光氛燈具', shortLabelZh: '燈具', descZh: '懸臂立燈、和紙行燈、壁燈與暖光氣氛燈飾' },
+  { id: 'botanical', labelZh: '植栽造景', shortLabelZh: '植栽', descZh: '松柏盆景、室內竹景、苔石花器與綠意植栽' },
+];
+
+const LIGHTING_RE = /(?:lamp|lantern|sconce|pendant|chandelier|light|candle|akari|andon|brazier|spotlight|行燈|立燈|吊燈|壁燈|燈|燭)/i;
+const BOTANICAL_RE = /(?:plant|bonsai|bamboo|fern|moss|tree|ikebana|orchid|palm|planter|botanical|floral|herb|ivy|pine|maple|sakura|terrarium|植栽|盆景|盆栽|竹|苔|花藝|綠植)/i;
+const BATH_RE = /(?:bath|tub|plunge|barrel|onsen|sento|sauna|steam|shower|basin|vanity|faucet|roten|jacuzzi|hinoki_bucket|towel_warmer|湯池|浴池|冷水桶|蒸氣|桑拿|淋浴|湯桶|風呂)/i;
+const TREATMENT_RE = /(?:massage|treatment|shiatsu|acupressure|heated_jade|jade_stone|therapy|physio|stretcher|facial|oil_warmer|aroma_diffuser|trolley|linen_cart|調理|按摩|指壓|熱石|療程|精油推車)/i;
+const SEATING_RE = /(?:sofa|couch|daybed|bed|futon|mattress|chair|armchair|stool|bench|ottoman|lounger|recliner|zabuton|cushion|loveseat|chaise|banquette|tatami_mat|沙發|躺椅|臥榻|床|椅|凳|坐墊)/i;
+
+export function classifyBuildFurnitureCategory(
+  itemOrId: string | (Pick<BuildSpriteCatalogEntry, 'catalogId'> & Partial<Pick<BuildSpriteCatalogEntry, 'labelZh' | 'isLamp'>>)
+): FurnitureFunctionalCategory {
+  if (typeof itemOrId !== 'string' && itemOrId.isLamp) {
+    return 'lighting';
+  }
+  const catalogId = typeof itemOrId === 'string' ? itemOrId : itemOrId.catalogId;
+  const labelZh = typeof itemOrId === 'string' ? '' : (itemOrId.labelZh ?? '');
+  const probe = `${catalogId} ${labelZh}`;
+
+  if (LIGHTING_RE.test(probe)) return 'lighting';
+  if (BOTANICAL_RE.test(probe)) return 'botanical';
+  if (BATH_RE.test(probe)) return 'bath';
+  if (TREATMENT_RE.test(probe)) return 'treatment';
+  if (SEATING_RE.test(probe)) return 'seating';
+  return 'surface';
+}
+
+export function filterBuildCatalogByCategory(
+  category: FurnitureFunctionalCategory | 'all',
+  catalog: ReadonlyArray<BuildSpriteCatalogEntry> = BUILD_CATALOG
+): BuildSpriteCatalogEntry[] {
+  if (category === 'all') return [...catalog];
+  return catalog.filter((entry) => classifyBuildFurnitureCategory(entry) === category);
+}
+
+export function groupBuildCatalogByCategory(
+  catalog: ReadonlyArray<BuildSpriteCatalogEntry> = BUILD_CATALOG
+): Readonly<Record<FurnitureFunctionalCategory, BuildSpriteCatalogEntry[]>> {
+  const grouped: Record<FurnitureFunctionalCategory, BuildSpriteCatalogEntry[]> = {
+    treatment: [],
+    bath: [],
+    seating: [],
+    surface: [],
+    lighting: [],
+    botanical: [],
+  };
+  for (const entry of catalog) {
+    grouped[classifyBuildFurnitureCategory(entry)].push(entry);
+  }
+  return grouped;
+}
+
+// 3. Four-Series Wall & Floor Material Dropdown Descriptors (`[原 #24]`)
+export type MaterialDropdownSeriesId =
+  | 'mineral_plaster'
+  | 'timber_wood'
+  | 'onsen_stone'
+  | 'botanical_woven';
+
+export interface MaterialDropdownSeriesMeta {
+  id: MaterialDropdownSeriesId;
+  labelZh: string;
+  descZh: string;
+  previewHex: string;
+  patternKinds: ReadonlyArray<MaterialPatternKind>;
+  wallMatIds: ReadonlyArray<WallMatId>;
+  floorMatIds: ReadonlyArray<FloorMatId>;
+}
+
+export const MATERIAL_DROPDOWN_SERIES: ReadonlyArray<MaterialDropdownSeriesMeta> = [
+  {
+    id: 'mineral_plaster',
+    labelZh: '礦物灰泥',
+    descZh: '燕麥灰泥、暖白珪藻壁面與細粒米白水磨石地坪，營造清透漫射日光',
+    previewHex: '#E7E0D4',
+    patternKinds: ['plaster', 'terrazzo'],
+    wallMatIds: ['oat_plaster', 'warm_chalk'],
+    floorMatIds: ['cream_terrazzo'],
+  },
+  {
+    id: 'timber_wood',
+    labelZh: '溫潤木作',
+    descZh: '天然檜木格柵護牆與淺橡木、暖檜木、胡桃及白蠟人字實木拼接地坪',
+    previewHex: '#D5BA97',
+    patternKinds: ['wainscot', 'wood'],
+    wallMatIds: ['hinoki_wainscot'],
+    floorMatIds: ['natural_oak', 'warm_hinoki', 'walnut_parquet', 'ash_herringbone'],
+  },
+  {
+    id: 'onsen_stone',
+    labelZh: '湯屋岩磚',
+    descZh: '防潮溫泉青石、墨陶粉牆搭配防滑錢湯霧磚與暖沙洞石大磚',
+    previewHex: '#CBD3D6',
+    patternKinds: ['stone', 'slate'],
+    wallMatIds: ['onsen_stone', 'charcoal_clay'],
+    floorMatIds: ['sento_slate', 'travertine_warm'],
+  },
+  {
+    id: 'botanical_woven',
+    labelZh: '和風草織',
+    descZh: '鼠尾草綠、海霧淺藍、亞麻暖沙壁色搭配無邊青疊蓆編織地墊',
+    previewHex: '#CFDAD3',
+    patternKinds: ['plaster', 'tatami'],
+    wallMatIds: ['sage_mist', 'mist_blue', 'sand_beige'],
+    floorMatIds: ['coastal_tatami'],
+  },
+];
+
+export function resolveWallMaterialSeries(wallMatId: WallMatId): MaterialDropdownSeriesId {
+  const hit = MATERIAL_DROPDOWN_SERIES.find((s) => s.wallMatIds.includes(wallMatId));
+  return hit ? hit.id : 'mineral_plaster';
+}
+
+export function resolveFloorMaterialSeries(floorMatId: FloorMatId): MaterialDropdownSeriesId {
+  const hit = MATERIAL_DROPDOWN_SERIES.find((s) => s.floorMatIds.includes(floorMatId));
+  return hit ? hit.id : 'timber_wood';
+}
+
+export function filterSwatchesByMaterialSeries(
+  seriesId: MaterialDropdownSeriesId | 'all'
+): {
+  walls: MaterialSwatchMeta<WallMatId>[];
+  floors: MaterialSwatchMeta<FloorMatId>[];
+} {
+  if (seriesId === 'all') {
+    return {
+      walls: [...WALL_SWATCHES],
+      floors: [...FLOOR_SWATCHES],
+    };
+  }
+  const series = MATERIAL_DROPDOWN_SERIES.find((s) => s.id === seriesId);
+  if (!series) {
+    return { walls: [], floors: [] };
+  }
+  const wallSet = new Set<WallMatId>(series.wallMatIds);
+  const floorSet = new Set<FloorMatId>(series.floorMatIds);
+  return {
+    walls: WALL_SWATCHES.filter((w) => wallSet.has(w.id)),
+    floors: FLOOR_SWATCHES.filter((f) => floorSet.has(f.id)),
+  };
+}

@@ -1,0 +1,846 @@
+{
+  "schemaVersion": 2,
+  "protagonist": {
+    "id": "boss",
+    "fullName": "浅倉 律",
+    "displayName": "律",
+    "speakerAliases": ["浅倉律", "浅倉"],
+    "age": 22,
+    "heightCm": 176,
+    "appearance": {
+      "bodyId": "A_05",
+      "skinId": "S02",
+      "visualDesc": "深炭海軍分層短髮，眼神沉靜銳利，五官乾淨端正",
+      "everydayDesc": "霧灰素色圓領針織衫配白內搭，無任何店徽或配件"
+    },
+    "tags": {
+      "pos": "vers_top",
+      "ori": "gay",
+      "persona": ["stoic", "caretaker"]
+    },
+    "profile": {
+      "primaryVenue": "spa_hq",
+      "domainRole": "salon_owner"
+    },
+    "voice": {
+      "style": "natural close-mic conversational Japanese, calm and understated"
+    },
+    "revealLevel": 0,
+    "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+  },
+  "npcs": [
+    {
+      "id": "kurokawa",
+      "npcType": "romanceable",
+      "fullName": "黒川 蓮",
+      "displayName": "黒川",
+      "speakerAliases": ["黑川", "黑川蓮", "黒川蓮"],
+      "age": 38,
+      "heightCm": 183,
+      "appearance": {
+        "bodyId": "B_07",
+        "skinId": "S03",
+        "visualDesc": "微帶銀絲的黑髮背頭，修整俐落的淡鬍渣，眉眼深邃冷峻",
+        "everydayDesc": "深炭灰素面立領毛衣，不穿西裝外套與領帶"
+      },
+      "tags": {
+        "pos": "top",
+        "ori": "gay",
+        "persona": ["dominant", "elitist", "stoic"]
+      },
+      "profile": {
+        "primaryVenue": "ginza_lounge",
+        "domainRole": "creditor_patron"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "takumi",
+      "npcType": "romanceable",
+      "fullName": "橘 拓海",
+      "displayName": "拓海",
+      "speakerAliases": ["橘拓海"],
+      "age": 23,
+      "heightCm": 181,
+      "appearance": {
+        "bodyId": "B_06",
+        "skinId": "S06",
+        "visualDesc": "清爽微翹黑棕短髮，陽光爽朗的眉眼，膚色帶健康日曬感",
+        "everydayDesc": "淺灰棉質連帽拉鍊外套配素白圓領T恤"
+      },
+      "tags": {
+        "pos": "vers",
+        "ori": "gay",
+        "persona": ["tsundere", "pure"]
+      },
+      "profile": {
+        "primaryVenue": "shibuya_gym",
+        "domainRole": "athletic_specialist"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "baize",
+      "npcType": "romanceable",
+      "fullName": "白澤",
+      "displayName": "白澤",
+      "speakerAliases": [],
+      "age": 29,
+      "heightCm": 180,
+      "appearance": {
+        "bodyId": "A_05",
+        "skinId": "S01",
+        "visualDesc": "冷白膚色，深靛黑三七分短髮，無框細銀眼鏡，神情冷淡斯文",
+        "everydayDesc": "深藏青素面柔軟針織衫，無白袍與識別證"
+      },
+      "tags": {
+        "pos": "vers_top",
+        "ori": "gay",
+        "persona": ["abstinent", "elitist", "tsundere"]
+      },
+      "profile": {
+        "primaryVenue": "roastery_cafe",
+        "domainRole": "clinical_specialist"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "mika",
+      "npcType": "romanceable",
+      "fullName": "米卡 · 林德",
+      "displayName": "米卡",
+      "speakerAliases": ["ミカ"],
+      "age": 20,
+      "heightCm": 172,
+      "appearance": {
+        "bodyId": "A_02",
+        "skinId": "S02",
+        "visualDesc": "奶茶灰棕柔軟蓬鬆短髮，琥珀色圓眼，氣質乾淨溫和",
+        "everydayDesc": "燕麥色寬鬆素面棉麻長袖襯衫，無畫具與圍裙"
+      },
+      "tags": {
+        "pos": "bottom",
+        "ori": "gay",
+        "persona": ["pure"]
+      },
+      "profile": {
+        "primaryVenue": "canal_gallery",
+        "domainRole": "campus_creative"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "rex",
+      "npcType": "romanceable",
+      "fullName": "雷克斯 · 霍頓",
+      "displayName": "雷克斯",
+      "speakerAliases": [],
+      "age": 35,
+      "heightCm": 186,
+      "appearance": {
+        "bodyId": "C_08",
+        "skinId": "S05",
+        "visualDesc": "濃黑俐落短刺髮配整齊短鬍渣，眉宇粗獷和善",
+        "everydayDesc": "橄欖灰寬鬆長袖華夫格棉衫，不扣最上一顆鈕釦"
+      },
+      "tags": {
+        "pos": "top",
+        "ori": "gay",
+        "persona": ["caretaker", "dominant"]
+      },
+      "profile": {
+        "primaryVenue": "canal_sento",
+        "domainRole": "culinary_veteran"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "leo",
+      "npcType": "romanceable",
+      "fullName": "雷歐 · 佐藤",
+      "displayName": "雷歐",
+      "speakerAliases": [],
+      "age": 26,
+      "heightCm": 178,
+      "appearance": {
+        "bodyId": "A_04",
+        "skinId": "S03",
+        "visualDesc": "銀灰微狼尾層次短髮，單側極簡銀耳環，眼神慵懶帶笑",
+        "everydayDesc": "水洗炭黑寬版素面長袖T恤，不戴耳機與夜場飾品"
+      },
+      "tags": {
+        "pos": "switch",
+        "ori": "bi",
+        "persona": ["flirty", "double_faced"]
+      },
+      "profile": {
+        "primaryVenue": "underground_darkroom",
+        "domainRole": "nightlife_music"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "luoyi",
+      "npcType": "romanceable",
+      "fullName": "洛伊",
+      "displayName": "洛伊",
+      "speakerAliases": [],
+      "age": 27,
+      "heightCm": 177,
+      "appearance": {
+        "bodyId": "A_03",
+        "skinId": "S02",
+        "visualDesc": "柔順黑長髮隨興半束於腦後，輪廓精緻清冷",
+        "everydayDesc": "莫蘭迪灰青色亞麻立領便服襯衫"
+      },
+      "tags": {
+        "pos": "vers_bottom",
+        "ori": "gay",
+        "persona": ["elitist", "tsundere"]
+      },
+      "profile": {
+        "primaryVenue": "aroma_boutique",
+        "domainRole": "luxury_artisan"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "ajun",
+      "npcType": "romanceable",
+      "fullName": "陳 駿",
+      "displayName": "阿駿",
+      "speakerAliases": ["陳駿"],
+      "age": 24,
+      "heightCm": 179,
+      "appearance": {
+        "bodyId": "A_07",
+        "skinId": "S06",
+        "visualDesc": "乾淨俐落寸頭，眉峰微揚，眼神倔強直率",
+        "everydayDesc": "深墨綠拉鍊防風夾克內搭素面黑T恤，無繃帶與護具"
+      },
+      "tags": {
+        "pos": "vers",
+        "ori": "gay",
+        "persona": ["tsundere", "pure"]
+      },
+      "profile": {
+        "primaryVenue": "shibuya_fight_cage",
+        "domainRole": "combat_athlete"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "sou",
+      "npcType": "romanceable",
+      "fullName": "神代 蒼",
+      "displayName": "蒼",
+      "speakerAliases": ["神代蒼"],
+      "age": 31,
+      "heightCm": 182,
+      "appearance": {
+        "bodyId": "A_05",
+        "skinId": "S02",
+        "visualDesc": "自然垂落的黑髮中分瀏海，左眼下有一點小淚痣，笑意溫和",
+        "everydayDesc": "米白色柔軟羅紋高領針織毛衣，褪去夜場華服感"
+      },
+      "tags": {
+        "pos": "switch",
+        "ori": "bi",
+        "persona": ["flirty", "double_faced"]
+      },
+      "profile": {
+        "primaryVenue": "ginza_rival_salon",
+        "domainRole": "hospitality_rival"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "gen",
+      "npcType": "romanceable",
+      "fullName": "九條 玄",
+      "displayName": "玄",
+      "speakerAliases": ["九條玄"],
+      "age": 50,
+      "heightCm": 178,
+      "appearance": {
+        "bodyId": "C_05",
+        "skinId": "S03",
+        "visualDesc": "銀白後梳短髮與修整端正的短白鬍，神態沉穩內斂",
+        "everydayDesc": "深褐色棉麻開襟外套配素色內衫，非神職裝束"
+      },
+      "tags": {
+        "pos": "bottom",
+        "ori": "gay",
+        "persona": ["abstinent", "stoic", "closeted"]
+      },
+      "profile": {
+        "primaryVenue": "rural_shrine_stairs",
+        "domainRole": "traditional_authority"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "kai",
+      "npcType": "romanceable",
+      "fullName": "鳴海 凱",
+      "displayName": "凱",
+      "speakerAliases": ["鳴海凱"],
+      "age": 33,
+      "heightCm": 184,
+      "appearance": {
+        "bodyId": "B_08",
+        "skinId": "S05",
+        "visualDesc": "俐落黑短平頭，濃眉深目配微青鬍茬，神情嚴謹正派",
+        "everydayDesc": "鐵灰色素面牛津布長袖襯衫（扣至領口第二顆），無證件配件"
+      },
+      "tags": {
+        "pos": "vers_bottom",
+        "ori": "straight",
+        "persona": ["abstinent", "closeted", "hidden_m", "stoic"]
+      },
+      "profile": {
+        "primaryVenue": "neon_shinjuku_plaza",
+        "domainRole": "public_investigator"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "julian",
+      "npcType": "romanceable",
+      "fullName": "朱利安 · 洛朗",
+      "displayName": "朱利安",
+      "speakerAliases": ["Julian"],
+      "age": 28,
+      "heightCm": 185,
+      "appearance": {
+        "bodyId": "B_06",
+        "skinId": "S05",
+        "visualDesc": "淺金微捲短髮，藍綠眼眸，五官立體帶自在微笑",
+        "everydayDesc": "海軍藍素面休閒棉質POLO長袖衫"
+      },
+      "tags": {
+        "pos": "switch",
+        "ori": "bi",
+        "persona": ["flirty", "dense"]
+      },
+      "profile": {
+        "primaryVenue": "bay_yacht_club",
+        "domainRole": "maritime_heir"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "tatsu",
+      "npcType": "romanceable",
+      "fullName": "大隈 辰",
+      "displayName": "阿辰",
+      "speakerAliases": ["大隈辰"],
+      "age": 35,
+      "heightCm": 177,
+      "appearance": {
+        "bodyId": "C_09",
+        "skinId": "S07",
+        "visualDesc": "粗獷黑短寸頭配濃密短絡腮鬍，笑容憨直爽朗",
+        "everydayDesc": "深棕色厚磅法蘭絨格紋長袖襯衫，無頭巾與工作圍裙"
+      },
+      "tags": {
+        "pos": "bottom",
+        "ori": "gay",
+        "persona": ["caretaker", "pure"]
+      },
+      "profile": {
+        "primaryVenue": "bay_seawall_lighthouse",
+        "domainRole": "harbor_veteran"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "minato",
+      "npcType": "romanceable",
+      "fullName": "早川 湊",
+      "displayName": "湊",
+      "speakerAliases": ["早川湊"],
+      "age": 30,
+      "heightCm": 175,
+      "appearance": {
+        "bodyId": "D_02",
+        "skinId": "S02",
+        "visualDesc": "微長黑髮瀏海配黑細框眼鏡，眼下帶淡淡疲倦感，氣質溫吞內斂",
+        "everydayDesc": "淺石板藍素面針織毛衣內搭白領襯衫，不打領帶"
+      },
+      "tags": {
+        "pos": "vers_bottom",
+        "ori": "gay",
+        "persona": ["workaholic", "abstinent", "hidden_m"]
+      },
+      "profile": {
+        "primaryVenue": "cbd_fountain_plaza",
+        "domainRole": "legal_counsel"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "ginji",
+      "npcType": "romanceable",
+      "fullName": "鬼塚 銀次",
+      "displayName": "銀次",
+      "speakerAliases": ["鬼塚銀次"],
+      "age": 45,
+      "heightCm": 188,
+      "appearance": {
+        "bodyId": "C_10",
+        "skinId": "S04",
+        "visualDesc": "灰白相間俐落短髮，左眉一道淺舊疤，眼神銳利深沉",
+        "everydayDesc": "純黑立領拉鍊羊絨夾克（拉至胸口遮蔽肩胸），無金飾外露"
+      },
+      "tags": {
+        "pos": "top",
+        "ori": "bi",
+        "persona": ["wild", "dominant"]
+      },
+      "profile": {
+        "primaryVenue": "neon_backalley_mahjong_den",
+        "domainRole": "underground_broker"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "chiya",
+      "npcType": "romanceable",
+      "fullName": "葉月 千夜",
+      "displayName": "千夜",
+      "speakerAliases": ["葉月千夜"],
+      "age": 25,
+      "heightCm": 170,
+      "appearance": {
+        "bodyId": "A_01",
+        "skinId": "S01",
+        "visualDesc": "淺墨綠灰及肩低束髮，半睜睡眼，表情淡漠安靜",
+        "everydayDesc": "霧黑色寬鬆高領長袖棉衫，無白大褂"
+      },
+      "tags": {
+        "pos": "bottom",
+        "ori": "gay",
+        "persona": ["stoic", "flirty"]
+      },
+      "profile": {
+        "primaryVenue": "neon_kampo_pharmacy",
+        "domainRole": "herbal_apothecary"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "shu",
+      "npcType": "romanceable",
+      "fullName": "桐生 修",
+      "displayName": "修",
+      "speakerAliases": ["桐生修"],
+      "age": 32,
+      "heightCm": 180,
+      "appearance": {
+        "bodyId": "C_04",
+        "skinId": "S03",
+        "visualDesc": "栗棕乾淨側分短髮配整齊修剪的薄鬍線，眉眼溫和沉穩",
+        "everydayDesc": "暖駝色燈芯絨長袖襯衫配素色內搭，無理容圍裙"
+      },
+      "tags": {
+        "pos": "vers_top",
+        "ori": "gay",
+        "persona": ["caretaker"]
+      },
+      "profile": {
+        "primaryVenue": "barber_salon",
+        "domainRole": "grooming_master"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "takeshi",
+      "npcType": "romanceable",
+      "fullName": "日向 猛",
+      "displayName": "阿猛",
+      "speakerAliases": ["日向猛"],
+      "age": 28,
+      "heightCm": 183,
+      "appearance": {
+        "bodyId": "B_08",
+        "skinId": "S08",
+        "visualDesc": "陽光短刺黑髮，下巴一道淺癒合痕，濃眉大眼氣質耿直",
+        "everydayDesc": "深藍色厚磅棉質圓領運動大學T（長袖寬鬆不貼身）"
+      },
+      "tags": {
+        "pos": "vers",
+        "ori": "straight",
+        "persona": ["dense", "unawakened", "pure"]
+      },
+      "profile": {
+        "primaryVenue": "shibuya_yakiniku_house",
+        "domainRole": "rescue_responder"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "ahao",
+      "npcType": "romanceable",
+      "fullName": "林 家豪",
+      "displayName": "阿豪",
+      "speakerAliases": ["林家豪", "家豪"],
+      "age": 39,
+      "heightCm": 179,
+      "appearance": {
+        "bodyId": "C_06",
+        "skinId": "S06",
+        "visualDesc": "兩鬢微帶白絲的黑短髮與粗鬍渣，眼神敦厚溫暖",
+        "everydayDesc": "水洗灰藍丹寧長袖襯衫配素白T恤，無司機背心與手套"
+      },
+      "tags": {
+        "pos": "top",
+        "ori": "straight",
+        "persona": ["caretaker", "divorced", "unawakened"]
+      },
+      "profile": {
+        "primaryVenue": "neon_yokocho_alley",
+        "domainRole": "night_driver"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "ronan",
+      "npcType": "romanceable",
+      "fullName": "羅南 · 伯恩",
+      "displayName": "羅南",
+      "speakerAliases": ["Ronan"],
+      "age": 31,
+      "heightCm": 190,
+      "appearance": {
+        "bodyId": "B_10",
+        "skinId": "S03",
+        "visualDesc": "銅紅短髮配修整濃密紅鬍，灰綠眼眸，神情沉著寡言",
+        "everydayDesc": "森林綠粗針織圓領毛衣，遮蓋厚重肩背線條"
+      },
+      "tags": {
+        "pos": "vers_top",
+        "ori": "straight",
+        "persona": ["stoic", "unawakened"]
+      },
+      "profile": {
+        "primaryVenue": "roppongi_pool_club",
+        "domainRole": "close_protection"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "allen",
+      "npcType": "romanceable",
+      "fullName": "艾倫 · 溫特",
+      "displayName": "艾倫",
+      "speakerAliases": ["Allen"],
+      "age": 31,
+      "heightCm": 181,
+      "appearance": {
+        "bodyId": "B_04",
+        "skinId": "S04",
+        "visualDesc": "及下巴微捲黑棕半長髮塞耳後，目光敏銳隨興",
+        "everydayDesc": "炭灰落肩素面棉質外套配黑圓領衫，不背相機"
+      },
+      "tags": {
+        "pos": "switch",
+        "ori": "bi",
+        "persona": ["flirty", "elitist"]
+      },
+      "profile": {
+        "primaryVenue": "canal_gallery",
+        "domainRole": "visual_director"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "rei",
+      "npcType": "romanceable",
+      "fullName": "星野 澪",
+      "displayName": "澪",
+      "speakerAliases": ["星野澪"],
+      "age": 22,
+      "heightCm": 174,
+      "appearance": {
+        "bodyId": "A_02",
+        "skinId": "S01",
+        "visualDesc": "銀灰挑染柔和中分短髮，清亮灰紫眼眸，五官精緻清秀",
+        "everydayDesc": "低調霧霾藍連帽大學T，無舞台妝飾"
+      },
+      "tags": {
+        "pos": "bottom",
+        "ori": "bi",
+        "persona": ["closeted", "double_faced"]
+      },
+      "profile": {
+        "primaryVenue": "hill_keyakizaka_bridge",
+        "domainRole": "stage_performer"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "sei",
+      "npcType": "romanceable",
+      "fullName": "水島 征",
+      "displayName": "征",
+      "speakerAliases": ["水島征"],
+      "age": 42,
+      "heightCm": 182,
+      "appearance": {
+        "bodyId": "C_03",
+        "skinId": "S03",
+        "visualDesc": "兩鬢微斑白的整齊黑短髮，銀色細框橢圓眼鏡，氣質溫雅知性",
+        "everydayDesc": "深燕麥色粗花呢休閒開襟衫配素面棉T，不拿圖筒"
+      },
+      "tags": {
+        "pos": "vers",
+        "ori": "bi",
+        "persona": ["divorced", "caretaker"]
+      },
+      "profile": {
+        "primaryVenue": "ginza_antique_salon",
+        "domainRole": "spatial_architect"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "genzo",
+      "npcType": "supporting",
+      "fullName": "釜田 源造",
+      "displayName": "源伯",
+      "speakerAliases": ["釜田源造", "源造"],
+      "age": 58,
+      "heightCm": 168,
+      "appearance": {
+        "bodyId": "C_05",
+        "skinId": "S05",
+        "visualDesc": "灰白平頭，笑眼圓潤親切的街坊老師傅面孔",
+        "everydayDesc": "藏青色素面棉質作務衣風短外套"
+      },
+      "profile": {
+        "primaryVenue": "canal_sento",
+        "domainRole": "sento_keeper"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "haru",
+      "npcType": "supporting",
+      "fullName": "森本 晴",
+      "displayName": "小晴",
+      "speakerAliases": ["森本晴"],
+      "age": 25,
+      "heightCm": 174,
+      "appearance": {
+        "bodyId": "A_03",
+        "skinId": "S02",
+        "visualDesc": "淺栗色順毛短髮配細圓框眼鏡，神情溫和細心",
+        "everydayDesc": "米白色素面牛津布襯衫，無咖啡圍裙"
+      },
+      "profile": {
+        "primaryVenue": "roastery_cafe",
+        "domainRole": "cafe_barista"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "renji",
+      "npcType": "supporting",
+      "fullName": "藤堂 蓮司",
+      "displayName": "蓮司",
+      "speakerAliases": ["藤堂蓮司", "藤堂"],
+      "age": 48,
+      "heightCm": 176,
+      "appearance": {
+        "bodyId": "B_03",
+        "skinId": "S03",
+        "visualDesc": "梳得一絲不苟的灰黑油頭與修整八字短髭，眼神講究",
+        "everydayDesc": "深灰細條紋立領襯衫，不掛皮尺"
+      },
+      "profile": {
+        "primaryVenue": "bespoke_tailor",
+        "domainRole": "master_tailor"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "shinji",
+      "npcType": "supporting",
+      "fullName": "大塚 信二",
+      "displayName": "信哥",
+      "speakerAliases": ["大塚信二", "信二"],
+      "age": 41,
+      "heightCm": 177,
+      "appearance": {
+        "bodyId": "C_06",
+        "skinId": "S06",
+        "visualDesc": "微亂黑短髮配下巴短鬍渣，眼神世故通透",
+        "everydayDesc": "墨黑色寬鬆棉麻亨利領長袖衫"
+      },
+      "profile": {
+        "primaryVenue": "neon_yokocho_alley",
+        "domainRole": "izakaya_master"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "keisuke",
+      "npcType": "supporting",
+      "fullName": "榊 圭介",
+      "displayName": "圭介",
+      "speakerAliases": ["榊圭介"],
+      "age": 34,
+      "heightCm": 180,
+      "appearance": {
+        "bodyId": "B_04",
+        "skinId": "S03",
+        "visualDesc": "俐落黑髮側分，舉止端正有禮，笑容克制得體",
+        "everydayDesc": "深藍素面修身針織POLO衫，無飯店徽章"
+      },
+      "profile": {
+        "primaryVenue": "ginza_lounge",
+        "domainRole": "hotel_concierge"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "yuta",
+      "npcType": "supporting",
+      "fullName": "相澤 悠太",
+      "displayName": "悠太",
+      "speakerAliases": ["相澤悠太"],
+      "age": 21,
+      "heightCm": 173,
+      "appearance": {
+        "bodyId": "A_02",
+        "skinId": "S03",
+        "visualDesc": "微翹黑髮帶著熬夜倦意卻直爽好聊的大學生神態",
+        "everydayDesc": "灰色連帽棉衫外搭卡其薄襯衫，無超商制服"
+      },
+      "profile": {
+        "primaryVenue": "neon_shinjuku_plaza",
+        "domainRole": "night_clerk"
+      },
+      "voice": null,
+      "revealLevel": 0,
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "extra_office",
+      "npcType": "extra",
+      "fullName": null,
+      "displayName": null,
+      "voice": null,
+      "roleLabels": ["上班族男客 A", "上班族男客 B", "微醺商務客", "過路散客"],
+      "situations": ["會所日常散客接待", "商業街與酒廊背景交談"],
+      "appearance": {
+        "hasUniquePortrait": false,
+        "bodyPool": ["B_04", "C_04"],
+        "skinPool": ["S03", "S04"]
+      },
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "extra_middle_aged",
+      "npcType": "extra",
+      "fullName": null,
+      "displayName": null,
+      "voice": null,
+      "roleLabels": ["中年男客 A", "中年男客 B", "茶室熟客", "起鬨大叔"],
+      "situations": ["街坊圍觀起鬨", "錢湯與橫丁背景事件"],
+      "appearance": {
+        "hasUniquePortrait": false,
+        "bodyPool": ["C_06", "D_04"],
+        "skinPool": ["S04", "S05"]
+      },
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "extra_rough",
+      "npcType": "extra",
+      "fullName": null,
+      "displayName": null,
+      "voice": null,
+      "roleLabels": ["湯屋冒犯客", "醉酒男客", "暗房越界客", "難纏奧客"],
+      "situations": ["浴室／更衣室冒犯衝突事件", "深夜街頭騷擾解圍", "包廂壓力事件"],
+      "appearance": {
+        "hasUniquePortrait": false,
+        "bodyPool": ["B_07", "C_08"],
+        "skinPool": ["S05", "S07"]
+      },
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    },
+    {
+      "id": "extra_youth",
+      "npcType": "extra",
+      "fullName": null,
+      "displayName": null,
+      "voice": null,
+      "roleLabels": ["年輕男客 A", "男大學生", "圍觀路人", "運動場會員"],
+      "situations": ["街區群眾起鬨", "校園／藝廊／運動場背景互動"],
+      "appearance": {
+        "hasUniquePortrait": false,
+        "bodyPool": ["A_03", "B_05"],
+        "skinPool": ["S02", "S05"]
+      },
+      "pipelineStatus": { "stage": "pending", "stages": {}, "everydayDisplayReady": false }
+    }
+  ]
+}

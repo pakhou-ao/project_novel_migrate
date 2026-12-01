@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "categories": {
+    "pos": {
+      "mode": "single",
+      "description": "Intimate role preference",
+      "values": ["top", "vers_top", "vers", "vers_bottom", "bottom", "switch"]
+    },
+    "ori": {
+      "mode": "single",
+      "description": "Romantic/sexual orientation",
+      "values": ["gay", "bi", "straight"]
+    },
+    "age": {
+      "mode": "derived",
+      "derivedFrom": "age",
+      "description": "Automatically mapped from numeric character age",
+      "brackets": [
+        { "id": "younger", "min": 18, "max": 22 },
+        { "id": "peer", "min": 23, "max": 26 },
+        { "id": "older", "min": 27, "max": 35 },
+        { "id": "mature", "min": 36, "max": 99 }
+      ]
+    },
+    "build": {
+      "mode": "derived",
+      "derivedFrom": "appearance.bodyId",
+      "description": "Automatically mapped from 40-body-type catalog (appearance.json)",
+      "values": ["slender", "lean", "soft", "athletic", "solid", "muscular", "heavy", "bear"]
+    },
+    "skin": {
+      "mode": "derived",
+      "derivedFrom": "appearance.skinId",
+      "description": "Automatically mapped from S01-S10 skin tone catalog (appearance.json)",
+      "values": ["fair", "natural", "tan", "bronze"]
+    },
+    "persona": {
+      "mode": "multi",
+      "extensible": true,
+      "description": "Reusable character personality and dynamic contrast tags",
+      "values": [
+        "abstinent",
+        "closeted",
+        "unawakened",
+        "dominant",
+        "hidden_m",
+        "stoic",
+        "tsundere",
+        "flirty",
+        "pure",
+        "dense",
+        "caretaker",
+        "elitist",
+        "wild",
+        "divorced",
+        "workaholic",
+        "double_faced"
+      ]
+    }
+  }
+}

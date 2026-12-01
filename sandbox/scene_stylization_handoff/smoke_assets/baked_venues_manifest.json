@@ -1,0 +1,4960 @@
+{
+  "generatedAt": "2026-11-30T04:10:11Z",
+  "pipeline": "Round4_DualLayer_UnbakedProps_WebGL2",
+  "aspectRatio": 1.25,
+  "masterOrthoHeightUnits": 48.0,
+  "buildingOrthoHeightUnits": 38.4,
+  "tCamMin": 56.0,
+  "tCamMax": 100.0,
+  "camPos": [
+    46.0,
+    44.0,
+    46.0
+  ],
+  "lookAt": [
+    0.0,
+    1.2000000476837158,
+    0.0
+  ],
+  "exteriors": {
+    "canal_sento": "exteriors/ext_canal_sento_color.webp",
+    "ginza_boss_loft": "exteriors/ext_ginza_boss_loft_color.webp",
+    "spa_hq": "exteriors/ext_spa_hq_color.webp"
+  },
+  "zones": [
+    {
+      "zoneId": "spa_hq__aroma_vault",
+      "venueId": "spa_hq",
+      "title": "精油備品庫",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.38215,
+        0.43034
+      ],
+      "activeRadiusUv": [
+        0.09546,
+        0.09558
+      ],
+      "roomZoom": 2.3,
+      "bossUv": [
+        0.38215,
+        0.43992
+      ],
+      "guestUv": [
+        0.36251,
+        0.45341
+      ],
+      "siblingCenters": {
+        "spa_hq_main": [
+          0.5236,
+          0.4011
+        ],
+        "spa_hq_vip": [
+          0.6797,
+          0.5287
+        ],
+        "spa_hq_lobby": [
+          0.2908,
+          0.4922
+        ],
+        "spa_hq__courtyard_terrace": [
+          0.553,
+          0.6359
+        ]
+      },
+      "siblingBoxes": {
+        "spa_hq_main": {
+          "minUv": [
+            0.3645,
+            0.2779
+          ],
+          "maxUv": [
+            0.6827,
+            0.5209
+          ]
+        },
+        "spa_hq_vip": {
+          "minUv": [
+            0.5412,
+            0.4196
+          ],
+          "maxUv": [
+            0.8182,
+            0.6342
+          ]
+        },
+        "spa_hq_lobby": {
+          "minUv": [
+            0.1818,
+            0.4034
+          ],
+          "maxUv": [
+            0.3998,
+            0.5776
+          ]
+        },
+        "spa_hq__courtyard_terrace": {
+          "minUv": [
+            0.4293,
+            0.537
+          ],
+          "maxUv": [
+            0.6768,
+            0.7314
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_spa_hq_color.webp",
+      "colorFile": "zones/zone_spa_hq__aroma_vault_color.webp",
+      "nhzFile": "zones/zone_spa_hq__aroma_vault_nhz.webp",
+      "depthFile": "zones/zone_spa_hq__aroma_vault_depth.webp"
+    },
+    {
+      "zoneId": "spa_hq__courtyard_terrace",
+      "venueId": "spa_hq",
+      "title": "庭院水池露台",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.55303,
+        0.63681
+      ],
+      "activeRadiusUv": [
+        0.13364,
+        0.12182
+      ],
+      "roomZoom": 2.04,
+      "bossUv": [
+        0.53339,
+        0.65988
+      ],
+      "guestUv": [
+        0.51277,
+        0.64571
+      ],
+      "siblingCenters": {
+        "spa_hq_main": [
+          0.5236,
+          0.4011
+        ],
+        "spa_hq_vip": [
+          0.6797,
+          0.5287
+        ],
+        "spa_hq__aroma_vault": [
+          0.3821,
+          0.4295
+        ],
+        "spa_hq_lobby": [
+          0.2908,
+          0.4922
+        ]
+      },
+      "siblingBoxes": {
+        "spa_hq_main": {
+          "minUv": [
+            0.3645,
+            0.2779
+          ],
+          "maxUv": [
+            0.6827,
+            0.5209
+          ]
+        },
+        "spa_hq_vip": {
+          "minUv": [
+            0.5412,
+            0.4196
+          ],
+          "maxUv": [
+            0.8182,
+            0.6342
+          ]
+        },
+        "spa_hq__aroma_vault": {
+          "minUv": [
+            0.2938,
+            0.3548
+          ],
+          "maxUv": [
+            0.4705,
+            0.5006
+          ]
+        },
+        "spa_hq_lobby": {
+          "minUv": [
+            0.1818,
+            0.4034
+          ],
+          "maxUv": [
+            0.3998,
+            0.5776
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_spa_hq_color.webp",
+      "colorFile": "zones/zone_spa_hq__courtyard_terrace_color.webp",
+      "nhzFile": "zones/zone_spa_hq__courtyard_terrace_nhz.webp",
+      "depthFile": "zones/zone_spa_hq__courtyard_terrace_depth.webp"
+    },
+    {
+      "zoneId": "spa_hq_lobby",
+      "venueId": "spa_hq",
+      "title": "迎賓茶吧櫃台",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.29081,
+        0.4931
+      ],
+      "activeRadiusUv": [
+        0.11773,
+        0.11089
+      ],
+      "roomZoom": 2.3,
+      "bossUv": [
+        0.29081,
+        0.50267
+      ],
+      "guestUv": [
+        0.2918,
+        0.4831
+      ],
+      "siblingCenters": {
+        "spa_hq_main": [
+          0.5236,
+          0.4011
+        ],
+        "spa_hq_vip": [
+          0.6797,
+          0.5287
+        ],
+        "spa_hq__aroma_vault": [
+          0.3821,
+          0.4295
+        ],
+        "spa_hq__courtyard_terrace": [
+          0.553,
+          0.6359
+        ]
+      },
+      "siblingBoxes": {
+        "spa_hq_main": {
+          "minUv": [
+            0.3645,
+            0.2779
+          ],
+          "maxUv": [
+            0.6827,
+            0.5209
+          ]
+        },
+        "spa_hq_vip": {
+          "minUv": [
+            0.5412,
+            0.4196
+          ],
+          "maxUv": [
+            0.8182,
+            0.6342
+          ]
+        },
+        "spa_hq__aroma_vault": {
+          "minUv": [
+            0.2938,
+            0.3548
+          ],
+          "maxUv": [
+            0.4705,
+            0.5006
+          ]
+        },
+        "spa_hq__courtyard_terrace": {
+          "minUv": [
+            0.4293,
+            0.537
+          ],
+          "maxUv": [
+            0.6768,
+            0.7314
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_spa_hq_color.webp",
+      "colorFile": "zones/zone_spa_hq_lobby_color.webp",
+      "nhzFile": "zones/zone_spa_hq_lobby_nhz.webp",
+      "depthFile": "zones/zone_spa_hq_lobby_depth.webp"
+    },
+    {
+      "zoneId": "spa_hq_main",
+      "venueId": "spa_hq",
+      "title": "百葉私密包廂廊",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.52357,
+        0.40201
+      ],
+      "activeRadiusUv": [
+        0.17183,
+        0.14805
+      ],
+      "roomZoom": 1.59,
+      "bossUv": [
+        0.52357,
+        0.41158
+      ],
+      "guestUv": [
+        0.55352,
+        0.41192
+      ],
+      "siblingCenters": {
+        "spa_hq_vip": [
+          0.6797,
+          0.5287
+        ],
+        "spa_hq__aroma_vault": [
+          0.3821,
+          0.4295
+        ],
+        "spa_hq_lobby": [
+          0.2908,
+          0.4922
+        ],
+        "spa_hq__courtyard_terrace": [
+          0.553,
+          0.6359
+        ]
+      },
+      "siblingBoxes": {
+        "spa_hq_vip": {
+          "minUv": [
+            0.5412,
+            0.4196
+          ],
+          "maxUv": [
+            0.8182,
+            0.6342
+          ]
+        },
+        "spa_hq__aroma_vault": {
+          "minUv": [
+            0.2938,
+            0.3548
+          ],
+          "maxUv": [
+            0.4705,
+            0.5006
+          ]
+        },
+        "spa_hq_lobby": {
+          "minUv": [
+            0.1818,
+            0.4034
+          ],
+          "maxUv": [
+            0.3998,
+            0.5776
+          ]
+        },
+        "spa_hq__courtyard_terrace": {
+          "minUv": [
+            0.4293,
+            0.537
+          ],
+          "maxUv": [
+            0.6768,
+            0.7314
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_spa_hq_color.webp",
+      "colorFile": "zones/zone_spa_hq_main_color.webp",
+      "nhzFile": "zones/zone_spa_hq_main_nhz.webp",
+      "depthFile": "zones/zone_spa_hq_main_depth.webp"
+    },
+    {
+      "zoneId": "spa_hq_vip",
+      "venueId": "spa_hq",
+      "title": "VIP 黑石雙人湯屋",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.67972,
+        0.52953
+      ],
+      "activeRadiusUv": [
+        0.14955,
+        0.13275
+      ],
+      "roomZoom": 1.83,
+      "bossUv": [
+        0.66008,
+        0.5526
+      ],
+      "guestUv": [
+        0.63258,
+        0.52021
+      ],
+      "siblingCenters": {
+        "spa_hq_main": [
+          0.5236,
+          0.4011
+        ],
+        "spa_hq__aroma_vault": [
+          0.3821,
+          0.4295
+        ],
+        "spa_hq_lobby": [
+          0.2908,
+          0.4922
+        ],
+        "spa_hq__courtyard_terrace": [
+          0.553,
+          0.6359
+        ]
+      },
+      "siblingBoxes": {
+        "spa_hq_main": {
+          "minUv": [
+            0.3645,
+            0.2779
+          ],
+          "maxUv": [
+            0.6827,
+            0.5209
+          ]
+        },
+        "spa_hq__aroma_vault": {
+          "minUv": [
+            0.2938,
+            0.3548
+          ],
+          "maxUv": [
+            0.4705,
+            0.5006
+          ]
+        },
+        "spa_hq_lobby": {
+          "minUv": [
+            0.1818,
+            0.4034
+          ],
+          "maxUv": [
+            0.3998,
+            0.5776
+          ]
+        },
+        "spa_hq__courtyard_terrace": {
+          "minUv": [
+            0.4293,
+            0.537
+          ],
+          "maxUv": [
+            0.6768,
+            0.7314
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_spa_hq_color.webp",
+      "colorFile": "zones/zone_spa_hq_vip_color.webp",
+      "nhzFile": "zones/zone_spa_hq_vip_nhz.webp",
+      "depthFile": "zones/zone_spa_hq_vip_depth.webp"
+    },
+    {
+      "zoneId": "canal_sento__genkan",
+      "venueId": "canal_sento",
+      "title": "玄關下足處",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.32617,
+        0.46476
+      ],
+      "activeRadiusUv": [
+        0.09864,
+        0.09777
+      ],
+      "roomZoom": 2.3,
+      "bossUv": [
+        0.32617,
+        0.47433
+      ],
+      "guestUv": [
+        0.34925,
+        0.46589
+      ],
+      "siblingCenters": {
+        "canal_sento_locker": [
+          0.447,
+          0.389
+        ],
+        "canal_sento_bath": [
+          0.5884,
+          0.474
+        ],
+        "canal_sento_sauna": [
+          0.6886,
+          0.5631
+        ],
+        "canal_sento__roten_deck": [
+          0.4882,
+          0.6086
+        ]
+      },
+      "siblingBoxes": {
+        "canal_sento_locker": {
+          "minUv": [
+            0.3291,
+            0.2941
+          ],
+          "maxUv": [
+            0.5648,
+            0.4804
+          ]
+        },
+        "canal_sento_bath": {
+          "minUv": [
+            0.4293,
+            0.3508
+          ],
+          "maxUv": [
+            0.7475,
+            0.5938
+          ]
+        },
+        "canal_sento_sauna": {
+          "minUv": [
+            0.5943,
+            0.4844
+          ],
+          "maxUv": [
+            0.7828,
+            0.6383
+          ]
+        },
+        "canal_sento__roten_deck": {
+          "minUv": [
+            0.3586,
+            0.5057
+          ],
+          "maxUv": [
+            0.6179,
+            0.7082
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_canal_sento_color.webp",
+      "colorFile": "zones/zone_canal_sento__genkan_color.webp",
+      "nhzFile": "zones/zone_canal_sento__genkan_nhz.webp",
+      "depthFile": "zones/zone_canal_sento__genkan_depth.webp"
+    },
+    {
+      "zoneId": "canal_sento__roten_deck",
+      "venueId": "canal_sento",
+      "title": "運河露天庭園",
+      "floorY": -0.06,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.48821,
+        0.60952
+      ],
+      "activeRadiusUv": [
+        0.14001,
+        0.12619
+      ],
+      "roomZoom": 1.95,
+      "bossUv": [
+        0.48036,
+        0.61369
+      ],
+      "guestUv": [
+        0.5,
+        0.6002
+      ],
+      "siblingCenters": {
+        "canal_sento__genkan": [
+          0.3262,
+          0.4639
+        ],
+        "canal_sento_locker": [
+          0.447,
+          0.389
+        ],
+        "canal_sento_bath": [
+          0.5884,
+          0.474
+        ],
+        "canal_sento_sauna": [
+          0.6886,
+          0.5631
+        ]
+      },
+      "siblingBoxes": {
+        "canal_sento__genkan": {
+          "minUv": [
+            0.2348,
+            0.3872
+          ],
+          "maxUv": [
+            0.4175,
+            0.5371
+          ]
+        },
+        "canal_sento_locker": {
+          "minUv": [
+            0.3291,
+            0.2941
+          ],
+          "maxUv": [
+            0.5648,
+            0.4804
+          ]
+        },
+        "canal_sento_bath": {
+          "minUv": [
+            0.4293,
+            0.3508
+          ],
+          "maxUv": [
+            0.7475,
+            0.5938
+          ]
+        },
+        "canal_sento_sauna": {
+          "minUv": [
+            0.5943,
+            0.4844
+          ],
+          "maxUv": [
+            0.7828,
+            0.6383
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_canal_sento_color.webp",
+      "colorFile": "zones/zone_canal_sento__roten_deck_color.webp",
+      "nhzFile": "zones/zone_canal_sento__roten_deck_nhz.webp",
+      "depthFile": "zones/zone_canal_sento__roten_deck_depth.webp"
+    },
+    {
+      "zoneId": "canal_sento_bath",
+      "venueId": "canal_sento",
+      "title": "檜木大浴場",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.58839,
+        0.47488
+      ],
+      "activeRadiusUv": [
+        0.17183,
+        0.14805
+      ],
+      "roomZoom": 1.59,
+      "bossUv": [
+        0.55303,
+        0.46016
+      ],
+      "guestUv": [
+        0.53143,
+        0.475
+      ],
+      "siblingCenters": {
+        "canal_sento__genkan": [
+          0.3262,
+          0.4639
+        ],
+        "canal_sento_locker": [
+          0.447,
+          0.389
+        ],
+        "canal_sento_sauna": [
+          0.6886,
+          0.5631
+        ],
+        "canal_sento__roten_deck": [
+          0.4882,
+          0.6086
+        ]
+      },
+      "siblingBoxes": {
+        "canal_sento__genkan": {
+          "minUv": [
+            0.2348,
+            0.3872
+          ],
+          "maxUv": [
+            0.4175,
+            0.5371
+          ]
+        },
+        "canal_sento_locker": {
+          "minUv": [
+            0.3291,
+            0.2941
+          ],
+          "maxUv": [
+            0.5648,
+            0.4804
+          ]
+        },
+        "canal_sento_sauna": {
+          "minUv": [
+            0.5943,
+            0.4844
+          ],
+          "maxUv": [
+            0.7828,
+            0.6383
+          ]
+        },
+        "canal_sento__roten_deck": {
+          "minUv": [
+            0.3586,
+            0.5057
+          ],
+          "maxUv": [
+            0.6179,
+            0.7082
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_canal_sento_color.webp",
+      "colorFile": "zones/zone_canal_sento_bath_color.webp",
+      "nhzFile": "zones/zone_canal_sento_bath_nhz.webp",
+      "depthFile": "zones/zone_canal_sento_bath_depth.webp"
+    },
+    {
+      "zoneId": "canal_sento_locker",
+      "venueId": "canal_sento",
+      "title": "番台更衣休憩室",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.44697,
+        0.38986
+      ],
+      "activeRadiusUv": [
+        0.12728,
+        0.11745
+      ],
+      "roomZoom": 2.15,
+      "bossUv": [
+        0.44697,
+        0.39943
+      ],
+      "guestUv": [
+        0.42831,
+        0.41225
+      ],
+      "siblingCenters": {
+        "canal_sento__genkan": [
+          0.3262,
+          0.4639
+        ],
+        "canal_sento_bath": [
+          0.5884,
+          0.474
+        ],
+        "canal_sento_sauna": [
+          0.6886,
+          0.5631
+        ],
+        "canal_sento__roten_deck": [
+          0.4882,
+          0.6086
+        ]
+      },
+      "siblingBoxes": {
+        "canal_sento__genkan": {
+          "minUv": [
+            0.2348,
+            0.3872
+          ],
+          "maxUv": [
+            0.4175,
+            0.5371
+          ]
+        },
+        "canal_sento_bath": {
+          "minUv": [
+            0.4293,
+            0.3508
+          ],
+          "maxUv": [
+            0.7475,
+            0.5938
+          ]
+        },
+        "canal_sento_sauna": {
+          "minUv": [
+            0.5943,
+            0.4844
+          ],
+          "maxUv": [
+            0.7828,
+            0.6383
+          ]
+        },
+        "canal_sento__roten_deck": {
+          "minUv": [
+            0.3586,
+            0.5057
+          ],
+          "maxUv": [
+            0.6179,
+            0.7082
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_canal_sento_color.webp",
+      "colorFile": "zones/zone_canal_sento_locker_color.webp",
+      "nhzFile": "zones/zone_canal_sento_locker_nhz.webp",
+      "depthFile": "zones/zone_canal_sento_locker_depth.webp"
+    },
+    {
+      "zoneId": "canal_sento_sauna",
+      "venueId": "canal_sento",
+      "title": "高溫杉木乾蒸室",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.68856,
+        0.56394
+      ],
+      "activeRadiusUv": [
+        0.10182,
+        0.09996
+      ],
+      "roomZoom": 2.3,
+      "bossUv": [
+        0.68856,
+        0.57351
+      ],
+      "guestUv": [
+        0.67972,
+        0.55597
+      ],
+      "siblingCenters": {
+        "canal_sento__genkan": [
+          0.3262,
+          0.4639
+        ],
+        "canal_sento_locker": [
+          0.447,
+          0.389
+        ],
+        "canal_sento_bath": [
+          0.5884,
+          0.474
+        ],
+        "canal_sento__roten_deck": [
+          0.4882,
+          0.6086
+        ]
+      },
+      "siblingBoxes": {
+        "canal_sento__genkan": {
+          "minUv": [
+            0.2348,
+            0.3872
+          ],
+          "maxUv": [
+            0.4175,
+            0.5371
+          ]
+        },
+        "canal_sento_locker": {
+          "minUv": [
+            0.3291,
+            0.2941
+          ],
+          "maxUv": [
+            0.5648,
+            0.4804
+          ]
+        },
+        "canal_sento_bath": {
+          "minUv": [
+            0.4293,
+            0.3508
+          ],
+          "maxUv": [
+            0.7475,
+            0.5938
+          ]
+        },
+        "canal_sento__roten_deck": {
+          "minUv": [
+            0.3586,
+            0.5057
+          ],
+          "maxUv": [
+            0.6179,
+            0.7082
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_canal_sento_color.webp",
+      "colorFile": "zones/zone_canal_sento_sauna_color.webp",
+      "nhzFile": "zones/zone_canal_sento_sauna_nhz.webp",
+      "depthFile": "zones/zone_canal_sento_sauna_depth.webp"
+    },
+    {
+      "zoneId": "ginza_boss_loft",
+      "venueId": "ginza_boss_loft",
+      "title": "起居會客廳",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.52652,
+        0.45261
+      ],
+      "activeRadiusUv": [
+        0.16864,
+        0.14587
+      ],
+      "roomZoom": 1.62,
+      "bossUv": [
+        0.5162,
+        0.46927
+      ],
+      "guestUv": [
+        0.49263,
+        0.45307
+      ],
+      "siblingCenters": {
+        "ginza_boss_loft__entry_corridor": [
+          0.3262,
+          0.4882
+        ],
+        "ginza_boss_loft__vinyl_study": [
+          0.662,
+          0.5368
+        ],
+        "ginza_boss_loft__sleep_bath_pier": [
+          0.5059,
+          0.5969
+        ]
+      },
+      "siblingBoxes": {
+        "ginza_boss_loft__entry_corridor": {
+          "minUv": [
+            0.2113,
+            0.3953
+          ],
+          "maxUv": [
+            0.4411,
+            0.5776
+          ]
+        },
+        "ginza_boss_loft__vinyl_study": {
+          "minUv": [
+            0.5471,
+            0.4439
+          ],
+          "maxUv": [
+            0.777,
+            0.6261
+          ]
+        },
+        "ginza_boss_loft__sleep_bath_pier": {
+          "minUv": [
+            0.3821,
+            0.4979
+          ],
+          "maxUv": [
+            0.6296,
+            0.6923
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_ginza_boss_loft_color.webp",
+      "colorFile": "zones/zone_ginza_boss_loft_color.webp",
+      "nhzFile": "zones/zone_ginza_boss_loft_nhz.webp",
+      "depthFile": "zones/zone_ginza_boss_loft_depth.webp"
+    },
+    {
+      "zoneId": "ginza_boss_loft__entry_corridor",
+      "venueId": "ginza_boss_loft",
+      "title": "居家玄關小廊",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.32617,
+        0.48905
+      ],
+      "activeRadiusUv": [
+        0.1241,
+        0.11526
+      ],
+      "roomZoom": 2.2,
+      "bossUv": [
+        0.32617,
+        0.49862
+      ],
+      "guestUv": [
+        0.34679,
+        0.48445
+      ],
+      "siblingCenters": {
+        "ginza_boss_loft": [
+          0.5265,
+          0.4517
+        ],
+        "ginza_boss_loft__vinyl_study": [
+          0.662,
+          0.5368
+        ],
+        "ginza_boss_loft__sleep_bath_pier": [
+          0.5059,
+          0.5969
+        ]
+      },
+      "siblingBoxes": {
+        "ginza_boss_loft": {
+          "minUv": [
+            0.3704,
+            0.3305
+          ],
+          "maxUv": [
+            0.6827,
+            0.5695
+          ]
+        },
+        "ginza_boss_loft__vinyl_study": {
+          "minUv": [
+            0.5471,
+            0.4439
+          ],
+          "maxUv": [
+            0.777,
+            0.6261
+          ]
+        },
+        "ginza_boss_loft__sleep_bath_pier": {
+          "minUv": [
+            0.3821,
+            0.4979
+          ],
+          "maxUv": [
+            0.6296,
+            0.6923
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_ginza_boss_loft_color.webp",
+      "colorFile": "zones/zone_ginza_boss_loft__entry_corridor_color.webp",
+      "nhzFile": "zones/zone_ginza_boss_loft__entry_corridor_nhz.webp",
+      "depthFile": "zones/zone_ginza_boss_loft__entry_corridor_depth.webp"
+    },
+    {
+      "zoneId": "ginza_boss_loft__sleep_bath_pier",
+      "venueId": "ginza_boss_loft",
+      "title": "私密寢榻浴室",
+      "floorY": -0.08,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.50589,
+        0.59772
+      ],
+      "activeRadiusUv": [
+        0.13364,
+        0.12182
+      ],
+      "roomZoom": 2.04,
+      "bossUv": [
+        0.50589,
+        0.60729
+      ],
+      "guestUv": [
+        0.50884,
+        0.58908
+      ],
+      "siblingCenters": {
+        "ginza_boss_loft": [
+          0.5265,
+          0.4517
+        ],
+        "ginza_boss_loft__entry_corridor": [
+          0.3262,
+          0.4882
+        ],
+        "ginza_boss_loft__vinyl_study": [
+          0.662,
+          0.5368
+        ]
+      },
+      "siblingBoxes": {
+        "ginza_boss_loft": {
+          "minUv": [
+            0.3704,
+            0.3305
+          ],
+          "maxUv": [
+            0.6827,
+            0.5695
+          ]
+        },
+        "ginza_boss_loft__entry_corridor": {
+          "minUv": [
+            0.2113,
+            0.3953
+          ],
+          "maxUv": [
+            0.4411,
+            0.5776
+          ]
+        },
+        "ginza_boss_loft__vinyl_study": {
+          "minUv": [
+            0.5471,
+            0.4439
+          ],
+          "maxUv": [
+            0.777,
+            0.6261
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_ginza_boss_loft_color.webp",
+      "colorFile": "zones/zone_ginza_boss_loft__sleep_bath_pier_color.webp",
+      "nhzFile": "zones/zone_ginza_boss_loft__sleep_bath_pier_nhz.webp",
+      "depthFile": "zones/zone_ginza_boss_loft__sleep_bath_pier_depth.webp"
+    },
+    {
+      "zoneId": "ginza_boss_loft__vinyl_study",
+      "venueId": "ginza_boss_loft",
+      "title": "書桌／興趣作業區",
+      "floorY": 0.0,
+      "aspectRatio": 1.25,
+      "orthoHeightUnits": 48.0,
+      "buildingOrthoHeightUnits": 38.4,
+      "buildingScaleRatio": 1.25,
+      "activeCenterUv": [
+        0.66205,
+        0.53763
+      ],
+      "activeRadiusUv": [
+        0.1241,
+        0.11526
+      ],
+      "roomZoom": 2.2,
+      "bossUv": [
+        0.66205,
+        0.5472
+      ],
+      "guestUv": [
+        0.68071,
+        0.53438
+      ],
+      "siblingCenters": {
+        "ginza_boss_loft": [
+          0.5265,
+          0.4517
+        ],
+        "ginza_boss_loft__entry_corridor": [
+          0.3262,
+          0.4882
+        ],
+        "ginza_boss_loft__sleep_bath_pier": [
+          0.5059,
+          0.5969
+        ]
+      },
+      "siblingBoxes": {
+        "ginza_boss_loft": {
+          "minUv": [
+            0.3704,
+            0.3305
+          ],
+          "maxUv": [
+            0.6827,
+            0.5695
+          ]
+        },
+        "ginza_boss_loft__entry_corridor": {
+          "minUv": [
+            0.2113,
+            0.3953
+          ],
+          "maxUv": [
+            0.4411,
+            0.5776
+          ]
+        },
+        "ginza_boss_loft__sleep_bath_pier": {
+          "minUv": [
+            0.3821,
+            0.4979
+          ],
+          "maxUv": [
+            0.6296,
+            0.6923
+          ]
+        }
+      },
+      "exteriorFile": "exteriors/ext_ginza_boss_loft_color.webp",
+      "colorFile": "zones/zone_ginza_boss_loft__vinyl_study_color.webp",
+      "nhzFile": "zones/zone_ginza_boss_loft__vinyl_study_nhz.webp",
+      "depthFile": "zones/zone_ginza_boss_loft__vinyl_study_depth.webp"
+    }
+  ],
+  "propSprites": {
+    "f001_heated_jade_stone_table__y0": {
+      "spriteKey": "f001_heated_jade_stone_table__y0",
+      "catalogId": "f001_heated_jade_stone_table",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f001_heated_jade_stone_table__y0_color.webp",
+      "nhFile": "props/prop_f001_heated_jade_stone_table__y0_nh.webp"
+    },
+    "f001_heated_jade_stone_table__y0__oat_hinoki": {
+      "spriteKey": "f001_heated_jade_stone_table__y0__oat_hinoki",
+      "catalogId": "f001_heated_jade_stone_table",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f001_heated_jade_stone_table__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f001_heated_jade_stone_table__y0__oat_hinoki_nh.webp"
+    },
+    "f002_copper_alembic_distill_bench__y0__sage_atelier": {
+      "spriteKey": "f002_copper_alembic_distill_bench__y0__sage_atelier",
+      "catalogId": "f002_copper_alembic_distill_bench",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f002_copper_alembic_distill_bench__y0__sage_atelier_color.webp",
+      "nhFile": "props/prop_f002_copper_alembic_distill_bench__y0__sage_atelier_nh.webp"
+    },
+    "f003_hinoki_cold_plunge_barrel__y0__onsen_stone": {
+      "spriteKey": "f003_hinoki_cold_plunge_barrel__y0__onsen_stone",
+      "catalogId": "f003_hinoki_cold_plunge_barrel",
+      "yawDeg": 0,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f003_hinoki_cold_plunge_barrel__y0__onsen_stone_color.webp",
+      "nhFile": "props/prop_f003_hinoki_cold_plunge_barrel__y0__onsen_stone_nh.webp"
+    },
+    "f004_loyly_tiered_sauna_stove__y0__onsen_stone": {
+      "spriteKey": "f004_loyly_tiered_sauna_stove__y0__onsen_stone",
+      "catalogId": "f004_loyly_tiered_sauna_stove",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f004_loyly_tiered_sauna_stove__y0__onsen_stone_color.webp",
+      "nhFile": "props/prop_f004_loyly_tiered_sauna_stove__y0__onsen_stone_nh.webp"
+    },
+    "f009_dual_group_espresso_counter__y0__oat_hinoki": {
+      "spriteKey": "f009_dual_group_espresso_counter__y0__oat_hinoki",
+      "catalogId": "f009_dual_group_espresso_counter",
+      "yawDeg": 0,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f009_dual_group_espresso_counter__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f009_dual_group_espresso_counter__y0__oat_hinoki_nh.webp"
+    },
+    "f016_flipbin_vinyl_listening_island__y0__sage_atelier": {
+      "spriteKey": "f016_flipbin_vinyl_listening_island__y0__sage_atelier",
+      "catalogId": "f016_flipbin_vinyl_listening_island",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f016_flipbin_vinyl_listening_island__y0__sage_atelier_color.webp",
+      "nhFile": "props/prop_f016_flipbin_vinyl_listening_island__y0__sage_atelier_nh.webp"
+    },
+    "f022_bamboo_towel_drying_ladder__y180__onsen_stone": {
+      "spriteKey": "f022_bamboo_towel_drying_ladder__y180__onsen_stone",
+      "catalogId": "f022_bamboo_towel_drying_ladder",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f022_bamboo_towel_drying_ladder__y180__onsen_stone_color.webp",
+      "nhFile": "props/prop_f022_bamboo_towel_drying_ladder__y180__onsen_stone_nh.webp"
+    },
+    "f023_hot_stone_basalt_cauldron__y0__onsen_stone": {
+      "spriteKey": "f023_hot_stone_basalt_cauldron__y0__onsen_stone",
+      "catalogId": "f023_hot_stone_basalt_cauldron",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f023_hot_stone_basalt_cauldron__y0__onsen_stone_color.webp",
+      "nhFile": "props/prop_f023_hot_stone_basalt_cauldron__y0__onsen_stone_nh.webp"
+    },
+    "f024_shoji_translucent_room_screen__y0__oat_hinoki": {
+      "spriteKey": "f024_shoji_translucent_room_screen__y0__oat_hinoki",
+      "catalogId": "f024_shoji_translucent_room_screen",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f024_shoji_translucent_room_screen__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f024_shoji_translucent_room_screen__y0__oat_hinoki_nh.webp"
+    },
+    "f026_herbal_foot_soak_bench__y180__oat_hinoki": {
+      "spriteKey": "f026_herbal_foot_soak_bench__y180__oat_hinoki",
+      "catalogId": "f026_herbal_foot_soak_bench",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f026_herbal_foot_soak_bench__y180__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f026_herbal_foot_soak_bench__y180__oat_hinoki_nh.webp"
+    },
+    "f028_spa_reception_ledger_podium__y0__sage_atelier": {
+      "spriteKey": "f028_spa_reception_ledger_podium__y0__sage_atelier",
+      "catalogId": "f028_spa_reception_ledger_podium",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f028_spa_reception_ledger_podium__y0__sage_atelier_color.webp",
+      "nhFile": "props/prop_f028_spa_reception_ledger_podium__y0__sage_atelier_nh.webp"
+    },
+    "f028_spa_reception_ledger_podium__y180__oat_hinoki": {
+      "spriteKey": "f028_spa_reception_ledger_podium__y180__oat_hinoki",
+      "catalogId": "f028_spa_reception_ledger_podium",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f028_spa_reception_ledger_podium__y180__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f028_spa_reception_ledger_podium__y180__oat_hinoki_nh.webp"
+    },
+    "f029_chilled_towel_steamer_cabinet__y90__oat_hinoki": {
+      "spriteKey": "f029_chilled_towel_steamer_cabinet__y90__oat_hinoki",
+      "catalogId": "f029_chilled_towel_steamer_cabinet",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f029_chilled_towel_steamer_cabinet__y90__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f029_chilled_towel_steamer_cabinet__y90__oat_hinoki_nh.webp"
+    },
+    "f038_indoor_moss_tsukubai_basin__y0__oat_hinoki": {
+      "spriteKey": "f038_indoor_moss_tsukubai_basin__y0__oat_hinoki",
+      "catalogId": "f038_indoor_moss_tsukubai_basin",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f038_indoor_moss_tsukubai_basin__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f038_indoor_moss_tsukubai_basin__y0__oat_hinoki_nh.webp"
+    },
+    "f041_japanese_cypress_robe_locker__y90__oat_hinoki": {
+      "spriteKey": "f041_japanese_cypress_robe_locker__y90__oat_hinoki",
+      "catalogId": "f041_japanese_cypress_robe_locker",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f041_japanese_cypress_robe_locker__y90__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f041_japanese_cypress_robe_locker__y90__oat_hinoki_nh.webp"
+    },
+    "f042_heated_quartz_sand_cradle__y0__oat_hinoki": {
+      "spriteKey": "f042_heated_quartz_sand_cradle__y0__oat_hinoki",
+      "catalogId": "f042_heated_quartz_sand_cradle",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f042_heated_quartz_sand_cradle__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f042_heated_quartz_sand_cradle__y0__oat_hinoki_nh.webp"
+    },
+    "f044_sento_double_faucet_washbay__y0__onsen_stone": {
+      "spriteKey": "f044_sento_double_faucet_washbay__y0__onsen_stone",
+      "catalogId": "f044_sento_double_faucet_washbay",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f044_sento_double_faucet_washbay__y0__onsen_stone_color.webp",
+      "nhFile": "props/prop_f044_sento_double_faucet_washbay__y0__onsen_stone_nh.webp"
+    },
+    "f044_sento_double_faucet_washbay__y90__onsen_stone": {
+      "spriteKey": "f044_sento_double_faucet_washbay__y90__onsen_stone",
+      "catalogId": "f044_sento_double_faucet_washbay",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f044_sento_double_faucet_washbay__y90__onsen_stone_color.webp",
+      "nhFile": "props/prop_f044_sento_double_faucet_washbay__y90__onsen_stone_nh.webp"
+    },
+    "f045_wooden_bucket_stool_tower__y180__onsen_stone": {
+      "spriteKey": "f045_wooden_bucket_stool_tower__y180__onsen_stone",
+      "catalogId": "f045_wooden_bucket_stool_tower",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f045_wooden_bucket_stool_tower__y180__onsen_stone_color.webp",
+      "nhFile": "props/prop_f045_wooden_bucket_stool_tower__y180__onsen_stone_nh.webp"
+    },
+    "f047_glass_milk_bottle_cooler_box__y0__oat_hinoki": {
+      "spriteKey": "f047_glass_milk_bottle_cooler_box__y0__oat_hinoki",
+      "catalogId": "f047_glass_milk_bottle_cooler_box",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f047_glass_milk_bottle_cooler_box__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f047_glass_milk_bottle_cooler_box__y0__oat_hinoki_nh.webp"
+    },
+    "f048_shoe_key_wooden_cubby_wall__y270__sage_atelier": {
+      "spriteKey": "f048_shoe_key_wooden_cubby_wall__y270__sage_atelier",
+      "catalogId": "f048_shoe_key_wooden_cubby_wall",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f048_shoe_key_wooden_cubby_wall__y270__sage_atelier_color.webp",
+      "nhFile": "props/prop_f048_shoe_key_wooden_cubby_wall__y270__sage_atelier_nh.webp"
+    },
+    "f048_shoe_key_wooden_cubby_wall__y90__sage_atelier": {
+      "spriteKey": "f048_shoe_key_wooden_cubby_wall__y90__sage_atelier",
+      "catalogId": "f048_shoe_key_wooden_cubby_wall",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f048_shoe_key_wooden_cubby_wall__y90__sage_atelier_color.webp",
+      "nhFile": "props/prop_f048_shoe_key_wooden_cubby_wall__y90__sage_atelier_nh.webp"
+    },
+    "f049_bamboo_outdoor_onsen_lantern__y0__onsen_stone": {
+      "spriteKey": "f049_bamboo_outdoor_onsen_lantern__y0__onsen_stone",
+      "catalogId": "f049_bamboo_outdoor_onsen_lantern",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f049_bamboo_outdoor_onsen_lantern__y0__onsen_stone_color.webp",
+      "nhFile": "props/prop_f049_bamboo_outdoor_onsen_lantern__y0__onsen_stone_nh.webp"
+    },
+    "f050_cedar_cold_mist_shower_arch__y90__onsen_stone": {
+      "spriteKey": "f050_cedar_cold_mist_shower_arch__y90__onsen_stone",
+      "catalogId": "f050_cedar_cold_mist_shower_arch",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f050_cedar_cold_mist_shower_arch__y90__onsen_stone_color.webp",
+      "nhFile": "props/prop_f050_cedar_cold_mist_shower_arch__y90__onsen_stone_nh.webp"
+    },
+    "f052_tatami_after_bath_daybed__y0__oat_hinoki": {
+      "spriteKey": "f052_tatami_after_bath_daybed__y0__oat_hinoki",
+      "catalogId": "f052_tatami_after_bath_daybed",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f052_tatami_after_bath_daybed__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f052_tatami_after_bath_daybed__y0__oat_hinoki_nh.webp"
+    },
+    "f054_hinoki_cypress_steam_bench__y270__onsen_stone": {
+      "spriteKey": "f054_hinoki_cypress_steam_bench__y270__onsen_stone",
+      "catalogId": "f054_hinoki_cypress_steam_bench",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f054_hinoki_cypress_steam_bench__y270__onsen_stone_color.webp",
+      "nhFile": "props/prop_f054_hinoki_cypress_steam_bench__y270__onsen_stone_nh.webp"
+    },
+    "f054_hinoki_cypress_steam_bench__y90__onsen_stone": {
+      "spriteKey": "f054_hinoki_cypress_steam_bench__y90__onsen_stone",
+      "catalogId": "f054_hinoki_cypress_steam_bench",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f054_hinoki_cypress_steam_bench__y90__onsen_stone_color.webp",
+      "nhFile": "props/prop_f054_hinoki_cypress_steam_bench__y90__onsen_stone_nh.webp"
+    },
+    "f055_copper_onsen_mineral_spout__y0__onsen_stone": {
+      "spriteKey": "f055_copper_onsen_mineral_spout__y0__onsen_stone",
+      "catalogId": "f055_copper_onsen_mineral_spout",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f055_copper_onsen_mineral_spout__y0__onsen_stone_color.webp",
+      "nhFile": "props/prop_f055_copper_onsen_mineral_spout__y0__onsen_stone_nh.webp"
+    },
+    "f056_vintage_analog_weight_scale__y90__oat_hinoki": {
+      "spriteKey": "f056_vintage_analog_weight_scale__y90__oat_hinoki",
+      "catalogId": "f056_vintage_analog_weight_scale",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f056_vintage_analog_weight_scale__y90__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f056_vintage_analog_weight_scale__y90__oat_hinoki_nh.webp"
+    },
+    "f060_sento_fujisan_tile_easel__y180__onsen_stone": {
+      "spriteKey": "f060_sento_fujisan_tile_easel__y180__onsen_stone",
+      "catalogId": "f060_sento_fujisan_tile_easel",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f060_sento_fujisan_tile_easel__y180__onsen_stone_color.webp",
+      "nhFile": "props/prop_f060_sento_fujisan_tile_easel__y180__onsen_stone_nh.webp"
+    },
+    "f061_wooden_geta_drying_rack__y270__sage_atelier": {
+      "spriteKey": "f061_wooden_geta_drying_rack__y270__sage_atelier",
+      "catalogId": "f061_wooden_geta_drying_rack",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f061_wooden_geta_drying_rack__y270__sage_atelier_color.webp",
+      "nhFile": "props/prop_f061_wooden_geta_drying_rack__y270__sage_atelier_nh.webp"
+    },
+    "f064_foot_pressure_bamboo_walk__y90__onsen_stone": {
+      "spriteKey": "f064_foot_pressure_bamboo_walk__y90__onsen_stone",
+      "catalogId": "f064_foot_pressure_bamboo_walk",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f064_foot_pressure_bamboo_walk__y90__onsen_stone_color.webp",
+      "nhFile": "props/prop_f064_foot_pressure_bamboo_walk__y90__onsen_stone_nh.webp"
+    },
+    "f065_onsen_stone_bench_canopy__y180__onsen_stone": {
+      "spriteKey": "f065_onsen_stone_bench_canopy__y180__onsen_stone",
+      "catalogId": "f065_onsen_stone_bench_canopy",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f065_onsen_stone_bench_canopy__y180__onsen_stone_color.webp",
+      "nhFile": "props/prop_f065_onsen_stone_bench_canopy__y180__onsen_stone_nh.webp"
+    },
+    "f087_locker_vanity_mirror_sink__y270__oat_hinoki": {
+      "spriteKey": "f087_locker_vanity_mirror_sink__y270__oat_hinoki",
+      "catalogId": "f087_locker_vanity_mirror_sink",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f087_locker_vanity_mirror_sink__y270__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f087_locker_vanity_mirror_sink__y270__oat_hinoki_nh.webp"
+    },
+    "f095_chesterfield_tufted_sofa_3seat__y0__oat_hinoki": {
+      "spriteKey": "f095_chesterfield_tufted_sofa_3seat__y0__oat_hinoki",
+      "catalogId": "f095_chesterfield_tufted_sofa_3seat",
+      "yawDeg": 0,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f095_chesterfield_tufted_sofa_3seat__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f095_chesterfield_tufted_sofa_3seat__y0__oat_hinoki_nh.webp"
+    },
+    "f107_cashmere_throw_lounge_daybed__y270__oat_hinoki": {
+      "spriteKey": "f107_cashmere_throw_lounge_daybed__y270__oat_hinoki",
+      "catalogId": "f107_cashmere_throw_lounge_daybed",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f107_cashmere_throw_lounge_daybed__y270__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f107_cashmere_throw_lounge_daybed__y270__oat_hinoki_nh.webp"
+    },
+    "f121_izakaya_noren_ticket_counter__y270__sage_atelier": {
+      "spriteKey": "f121_izakaya_noren_ticket_counter__y270__sage_atelier",
+      "catalogId": "f121_izakaya_noren_ticket_counter",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f121_izakaya_noren_ticket_counter__y270__sage_atelier_color.webp",
+      "nhFile": "props/prop_f121_izakaya_noren_ticket_counter__y270__sage_atelier_nh.webp"
+    },
+    "f203_dj_monitor_corner_booth_desk__y270__sage_atelier": {
+      "spriteKey": "f203_dj_monitor_corner_booth_desk__y270__sage_atelier",
+      "catalogId": "f203_dj_monitor_corner_booth_desk",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f203_dj_monitor_corner_booth_desk__y270__sage_atelier_color.webp",
+      "nhFile": "props/prop_f203_dj_monitor_corner_booth_desk__y270__sage_atelier_nh.webp"
+    },
+    "f242_irori_charcoal_kettle_table__y0": {
+      "spriteKey": "f242_irori_charcoal_kettle_table__y0",
+      "catalogId": "f242_irori_charcoal_kettle_table",
+      "yawDeg": 0,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f242_irori_charcoal_kettle_table__y0_color.webp",
+      "nhFile": "props/prop_f242_irori_charcoal_kettle_table__y0_nh.webp"
+    },
+    "f242_irori_charcoal_kettle_table__y0__sage_atelier": {
+      "spriteKey": "f242_irori_charcoal_kettle_table__y0__sage_atelier",
+      "catalogId": "f242_irori_charcoal_kettle_table",
+      "yawDeg": 0,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f242_irori_charcoal_kettle_table__y0__sage_atelier_color.webp",
+      "nhFile": "props/prop_f242_irori_charcoal_kettle_table__y0__sage_atelier_nh.webp"
+    },
+    "f243_cantilevered_arc_floor_lamp__y90__oat_hinoki": {
+      "spriteKey": "f243_cantilevered_arc_floor_lamp__y90__oat_hinoki",
+      "catalogId": "f243_cantilevered_arc_floor_lamp",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f243_cantilevered_arc_floor_lamp__y90__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f243_cantilevered_arc_floor_lamp__y90__oat_hinoki_nh.webp"
+    },
+    "f247_umbrella_brass_stand_tray__y90__sage_atelier": {
+      "spriteKey": "f247_umbrella_brass_stand_tray__y90__sage_atelier",
+      "catalogId": "f247_umbrella_brass_stand_tray",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f247_umbrella_brass_stand_tray__y90__sage_atelier_color.webp",
+      "nhFile": "props/prop_f247_umbrella_brass_stand_tray__y90__sage_atelier_nh.webp"
+    },
+    "f250_tea_ceremony_mizuya_tansu__y90__oat_hinoki": {
+      "spriteKey": "f250_tea_ceremony_mizuya_tansu__y90__oat_hinoki",
+      "catalogId": "f250_tea_ceremony_mizuya_tansu",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f250_tea_ceremony_mizuya_tansu__y90__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f250_tea_ceremony_mizuya_tansu__y90__oat_hinoki_nh.webp"
+    },
+    "f252_hinoki_essential_oil_rack_wall__y90__sage_atelier": {
+      "spriteKey": "f252_hinoki_essential_oil_rack_wall__y90__sage_atelier",
+      "catalogId": "f252_hinoki_essential_oil_rack_wall",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f252_hinoki_essential_oil_rack_wall__y90__sage_atelier_color.webp",
+      "nhFile": "props/prop_f252_hinoki_essential_oil_rack_wall__y90__sage_atelier_nh.webp"
+    },
+    "f264_zen_linen_bolster_storage_chest__y180__sage_atelier": {
+      "spriteKey": "f264_zen_linen_bolster_storage_chest__y180__sage_atelier",
+      "catalogId": "f264_zen_linen_bolster_storage_chest",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f264_zen_linen_bolster_storage_chest__y180__sage_atelier_color.webp",
+      "nhFile": "props/prop_f264_zen_linen_bolster_storage_chest__y180__sage_atelier_nh.webp"
+    },
+    "f275_spa_private_robe_bench_alcove__y180__oat_hinoki": {
+      "spriteKey": "f275_spa_private_robe_bench_alcove__y180__oat_hinoki",
+      "catalogId": "f275_spa_private_robe_bench_alcove",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f275_spa_private_robe_bench_alcove__y180__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f275_spa_private_robe_bench_alcove__y180__oat_hinoki_nh.webp"
+    },
+    "f280_cedar_ice_sauna_bucket_stand__y180__onsen_stone": {
+      "spriteKey": "f280_cedar_ice_sauna_bucket_stand__y180__onsen_stone",
+      "catalogId": "f280_cedar_ice_sauna_bucket_stand",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f280_cedar_ice_sauna_bucket_stand__y180__onsen_stone_color.webp",
+      "nhFile": "props/prop_f280_cedar_ice_sauna_bucket_stand__y180__onsen_stone_nh.webp"
+    },
+    "f281_sento_beverage_vending_fridge__y90__sage_atelier": {
+      "spriteKey": "f281_sento_beverage_vending_fridge__y90__sage_atelier",
+      "catalogId": "f281_sento_beverage_vending_fridge",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f281_sento_beverage_vending_fridge__y90__sage_atelier_color.webp",
+      "nhFile": "props/prop_f281_sento_beverage_vending_fridge__y90__sage_atelier_nh.webp"
+    },
+    "f282_kurotake_bamboo_umbrella_awning__y180__onsen_stone": {
+      "spriteKey": "f282_kurotake_bamboo_umbrella_awning__y180__onsen_stone",
+      "catalogId": "f282_kurotake_bamboo_umbrella_awning",
+      "yawDeg": 180,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f282_kurotake_bamboo_umbrella_awning__y180__onsen_stone_color.webp",
+      "nhFile": "props/prop_f282_kurotake_bamboo_umbrella_awning__y180__onsen_stone_nh.webp"
+    },
+    "f289_steam_room_marble_corner_seat__y180__onsen_stone": {
+      "spriteKey": "f289_steam_room_marble_corner_seat__y180__onsen_stone",
+      "catalogId": "f289_steam_room_marble_corner_seat",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f289_steam_room_marble_corner_seat__y180__onsen_stone_color.webp",
+      "nhFile": "props/prop_f289_steam_room_marble_corner_seat__y180__onsen_stone_nh.webp"
+    },
+    "f300_sauna_reclining_deck_pod__y180__onsen_stone": {
+      "spriteKey": "f300_sauna_reclining_deck_pod__y180__onsen_stone",
+      "catalogId": "f300_sauna_reclining_deck_pod",
+      "yawDeg": 180,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f300_sauna_reclining_deck_pod__y180__onsen_stone_color.webp",
+      "nhFile": "props/prop_f300_sauna_reclining_deck_pod__y180__onsen_stone_nh.webp"
+    },
+    "f438_boss_loft_vinyl_listening_console__y0__oat_hinoki": {
+      "spriteKey": "f438_boss_loft_vinyl_listening_console__y0__oat_hinoki",
+      "catalogId": "f438_boss_loft_vinyl_listening_console",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f438_boss_loft_vinyl_listening_console__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f438_boss_loft_vinyl_listening_console__y0__oat_hinoki_nh.webp"
+    },
+    "f451_paper_akari_noguchi_lantern__y0": {
+      "spriteKey": "f451_paper_akari_noguchi_lantern__y0",
+      "catalogId": "f451_paper_akari_noguchi_lantern",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f451_paper_akari_noguchi_lantern__y0_color.webp",
+      "nhFile": "props/prop_f451_paper_akari_noguchi_lantern__y0_nh.webp"
+    },
+    "f451_paper_akari_noguchi_lantern__y270__onsen_stone": {
+      "spriteKey": "f451_paper_akari_noguchi_lantern__y270__onsen_stone",
+      "catalogId": "f451_paper_akari_noguchi_lantern",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f451_paper_akari_noguchi_lantern__y270__onsen_stone_color.webp",
+      "nhFile": "props/prop_f451_paper_akari_noguchi_lantern__y270__onsen_stone_nh.webp"
+    },
+    "f452_brass_banker_library_floor_lamp__y270__sage_atelier": {
+      "spriteKey": "f452_brass_banker_library_floor_lamp__y270__sage_atelier",
+      "catalogId": "f452_brass_banker_library_floor_lamp",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f452_brass_banker_library_floor_lamp__y270__sage_atelier_color.webp",
+      "nhFile": "props/prop_f452_brass_banker_library_floor_lamp__y270__sage_atelier_nh.webp"
+    },
+    "f453_kumiko_lattice_room_partition__y0__oat_hinoki": {
+      "spriteKey": "f453_kumiko_lattice_room_partition__y0__oat_hinoki",
+      "catalogId": "f453_kumiko_lattice_room_partition",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f453_kumiko_lattice_room_partition__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f453_kumiko_lattice_room_partition__y0__oat_hinoki_nh.webp"
+    },
+    "f457_walnut_record_vinyl_credenza__y0__sage_atelier": {
+      "spriteKey": "f457_walnut_record_vinyl_credenza__y0__sage_atelier",
+      "catalogId": "f457_walnut_record_vinyl_credenza",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f457_walnut_record_vinyl_credenza__y0__sage_atelier_color.webp",
+      "nhFile": "props/prop_f457_walnut_record_vinyl_credenza__y0__sage_atelier_nh.webp"
+    },
+    "f458_brass_sconce_mirror_console__y90__onsen_stone": {
+      "spriteKey": "f458_brass_sconce_mirror_console__y90__onsen_stone",
+      "catalogId": "f458_brass_sconce_mirror_console",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f458_brass_sconce_mirror_console__y90__onsen_stone_color.webp",
+      "nhFile": "props/prop_f458_brass_sconce_mirror_console__y90__onsen_stone_nh.webp"
+    },
+    "f461_terrazzo_curved_reception_sofa__y270__oat_hinoki": {
+      "spriteKey": "f461_terrazzo_curved_reception_sofa__y270__oat_hinoki",
+      "catalogId": "f461_terrazzo_curved_reception_sofa",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f461_terrazzo_curved_reception_sofa__y270__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f461_terrazzo_curved_reception_sofa__y270__oat_hinoki_nh.webp"
+    },
+    "f468_minimalist_coat_rack_bench_set__y90__sage_atelier": {
+      "spriteKey": "f468_minimalist_coat_rack_bench_set__y90__sage_atelier",
+      "catalogId": "f468_minimalist_coat_rack_bench_set",
+      "yawDeg": 90,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f468_minimalist_coat_rack_bench_set__y90__sage_atelier_color.webp",
+      "nhFile": "props/prop_f468_minimalist_coat_rack_bench_set__y90__sage_atelier_nh.webp"
+    },
+    "f471_wooden_tea_caddy_display_shelf__y270__oat_hinoki": {
+      "spriteKey": "f471_wooden_tea_caddy_display_shelf__y270__oat_hinoki",
+      "catalogId": "f471_wooden_tea_caddy_display_shelf",
+      "yawDeg": 270,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f471_wooden_tea_caddy_display_shelf__y270__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f471_wooden_tea_caddy_display_shelf__y270__oat_hinoki_nh.webp"
+    },
+    "f474_steamer_trunk_coffee_table__y0__oat_hinoki": {
+      "spriteKey": "f474_steamer_trunk_coffee_table__y0__oat_hinoki",
+      "catalogId": "f474_steamer_trunk_coffee_table",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f474_steamer_trunk_coffee_table__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f474_steamer_trunk_coffee_table__y0__oat_hinoki_nh.webp"
+    },
+    "f476_spa_vip_double_canopy_bed__y0__oat_hinoki": {
+      "spriteKey": "f476_spa_vip_double_canopy_bed__y0__oat_hinoki",
+      "catalogId": "f476_spa_vip_double_canopy_bed",
+      "yawDeg": 0,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f476_spa_vip_double_canopy_bed__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f476_spa_vip_double_canopy_bed__y0__oat_hinoki_nh.webp"
+    },
+    "f476_spa_vip_double_canopy_bed__y0__onsen_stone": {
+      "spriteKey": "f476_spa_vip_double_canopy_bed__y0__onsen_stone",
+      "catalogId": "f476_spa_vip_double_canopy_bed",
+      "yawDeg": 0,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f476_spa_vip_double_canopy_bed__y0__onsen_stone_color.webp",
+      "nhFile": "props/prop_f476_spa_vip_double_canopy_bed__y0__onsen_stone_nh.webp"
+    },
+    "f496_boss_loft_spiral_book_tower__y0__oat_hinoki": {
+      "spriteKey": "f496_boss_loft_spiral_book_tower__y0__oat_hinoki",
+      "catalogId": "f496_boss_loft_spiral_book_tower",
+      "yawDeg": 0,
+      "sizePx": 384,
+      "orthoUnits": 4.8,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": false,
+      "colorFile": "props/prop_f496_boss_loft_spiral_book_tower__y0__oat_hinoki_color.webp",
+      "nhFile": "props/prop_f496_boss_loft_spiral_book_tower__y0__oat_hinoki_nh.webp"
+    },
+    "f497_spa_hq_hinoki_double_onsen_pool__y270__onsen_stone": {
+      "spriteKey": "f497_spa_hq_hinoki_double_onsen_pool__y270__onsen_stone",
+      "catalogId": "f497_spa_hq_hinoki_double_onsen_pool",
+      "yawDeg": 270,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f497_spa_hq_hinoki_double_onsen_pool__y270__onsen_stone_color.webp",
+      "nhFile": "props/prop_f497_spa_hq_hinoki_double_onsen_pool__y270__onsen_stone_nh.webp"
+    },
+    "f500_zen_grand_tsukubai_courtyard__y0__onsen_stone": {
+      "spriteKey": "f500_zen_grand_tsukubai_courtyard__y0__onsen_stone",
+      "catalogId": "f500_zen_grand_tsukubai_courtyard",
+      "yawDeg": 0,
+      "sizePx": 512,
+      "orthoUnits": 6.4,
+      "anchorUv": [
+        0.5,
+        0.65
+      ],
+      "isEmissive": true,
+      "colorFile": "props/prop_f500_zen_grand_tsukubai_courtyard__y0__onsen_stone_color.webp",
+      "nhFile": "props/prop_f500_zen_grand_tsukubai_courtyard__y0__onsen_stone_nh.webp"
+    }
+  },
+  "placedProps": [
+    {
+      "instanceId": "spa_hq_00_f001_heated_jade_stone_table",
+      "venueId": "spa_hq",
+      "spriteKey": "f001_heated_jade_stone_table__y0__oat_hinoki",
+      "catalogId": "f001_heated_jade_stone_table",
+      "label": "f001_heated_jade_stone_table@-12.0,-9.8",
+      "roomId": "suite_hall",
+      "roomZoneId": "spa_hq_main",
+      "uv": [
+        0.47407,
+        0.34437
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        -12.0,
+        -9.8
+      ],
+      "worldBoxXZ": [
+        -13.438,
+        -11.118,
+        -10.85,
+        -8.682
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_01_f042_heated_quartz_sand_cradle",
+      "venueId": "spa_hq",
+      "spriteKey": "f042_heated_quartz_sand_cradle__y0__oat_hinoki",
+      "catalogId": "f042_heated_quartz_sand_cradle",
+      "label": "f042_heated_quartz_sand_cradle@-7.4,-9.8",
+      "roomId": "suite_hall",
+      "roomZoneId": "spa_hq_main",
+      "uv": [
+        0.52828,
+        0.38162
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        -7.4,
+        -9.8
+      ],
+      "worldBoxXZ": [
+        -8.712,
+        -11.1,
+        -6.26,
+        -8.58
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_02_f476_spa_vip_double_canopy_bed",
+      "venueId": "spa_hq",
+      "spriteKey": "f476_spa_vip_double_canopy_bed__y0__oat_hinoki",
+      "catalogId": "f476_spa_vip_double_canopy_bed",
+      "label": "f476_spa_vip_double_canopy_bed@-1.4,-9.6",
+      "roomId": "suite_hall",
+      "roomZoneId": "spa_hq_main",
+      "uv": [
+        0.59664,
+        0.43182
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.298,
+      "worldPosXZ": [
+        -1.4,
+        -9.6
+      ],
+      "worldBoxXZ": [
+        -3.8,
+        -11.1,
+        0.84,
+        -7.86
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_03_f024_shoji_translucent_room_screen",
+      "venueId": "spa_hq",
+      "spriteKey": "f024_shoji_translucent_room_screen__y0__oat_hinoki",
+      "catalogId": "f024_shoji_translucent_room_screen",
+      "label": "f024_shoji_translucent_room_screen@-9.7,-6.4",
+      "roomId": "suite_hall",
+      "roomZoneId": "spa_hq_main",
+      "uv": [
+        0.46111,
+        0.39053
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -9.7,
+        -6.4
+      ],
+      "worldBoxXZ": [
+        -11.385,
+        -6.66,
+        -8.015,
+        -6.14
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_04_f453_kumiko_lattice_room_partition",
+      "venueId": "spa_hq",
+      "spriteKey": "f453_kumiko_lattice_room_partition__y0__oat_hinoki",
+      "catalogId": "f453_kumiko_lattice_room_partition",
+      "label": "f453_kumiko_lattice_room_partition@-4.8,-6.4",
+      "roomId": "suite_hall",
+      "roomZoneId": "spa_hq_main",
+      "uv": [
+        0.51886,
+        0.4302
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -4.8,
+        -6.4
+      ],
+      "worldBoxXZ": [
+        -6.51,
+        -6.74,
+        -3.09,
+        -6.06
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_05_f026_herbal_foot_soak_bench",
+      "venueId": "spa_hq",
+      "spriteKey": "f026_herbal_foot_soak_bench__y180__oat_hinoki",
+      "catalogId": "f026_herbal_foot_soak_bench",
+      "label": "f026_herbal_foot_soak_bench@-6.2,-4.3",
+      "roomId": "suite_hall",
+      "roomZoneId": "spa_hq_main",
+      "uv": [
+        0.47761,
+        0.43587
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -6.2,
+        -4.3
+      ],
+      "worldBoxXZ": [
+        -7.86,
+        -5.06,
+        -4.54,
+        -3.5
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_06_f275_spa_private_robe_bench_alcove",
+      "venueId": "spa_hq",
+      "spriteKey": "f275_spa_private_robe_bench_alcove__y180__oat_hinoki",
+      "catalogId": "f275_spa_private_robe_bench_alcove",
+      "label": "f275_spa_private_robe_bench_alcove@-1.2,-4.3",
+      "roomId": "suite_hall",
+      "roomZoneId": "spa_hq_main",
+      "uv": [
+        0.53653,
+        0.47635
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -1.2,
+        -4.3
+      ],
+      "worldBoxXZ": [
+        -2.96,
+        -4.74,
+        0.56,
+        -3.76
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_07_f029_chilled_towel_steamer_cabinet",
+      "venueId": "spa_hq",
+      "spriteKey": "f029_chilled_towel_steamer_cabinet__y90__oat_hinoki",
+      "catalogId": "f029_chilled_towel_steamer_cabinet",
+      "label": "f029_chilled_towel_steamer_cabinet@-13.2,-6.4",
+      "roomId": "suite_hall",
+      "roomZoneId": "spa_hq_main",
+      "uv": [
+        0.41986,
+        0.36219
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -13.2,
+        -6.4
+      ],
+      "worldBoxXZ": [
+        -13.65,
+        -7.01,
+        -12.75,
+        -5.79
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_08_f055_copper_onsen_mineral_spout",
+      "venueId": "spa_hq",
+      "spriteKey": "f055_copper_onsen_mineral_spout__y0__onsen_stone",
+      "catalogId": "f055_copper_onsen_mineral_spout",
+      "label": "f055_copper_onsen_mineral_spout@9.9,-11.6",
+      "roomId": "vip_onsen",
+      "roomZoneId": "spa_hq_vip",
+      "uv": [
+        0.75338,
+        0.50712
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        9.9,
+        -11.6
+      ],
+      "worldBoxXZ": [
+        9.26,
+        -12.2,
+        10.54,
+        -10.98
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_09_f003_hinoki_cold_plunge_barrel",
+      "venueId": "spa_hq",
+      "spriteKey": "f003_hinoki_cold_plunge_barrel__y0__onsen_stone",
+      "catalogId": "f003_hinoki_cold_plunge_barrel",
+      "label": "f003_hinoki_cold_plunge_barrel@5.2,-2.8",
+      "roomId": "vip_onsen",
+      "roomZoneId": "spa_hq_vip",
+      "uv": [
+        0.59428,
+        0.54032
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        5.2,
+        -2.8
+      ],
+      "worldBoxXZ": [
+        3.624,
+        -4.42,
+        6.776,
+        -1.18
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_10_f289_steam_room_marble_corner_seat",
+      "venueId": "spa_hq",
+      "spriteKey": "f289_steam_room_marble_corner_seat__y180__onsen_stone",
+      "catalogId": "f289_steam_room_marble_corner_seat",
+      "label": "f289_steam_room_marble_corner_seat@12.4,-2.8",
+      "roomId": "vip_onsen",
+      "roomZoneId": "spa_hq_vip",
+      "uv": [
+        0.67913,
+        0.59861
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        12.4,
+        -2.8
+      ],
+      "worldBoxXZ": [
+        10.92,
+        -4.28,
+        13.99,
+        -1.21
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_11_f054_hinoki_cypress_steam_bench",
+      "venueId": "spa_hq",
+      "spriteKey": "f054_hinoki_cypress_steam_bench__y90__onsen_stone",
+      "catalogId": "f054_hinoki_cypress_steam_bench",
+      "label": "f054_hinoki_cypress_steam_bench@4.6,-8.6",
+      "roomId": "vip_onsen",
+      "roomZoneId": "spa_hq_vip",
+      "uv": [
+        0.65556,
+        0.4885
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        4.6,
+        -8.6
+      ],
+      "worldBoxXZ": [
+        3.86,
+        -10.28,
+        5.316,
+        -6.92
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_12_f023_hot_stone_basalt_cauldron",
+      "venueId": "spa_hq",
+      "spriteKey": "f023_hot_stone_basalt_cauldron__y0__onsen_stone",
+      "catalogId": "f023_hot_stone_basalt_cauldron",
+      "label": "f023_hot_stone_basalt_cauldron@4.6,-11.3",
+      "roomId": "vip_onsen",
+      "roomZoneId": "spa_hq_vip",
+      "uv": [
+        0.68738,
+        0.46664
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        4.6,
+        -11.3
+      ],
+      "worldBoxXZ": [
+        3.94,
+        -11.82,
+        5.26,
+        -10.78
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_13_f252_hinoki_essential_oil_rack_wall",
+      "venueId": "spa_hq",
+      "spriteKey": "f252_hinoki_essential_oil_rack_wall__y90__sage_atelier",
+      "catalogId": "f252_hinoki_essential_oil_rack_wall",
+      "label": "f252_hinoki_essential_oil_rack_wall@-13.3,0.0",
+      "roomId": "aroma_vault",
+      "roomZoneId": "spa_hq__aroma_vault",
+      "uv": [
+        0.34326,
+        0.4132
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -13.3,
+        0.0
+      ],
+      "worldBoxXZ": [
+        -13.68,
+        -1.69,
+        -13.0,
+        1.69
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_14_f002_copper_alembic_distill_bench",
+      "venueId": "spa_hq",
+      "spriteKey": "f002_copper_alembic_distill_bench__y0__sage_atelier",
+      "catalogId": "f002_copper_alembic_distill_bench",
+      "label": "f002_copper_alembic_distill_bench@-7.6,-1.5",
+      "roomId": "aroma_vault",
+      "roomZoneId": "spa_hq__aroma_vault",
+      "uv": [
+        0.42811,
+        0.4472
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -7.6,
+        -1.5
+      ],
+      "worldBoxXZ": [
+        -9.39,
+        -2.32,
+        -5.81,
+        -1.06
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_15_f264_zen_linen_bolster_storage_chest",
+      "venueId": "spa_hq",
+      "spriteKey": "f264_zen_linen_bolster_storage_chest__y180__sage_atelier",
+      "catalogId": "f264_zen_linen_bolster_storage_chest",
+      "label": "f264_zen_linen_bolster_storage_chest@-7.4,1.5",
+      "roomId": "aroma_vault",
+      "roomZoneId": "spa_hq__aroma_vault",
+      "uv": [
+        0.39511,
+        0.47311
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -7.4,
+        1.5
+      ],
+      "worldBoxXZ": [
+        -9.08,
+        1.035,
+        -5.74,
+        1.96
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_16_f250_tea_ceremony_mizuya_tansu",
+      "venueId": "spa_hq",
+      "spriteKey": "f250_tea_ceremony_mizuya_tansu__y90__oat_hinoki",
+      "catalogId": "f250_tea_ceremony_mizuya_tansu",
+      "label": "f250_tea_ceremony_mizuya_tansu@-13.3,7.8",
+      "roomId": "tea_lobby",
+      "roomZoneId": "spa_hq_lobby",
+      "uv": [
+        0.25133,
+        0.47635
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -13.3,
+        7.8
+      ],
+      "worldBoxXZ": [
+        -13.72,
+        6.13,
+        -12.898,
+        9.47
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_17_f028_spa_reception_ledger_podium",
+      "venueId": "spa_hq",
+      "spriteKey": "f028_spa_reception_ledger_podium__y180__oat_hinoki",
+      "catalogId": "f028_spa_reception_ledger_podium",
+      "label": "f028_spa_reception_ledger_podium@-12.6,11.1",
+      "roomId": "tea_lobby",
+      "roomZoneId": "spa_hq_lobby",
+      "uv": [
+        0.22069,
+        0.50874
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -12.6,
+        11.1
+      ],
+      "worldBoxXZ": [
+        -13.22,
+        10.64,
+        -11.98,
+        11.54
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_18_f461_terrazzo_curved_reception_sofa",
+      "venueId": "spa_hq",
+      "spriteKey": "f461_terrazzo_curved_reception_sofa__y270__oat_hinoki",
+      "catalogId": "f461_terrazzo_curved_reception_sofa",
+      "label": "f461_terrazzo_curved_reception_sofa@-7.1,5.8",
+      "roomId": "tea_lobby",
+      "roomZoneId": "spa_hq_lobby",
+      "uv": [
+        0.34797,
+        0.51036
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -7.1,
+        5.8
+      ],
+      "worldBoxXZ": [
+        -7.593,
+        4.127,
+        -6.607,
+        7.473
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_19_f471_wooden_tea_caddy_display_shelf",
+      "venueId": "spa_hq",
+      "spriteKey": "f471_wooden_tea_caddy_display_shelf__y270__oat_hinoki",
+      "catalogId": "f471_wooden_tea_caddy_display_shelf",
+      "label": "f471_wooden_tea_caddy_display_shelf@-7.1,10.0",
+      "roomId": "tea_lobby",
+      "roomZoneId": "spa_hq_lobby",
+      "uv": [
+        0.29847,
+        0.54437
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -7.1,
+        10.0
+      ],
+      "worldBoxXZ": [
+        -7.402,
+        8.4,
+        -6.82,
+        11.6
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_20_f038_indoor_moss_tsukubai_basin",
+      "venueId": "spa_hq",
+      "spriteKey": "f038_indoor_moss_tsukubai_basin__y0__oat_hinoki",
+      "catalogId": "f038_indoor_moss_tsukubai_basin",
+      "label": "f038_indoor_moss_tsukubai_basin@-13.1,4.6",
+      "roomId": "tea_lobby",
+      "roomZoneId": "spa_hq_lobby",
+      "uv": [
+        0.2914,
+        0.45206
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -13.1,
+        4.6
+      ],
+      "worldBoxXZ": [
+        -13.78,
+        3.92,
+        -12.42,
+        5.28
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_21_f500_zen_grand_tsukubai_courtyard",
+      "venueId": "spa_hq",
+      "spriteKey": "f500_zen_grand_tsukubai_courtyard__y0__onsen_stone",
+      "catalogId": "f500_zen_grand_tsukubai_courtyard",
+      "label": "f500_zen_grand_tsukubai_courtyard@10.2,5.0",
+      "roomId": "courtyard_terrace",
+      "roomZoneId": "spa_hq__courtyard_terrace",
+      "uv": [
+        0.56128,
+        0.64396
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.298,
+      "worldPosXZ": [
+        10.2,
+        5.0
+      ],
+      "worldBoxXZ": [
+        7.76,
+        3.52,
+        12.64,
+        6.48
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_22_f282_kurotake_bamboo_umbrella_awning",
+      "venueId": "spa_hq",
+      "spriteKey": "f282_kurotake_bamboo_umbrella_awning__y180__onsen_stone",
+      "catalogId": "f282_kurotake_bamboo_umbrella_awning",
+      "label": "f282_kurotake_bamboo_umbrella_awning@12.3,9.4",
+      "roomId": "courtyard_terrace",
+      "roomZoneId": "spa_hq__courtyard_terrace",
+      "uv": [
+        0.53418,
+        0.69659
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        12.3,
+        9.4
+      ],
+      "worldBoxXZ": [
+        10.74,
+        7.84,
+        13.86,
+        10.96
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_23_f065_onsen_stone_bench_canopy",
+      "venueId": "spa_hq",
+      "spriteKey": "f065_onsen_stone_bench_canopy__y180__onsen_stone",
+      "catalogId": "f065_onsen_stone_bench_canopy",
+      "label": "f065_onsen_stone_bench_canopy@7.6,9.8",
+      "roomId": "courtyard_terrace",
+      "roomZoneId": "spa_hq__courtyard_terrace",
+      "uv": [
+        0.47407,
+        0.66177
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        7.6,
+        9.8
+      ],
+      "worldBoxXZ": [
+        5.9,
+        9.223,
+        9.3,
+        10.367
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "spa_hq_24_f064_foot_pressure_bamboo_walk",
+      "venueId": "spa_hq",
+      "spriteKey": "f064_foot_pressure_bamboo_walk__y90__onsen_stone",
+      "catalogId": "f064_foot_pressure_bamboo_walk",
+      "label": "f064_foot_pressure_bamboo_walk@6.8,2.8",
+      "roomId": "courtyard_terrace",
+      "roomZoneId": "spa_hq__courtyard_terrace",
+      "uv": [
+        0.54714,
+        0.59861
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        6.8,
+        2.8
+      ],
+      "worldBoxXZ": [
+        6.28,
+        1.1,
+        7.32,
+        4.5
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "spa_hq_25_f049_bamboo_outdoor_onsen_lantern",
+      "venueId": "spa_hq",
+      "spriteKey": "f049_bamboo_outdoor_onsen_lantern__y0__onsen_stone",
+      "catalogId": "f049_bamboo_outdoor_onsen_lantern",
+      "label": "f049_bamboo_outdoor_onsen_lantern@13.2,1.4",
+      "roomId": "courtyard_terrace",
+      "roomZoneId": "spa_hq__courtyard_terrace",
+      "uv": [
+        0.63906,
+        0.6391
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        13.2,
+        1.4
+      ],
+      "worldBoxXZ": [
+        12.54,
+        0.78,
+        13.86,
+        2.02
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_00_f044_sento_double_faucet_washbay",
+      "venueId": "canal_sento",
+      "spriteKey": "f044_sento_double_faucet_washbay__y90__onsen_stone",
+      "catalogId": "f044_sento_double_faucet_washbay",
+      "label": "f044_sento_double_faucet_washbay@-3.9,-7.6",
+      "roomId": "main_bath",
+      "roomZoneId": "canal_sento_bath",
+      "uv": [
+        0.5436,
+        0.42777
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -3.9,
+        -7.6
+      ],
+      "worldBoxXZ": [
+        -4.72,
+        -9.32,
+        -3.12,
+        -5.88
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_01_f044_sento_double_faucet_washbay",
+      "venueId": "canal_sento",
+      "spriteKey": "f044_sento_double_faucet_washbay__y90__onsen_stone",
+      "catalogId": "f044_sento_double_faucet_washbay",
+      "label": "f044_sento_double_faucet_washbay@-3.9,-2.2",
+      "roomId": "main_bath",
+      "roomZoneId": "canal_sento_bath",
+      "uv": [
+        0.47997,
+        0.47149
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -3.9,
+        -2.2
+      ],
+      "worldBoxXZ": [
+        -4.72,
+        -3.92,
+        -3.12,
+        -0.48
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_02_f044_sento_double_faucet_washbay",
+      "venueId": "canal_sento",
+      "spriteKey": "f044_sento_double_faucet_washbay__y0__onsen_stone",
+      "catalogId": "f044_sento_double_faucet_washbay",
+      "label": "f044_sento_double_faucet_washbay@-0.8,-10.9",
+      "roomId": "main_bath",
+      "roomZoneId": "canal_sento_bath",
+      "uv": [
+        0.61903,
+        0.42615
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -0.8,
+        -10.9
+      ],
+      "worldBoxXZ": [
+        -2.52,
+        -11.72,
+        0.92,
+        -10.12
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_03_f055_copper_onsen_mineral_spout",
+      "venueId": "canal_sento",
+      "spriteKey": "f055_copper_onsen_mineral_spout__y0__onsen_stone",
+      "catalogId": "f055_copper_onsen_mineral_spout",
+      "label": "f055_copper_onsen_mineral_spout@3.1,-9.8",
+      "roomId": "main_bath",
+      "roomZoneId": "canal_sento_bath",
+      "uv": [
+        0.65203,
+        0.46664
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        3.1,
+        -9.8
+      ],
+      "worldBoxXZ": [
+        2.46,
+        -10.4,
+        3.74,
+        -9.18
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_04_f003_hinoki_cold_plunge_barrel",
+      "venueId": "canal_sento",
+      "spriteKey": "f003_hinoki_cold_plunge_barrel__y0__onsen_stone",
+      "catalogId": "f003_hinoki_cold_plunge_barrel",
+      "label": "f003_hinoki_cold_plunge_barrel@6.5,-10.5",
+      "roomId": "main_bath",
+      "roomZoneId": "canal_sento_bath",
+      "uv": [
+        0.70035,
+        0.4885
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        6.5,
+        -10.5
+      ],
+      "worldBoxXZ": [
+        4.924,
+        -12.12,
+        8.076,
+        -8.88
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_05_f045_wooden_bucket_stool_tower",
+      "venueId": "canal_sento",
+      "spriteKey": "f045_wooden_bucket_stool_tower__y180__onsen_stone",
+      "catalogId": "f045_wooden_bucket_stool_tower",
+      "label": "f045_wooden_bucket_stool_tower@-1.8,-0.9",
+      "roomId": "main_bath",
+      "roomZoneId": "canal_sento_bath",
+      "uv": [
+        0.48939,
+        0.49902
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -1.8,
+        -0.9
+      ],
+      "worldBoxXZ": [
+        -2.413,
+        -1.42,
+        -1.187,
+        -0.38
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_06_f060_sento_fujisan_tile_easel",
+      "venueId": "canal_sento",
+      "spriteKey": "f060_sento_fujisan_tile_easel__y180__onsen_stone",
+      "catalogId": "f060_sento_fujisan_tile_easel",
+      "label": "f060_sento_fujisan_tile_easel@7.1,-1.2",
+      "roomId": "main_bath",
+      "roomZoneId": "canal_sento_bath",
+      "uv": [
+        0.59782,
+        0.56866
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        7.1,
+        -1.2
+      ],
+      "worldBoxXZ": [
+        6.52,
+        -1.586,
+        7.68,
+        -0.76
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_07_f041_japanese_cypress_robe_locker",
+      "venueId": "canal_sento",
+      "spriteKey": "f041_japanese_cypress_robe_locker__y90__oat_hinoki",
+      "catalogId": "f041_japanese_cypress_robe_locker",
+      "label": "f041_japanese_cypress_robe_locker@-12.5,-8.2",
+      "roomId": "bandai_lounge",
+      "roomZoneId": "canal_sento_locker",
+      "uv": [
+        0.44932,
+        0.35328
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -12.5,
+        -8.2
+      ],
+      "worldBoxXZ": [
+        -12.95,
+        -9.94,
+        -12.08,
+        -6.48
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_08_f041_japanese_cypress_robe_locker",
+      "venueId": "canal_sento",
+      "spriteKey": "f041_japanese_cypress_robe_locker__y90__oat_hinoki",
+      "catalogId": "f041_japanese_cypress_robe_locker",
+      "label": "f041_japanese_cypress_robe_locker@-12.5,-3.6",
+      "roomId": "bandai_lounge",
+      "roomZoneId": "canal_sento_locker",
+      "uv": [
+        0.39511,
+        0.39053
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -12.5,
+        -3.6
+      ],
+      "worldBoxXZ": [
+        -12.95,
+        -5.34,
+        -12.08,
+        -1.88
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_09_f052_tatami_after_bath_daybed",
+      "venueId": "canal_sento",
+      "spriteKey": "f052_tatami_after_bath_daybed__y0__oat_hinoki",
+      "catalogId": "f052_tatami_after_bath_daybed",
+      "label": "f052_tatami_after_bath_daybed@-9.6,-9.4",
+      "roomId": "bandai_lounge",
+      "roomZoneId": "canal_sento_locker",
+      "uv": [
+        0.49764,
+        0.36705
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -9.6,
+        -9.4
+      ],
+      "worldBoxXZ": [
+        -11.28,
+        -9.92,
+        -7.9,
+        -8.88
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_10_f087_locker_vanity_mirror_sink",
+      "venueId": "canal_sento",
+      "spriteKey": "f087_locker_vanity_mirror_sink__y270__oat_hinoki",
+      "catalogId": "f087_locker_vanity_mirror_sink",
+      "label": "f087_locker_vanity_mirror_sink@-7.0,-1.6",
+      "roomId": "bandai_lounge",
+      "roomZoneId": "canal_sento_locker",
+      "uv": [
+        0.43636,
+        0.45125
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -7.0,
+        -1.6
+      ],
+      "worldBoxXZ": [
+        -7.42,
+        -3.31,
+        -6.54,
+        0.11
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_11_f047_glass_milk_bottle_cooler_box",
+      "venueId": "canal_sento",
+      "spriteKey": "f047_glass_milk_bottle_cooler_box__y0__oat_hinoki",
+      "catalogId": "f047_glass_milk_bottle_cooler_box",
+      "label": "f047_glass_milk_bottle_cooler_box@-6.8,-8.8",
+      "roomId": "bandai_lounge",
+      "roomZoneId": "canal_sento_locker",
+      "uv": [
+        0.52357,
+        0.39458
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -6.8,
+        -8.8
+      ],
+      "worldBoxXZ": [
+        -7.36,
+        -9.22,
+        -6.06,
+        -8.362
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_12_f056_vintage_analog_weight_scale",
+      "venueId": "canal_sento",
+      "spriteKey": "f056_vintage_analog_weight_scale__y90__oat_hinoki",
+      "catalogId": "f056_vintage_analog_weight_scale",
+      "label": "f056_vintage_analog_weight_scale@-12.4,-0.8",
+      "roomId": "bandai_lounge",
+      "roomZoneId": "canal_sento_locker",
+      "uv": [
+        0.36329,
+        0.41401
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -12.4,
+        -0.8
+      ],
+      "worldBoxXZ": [
+        -12.72,
+        -1.44,
+        -12.04,
+        -0.36
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_13_f048_shoe_key_wooden_cubby_wall",
+      "venueId": "canal_sento",
+      "spriteKey": "f048_shoe_key_wooden_cubby_wall__y90__sage_atelier",
+      "catalogId": "f048_shoe_key_wooden_cubby_wall",
+      "label": "f048_shoe_key_wooden_cubby_wall@-12.5,4.5",
+      "roomId": "genkan",
+      "roomZoneId": "canal_sento__genkan",
+      "uv": [
+        0.29965,
+        0.45611
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -12.5,
+        4.5
+      ],
+      "worldBoxXZ": [
+        -12.89,
+        2.8,
+        -11.76,
+        6.2
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_14_f121_izakaya_noren_ticket_counter",
+      "venueId": "canal_sento",
+      "spriteKey": "f121_izakaya_noren_ticket_counter__y270__sage_atelier",
+      "catalogId": "f121_izakaya_noren_ticket_counter",
+      "label": "f121_izakaya_noren_ticket_counter@-7.9,2.8",
+      "roomId": "genkan",
+      "roomZoneId": "canal_sento__genkan",
+      "uv": [
+        0.3739,
+        0.47959
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -7.9,
+        2.8
+      ],
+      "worldBoxXZ": [
+        -8.416,
+        0.94,
+        -7.32,
+        4.66
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_15_f061_wooden_geta_drying_rack",
+      "venueId": "canal_sento",
+      "spriteKey": "f061_wooden_geta_drying_rack__y270__sage_atelier",
+      "catalogId": "f061_wooden_geta_drying_rack",
+      "label": "f061_wooden_geta_drying_rack@-7.9,6.8",
+      "roomId": "genkan",
+      "roomZoneId": "canal_sento__genkan",
+      "uv": [
+        0.32676,
+        0.51198
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -7.9,
+        6.8
+      ],
+      "worldBoxXZ": [
+        -8.24,
+        6.18,
+        -7.56,
+        7.42
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_16_f281_sento_beverage_vending_fridge",
+      "venueId": "canal_sento",
+      "spriteKey": "f281_sento_beverage_vending_fridge__y90__sage_atelier",
+      "catalogId": "f281_sento_beverage_vending_fridge",
+      "label": "f281_sento_beverage_vending_fridge@-12.5,1.6",
+      "roomId": "genkan",
+      "roomZoneId": "canal_sento__genkan",
+      "uv": [
+        0.33383,
+        0.43263
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -12.5,
+        1.6
+      ],
+      "worldBoxXZ": [
+        -12.93,
+        1.01,
+        -12.048,
+        2.19
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_17_f054_hinoki_cypress_steam_bench",
+      "venueId": "canal_sento",
+      "spriteKey": "f054_hinoki_cypress_steam_bench__y270__onsen_stone",
+      "catalogId": "f054_hinoki_cypress_steam_bench",
+      "label": "f054_hinoki_cypress_steam_bench@12.5,-7.4",
+      "roomId": "dry_sauna",
+      "roomZoneId": "canal_sento_sauna",
+      "uv": [
+        0.73452,
+        0.56218
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        12.5,
+        -7.4
+      ],
+      "worldBoxXZ": [
+        11.784,
+        -9.08,
+        13.24,
+        -5.72
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_18_f300_sauna_reclining_deck_pod",
+      "venueId": "canal_sento",
+      "spriteKey": "f300_sauna_reclining_deck_pod__y180__onsen_stone",
+      "catalogId": "f300_sauna_reclining_deck_pod",
+      "label": "f300_sauna_reclining_deck_pod@12.4,-2.2",
+      "roomId": "dry_sauna",
+      "roomZoneId": "canal_sento_sauna",
+      "uv": [
+        0.67206,
+        0.60347
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        12.4,
+        -2.2
+      ],
+      "worldBoxXZ": [
+        11.78,
+        -3.552,
+        12.935,
+        -0.808
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_19_f004_loyly_tiered_sauna_stove",
+      "venueId": "canal_sento",
+      "spriteKey": "f004_loyly_tiered_sauna_stove__y0__onsen_stone",
+      "catalogId": "f004_loyly_tiered_sauna_stove",
+      "label": "f004_loyly_tiered_sauna_stove@9.8,-8.6",
+      "roomId": "dry_sauna",
+      "roomZoneId": "canal_sento_sauna",
+      "uv": [
+        0.71685,
+        0.5306
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        9.8,
+        -8.6
+      ],
+      "worldBoxXZ": [
+        9.02,
+        -9.38,
+        10.58,
+        -7.82
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_20_f280_cedar_ice_sauna_bucket_stand",
+      "venueId": "canal_sento",
+      "spriteKey": "f280_cedar_ice_sauna_bucket_stand__y180__onsen_stone",
+      "catalogId": "f280_cedar_ice_sauna_bucket_stand",
+      "label": "f280_cedar_ice_sauna_bucket_stand@9.8,-1.2",
+      "roomId": "dry_sauna",
+      "roomZoneId": "canal_sento_sauna",
+      "uv": [
+        0.62964,
+        0.59052
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        9.8,
+        -1.2
+      ],
+      "worldBoxXZ": [
+        9.22,
+        -1.74,
+        10.38,
+        -0.66
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_21_f497_spa_hq_hinoki_double_onsen_pool",
+      "venueId": "canal_sento",
+      "spriteKey": "f497_spa_hq_hinoki_double_onsen_pool__y270__onsen_stone",
+      "catalogId": "f497_spa_hq_hinoki_double_onsen_pool",
+      "label": "f497_spa_hq_hinoki_double_onsen_pool@7.4,5.6",
+      "roomId": "roten_deck",
+      "roomZoneId": "canal_sento__roten_deck",
+      "uv": [
+        0.52121,
+        0.62719
+      ],
+      "floorY": -0.06,
+      "shadowRadiusM": 1.298,
+      "worldPosXZ": [
+        7.4,
+        5.6
+      ],
+      "worldBoxXZ": [
+        5.84,
+        3.18,
+        9.008,
+        7.99
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_22_f282_kurotake_bamboo_umbrella_awning",
+      "venueId": "canal_sento",
+      "spriteKey": "f282_kurotake_bamboo_umbrella_awning__y180__onsen_stone",
+      "catalogId": "f282_kurotake_bamboo_umbrella_awning",
+      "label": "f282_kurotake_bamboo_umbrella_awning@3.0,9.8",
+      "roomId": "roten_deck",
+      "roomZoneId": "canal_sento__roten_deck",
+      "uv": [
+        0.41986,
+        0.62557
+      ],
+      "floorY": -0.06,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        3.0,
+        9.8
+      ],
+      "worldBoxXZ": [
+        1.44,
+        8.24,
+        4.56,
+        11.36
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_23_f065_onsen_stone_bench_canopy",
+      "venueId": "canal_sento",
+      "spriteKey": "f065_onsen_stone_bench_canopy__y180__onsen_stone",
+      "catalogId": "f065_onsen_stone_bench_canopy",
+      "label": "f065_onsen_stone_bench_canopy@7.8,10.6",
+      "roomId": "roten_deck",
+      "roomZoneId": "canal_sento__roten_deck",
+      "uv": [
+        0.467,
+        0.67091
+      ],
+      "floorY": -0.06,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        7.8,
+        10.6
+      ],
+      "worldBoxXZ": [
+        6.1,
+        10.023,
+        9.5,
+        11.167
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "canal_sento_24_f050_cedar_cold_mist_shower_arch",
+      "venueId": "canal_sento",
+      "spriteKey": "f050_cedar_cold_mist_shower_arch__y90__onsen_stone",
+      "catalogId": "f050_cedar_cold_mist_shower_arch",
+      "label": "f050_cedar_cold_mist_shower_arch@2.2,4.4",
+      "roomId": "roten_deck",
+      "roomZoneId": "canal_sento__roten_deck",
+      "uv": [
+        0.47407,
+        0.57537
+      ],
+      "floorY": -0.06,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        2.2,
+        4.4
+      ],
+      "worldBoxXZ": [
+        1.64,
+        3.14,
+        2.76,
+        5.66
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "canal_sento_25_f049_bamboo_outdoor_onsen_lantern",
+      "venueId": "canal_sento",
+      "spriteKey": "f049_bamboo_outdoor_onsen_lantern__y0__onsen_stone",
+      "catalogId": "f049_bamboo_outdoor_onsen_lantern",
+      "label": "f049_bamboo_outdoor_onsen_lantern@8.8,1.8",
+      "roomId": "roten_deck",
+      "roomZoneId": "canal_sento__roten_deck",
+      "uv": [
+        0.5825,
+        0.60776
+      ],
+      "floorY": -0.06,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        8.8,
+        1.8
+      ],
+      "worldBoxXZ": [
+        8.14,
+        1.18,
+        9.46,
+        2.42
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_00_f438_boss_loft_vinyl_listening_console",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f438_boss_loft_vinyl_listening_console__y0__oat_hinoki",
+      "catalogId": "f438_boss_loft_vinyl_listening_console",
+      "label": "f438_boss_loft_vinyl_listening_console@-6.2,-9.2",
+      "roomId": "loft_living",
+      "roomZoneId": "ginza_boss_loft",
+      "uv": [
+        0.53536,
+        0.39619
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -6.2,
+        -9.2
+      ],
+      "worldBoxXZ": [
+        -7.92,
+        -9.62,
+        -4.48,
+        -8.768
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_01_f009_dual_group_espresso_counter",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f009_dual_group_espresso_counter__y0__oat_hinoki",
+      "catalogId": "f009_dual_group_espresso_counter",
+      "label": "f009_dual_group_espresso_counter@0.4,-9.2",
+      "roomId": "loft_living",
+      "roomZoneId": "ginza_boss_loft",
+      "uv": [
+        0.61314,
+        0.44963
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.138,
+      "worldPosXZ": [
+        0.4,
+        -9.2
+      ],
+      "worldBoxXZ": [
+        -2.38,
+        -10.03,
+        3.18,
+        -8.403
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_02_f095_chesterfield_tufted_sofa_3seat",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f095_chesterfield_tufted_sofa_3seat__y0__oat_hinoki",
+      "catalogId": "f095_chesterfield_tufted_sofa_3seat",
+      "label": "f095_chesterfield_tufted_sofa_3seat@-3.8,-5.4",
+      "roomId": "loft_living",
+      "roomZoneId": "ginza_boss_loft",
+      "uv": [
+        0.51886,
+        0.44639
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.138,
+      "worldPosXZ": [
+        -3.8,
+        -5.4
+      ],
+      "worldBoxXZ": [
+        -6.48,
+        -6.16,
+        -1.12,
+        -4.64
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_03_f474_steamer_trunk_coffee_table",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f474_steamer_trunk_coffee_table__y0__oat_hinoki",
+      "catalogId": "f474_steamer_trunk_coffee_table",
+      "label": "f474_steamer_trunk_coffee_table@-3.8,-2.4",
+      "roomId": "loft_living",
+      "roomZoneId": "ginza_boss_loft",
+      "uv": [
+        0.4835,
+        0.47069
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -3.8,
+        -2.4
+      ],
+      "worldBoxXZ": [
+        -5.015,
+        -2.948,
+        -2.585,
+        -1.828
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "ginza_boss_loft_04_f496_boss_loft_spiral_book_tower",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f496_boss_loft_spiral_book_tower__y0__oat_hinoki",
+      "catalogId": "f496_boss_loft_spiral_book_tower",
+      "label": "f496_boss_loft_spiral_book_tower@-7.8,-5.2",
+      "roomId": "loft_living",
+      "roomZoneId": "ginza_boss_loft",
+      "uv": [
+        0.46936,
+        0.41563
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -7.8,
+        -5.2
+      ],
+      "worldBoxXZ": [
+        -8.332,
+        -5.732,
+        -7.268,
+        -4.668
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "ginza_boss_loft_05_f107_cashmere_throw_lounge_daybed",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f107_cashmere_throw_lounge_daybed__y270__oat_hinoki",
+      "catalogId": "f107_cashmere_throw_lounge_daybed",
+      "label": "f107_cashmere_throw_lounge_daybed@2.4,-4.8",
+      "roomId": "loft_living",
+      "roomZoneId": "ginza_boss_loft",
+      "uv": [
+        0.58485,
+        0.50145
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        2.4,
+        -4.8
+      ],
+      "worldBoxXZ": [
+        1.905,
+        -6.545,
+        2.88,
+        -3.15
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "ginza_boss_loft_06_f243_cantilevered_arc_floor_lamp",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f243_cantilevered_arc_floor_lamp__y90__oat_hinoki",
+      "catalogId": "f243_cantilevered_arc_floor_lamp",
+      "label": "f243_cantilevered_arc_floor_lamp@-7.8,-1.4",
+      "roomId": "loft_living",
+      "roomZoneId": "ginza_boss_loft",
+      "uv": [
+        0.42458,
+        0.44639
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -7.8,
+        -1.4
+      ],
+      "worldBoxXZ": [
+        -8.33,
+        -1.9,
+        -7.3,
+        -0.872
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_07_f468_minimalist_coat_rack_bench_set",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f468_minimalist_coat_rack_bench_set__y90__sage_atelier",
+      "catalogId": "f468_minimalist_coat_rack_bench_set",
+      "label": "f468_minimalist_coat_rack_bench_set@-12.2,4.6",
+      "roomId": "entry_corridor",
+      "roomZoneId": "ginza_boss_loft__entry_corridor",
+      "uv": [
+        0.30201,
+        0.45935
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -12.2,
+        4.6
+      ],
+      "worldBoxXZ": [
+        -12.58,
+        2.92,
+        -11.78,
+        6.28
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "ginza_boss_loft_08_f048_shoe_key_wooden_cubby_wall",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f048_shoe_key_wooden_cubby_wall__y270__sage_atelier",
+      "catalogId": "f048_shoe_key_wooden_cubby_wall",
+      "label": "f048_shoe_key_wooden_cubby_wall@-5.2,4.4",
+      "roomId": "entry_corridor",
+      "roomZoneId": "ginza_boss_loft__entry_corridor",
+      "uv": [
+        0.38686,
+        0.51441
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        -5.2,
+        4.4
+      ],
+      "worldBoxXZ": [
+        -5.94,
+        2.7,
+        -4.81,
+        6.1
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "ginza_boss_loft_09_f242_irori_charcoal_kettle_table",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f242_irori_charcoal_kettle_table__y0__sage_atelier",
+      "catalogId": "f242_irori_charcoal_kettle_table",
+      "label": "f242_irori_charcoal_kettle_table@-5.8,8.2",
+      "roomId": "entry_corridor",
+      "roomZoneId": "ginza_boss_loft__entry_corridor",
+      "uv": [
+        0.33501,
+        0.54032
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        -5.8,
+        8.2
+      ],
+      "worldBoxXZ": [
+        -7.38,
+        6.62,
+        -4.22,
+        9.78
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_10_f247_umbrella_brass_stand_tray",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f247_umbrella_brass_stand_tray__y90__sage_atelier",
+      "catalogId": "f247_umbrella_brass_stand_tray",
+      "label": "f247_umbrella_brass_stand_tray@-12.2,8.8",
+      "roomId": "entry_corridor",
+      "roomZoneId": "ginza_boss_loft__entry_corridor",
+      "uv": [
+        0.25251,
+        0.49336
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -12.2,
+        8.8
+      ],
+      "worldBoxXZ": [
+        -12.56,
+        8.16,
+        -11.78,
+        9.3
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "ginza_boss_loft_11_f457_walnut_record_vinyl_credenza",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f457_walnut_record_vinyl_credenza__y0__sage_atelier",
+      "catalogId": "f457_walnut_record_vinyl_credenza",
+      "label": "f457_walnut_record_vinyl_credenza@8.5,-9.2",
+      "roomId": "vinyl_study",
+      "roomZoneId": "ginza_boss_loft__vinyl_study",
+      "uv": [
+        0.7086,
+        0.51522
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        8.5,
+        -9.2
+      ],
+      "worldBoxXZ": [
+        6.8,
+        -9.62,
+        10.2,
+        -8.78
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_12_f203_dj_monitor_corner_booth_desk",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f203_dj_monitor_corner_booth_desk__y270__sage_atelier",
+      "catalogId": "f203_dj_monitor_corner_booth_desk",
+      "label": "f203_dj_monitor_corner_booth_desk@10.8,-5.2",
+      "roomId": "vinyl_study",
+      "roomZoneId": "ginza_boss_loft__vinyl_study",
+      "uv": [
+        0.68856,
+        0.56623
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.805,
+      "worldPosXZ": [
+        10.8,
+        -5.2
+      ],
+      "worldBoxXZ": [
+        10.02,
+        -6.78,
+        11.393,
+        -3.62
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_13_f028_spa_reception_ledger_podium",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f028_spa_reception_ledger_podium__y0__sage_atelier",
+      "catalogId": "f028_spa_reception_ledger_podium",
+      "label": "f028_spa_reception_ledger_podium@6.2,-8.8",
+      "roomId": "vinyl_study",
+      "roomZoneId": "ginza_boss_loft__vinyl_study",
+      "uv": [
+        0.67678,
+        0.49983
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        6.2,
+        -8.8
+      ],
+      "worldBoxXZ": [
+        5.58,
+        -9.24,
+        6.82,
+        -8.34
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_14_f452_brass_banker_library_floor_lamp",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f452_brass_banker_library_floor_lamp__y270__sage_atelier",
+      "catalogId": "f452_brass_banker_library_floor_lamp",
+      "label": "f452_brass_banker_library_floor_lamp@10.8,-1.4",
+      "roomId": "vinyl_study",
+      "roomZoneId": "ginza_boss_loft__vinyl_study",
+      "uv": [
+        0.64378,
+        0.597
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        10.8,
+        -1.4
+      ],
+      "worldBoxXZ": [
+        10.52,
+        -1.842,
+        11.08,
+        -0.958
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_15_f016_flipbin_vinyl_listening_island",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f016_flipbin_vinyl_listening_island__y0__sage_atelier",
+      "catalogId": "f016_flipbin_vinyl_listening_island",
+      "label": "f016_flipbin_vinyl_listening_island@7.6,-1.8",
+      "roomId": "vinyl_study",
+      "roomZoneId": "ginza_boss_loft__vinyl_study",
+      "uv": [
+        0.61078,
+        0.56785
+      ],
+      "floorY": 0.0,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        7.6,
+        -1.8
+      ],
+      "worldBoxXZ": [
+        6.12,
+        -3.197,
+        9.08,
+        -0.403
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_16_f476_spa_vip_double_canopy_bed",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f476_spa_vip_double_canopy_bed__y0__onsen_stone",
+      "catalogId": "f476_spa_vip_double_canopy_bed",
+      "label": "f476_spa_vip_double_canopy_bed@9.0,3.6",
+      "roomId": "sleep_bath_pier",
+      "roomZoneId": "ginza_boss_loft__sleep_bath_pier",
+      "uv": [
+        0.56364,
+        0.6243
+      ],
+      "floorY": -0.08,
+      "shadowRadiusM": 1.298,
+      "worldPosXZ": [
+        9.0,
+        3.6
+      ],
+      "worldBoxXZ": [
+        6.6,
+        2.1,
+        11.24,
+        5.34
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_17_f003_hinoki_cold_plunge_barrel",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f003_hinoki_cold_plunge_barrel__y0__onsen_stone",
+      "catalogId": "f003_hinoki_cold_plunge_barrel",
+      "label": "f003_hinoki_cold_plunge_barrel@1.2,5.8",
+      "roomId": "sleep_bath_pier",
+      "roomZoneId": "ginza_boss_loft__sleep_bath_pier",
+      "uv": [
+        0.44579,
+        0.57896
+      ],
+      "floorY": -0.08,
+      "shadowRadiusM": 1.018,
+      "worldPosXZ": [
+        1.2,
+        5.8
+      ],
+      "worldBoxXZ": [
+        -0.376,
+        4.18,
+        2.776,
+        7.42
+      ],
+      "blocksWalk": true,
+      "isLamp": false
+    },
+    {
+      "instanceId": "ginza_boss_loft_18_f451_paper_akari_noguchi_lantern",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f451_paper_akari_noguchi_lantern__y270__onsen_stone",
+      "catalogId": "f451_paper_akari_noguchi_lantern",
+      "label": "f451_paper_akari_noguchi_lantern@10.8,6.9",
+      "roomId": "sleep_bath_pier",
+      "roomZoneId": "ginza_boss_loft__sleep_bath_pier",
+      "uv": [
+        0.54596,
+        0.66559
+      ],
+      "floorY": -0.08,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        10.8,
+        6.9
+      ],
+      "worldBoxXZ": [
+        10.34,
+        6.431,
+        11.205,
+        7.48
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_19_f022_bamboo_towel_drying_ladder",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f022_bamboo_towel_drying_ladder__y180__onsen_stone",
+      "catalogId": "f022_bamboo_towel_drying_ladder",
+      "label": "f022_bamboo_towel_drying_ladder@4.6,6.8",
+      "roomId": "sleep_bath_pier",
+      "roomZoneId": "ginza_boss_loft__sleep_bath_pier",
+      "uv": [
+        0.47407,
+        0.61458
+      ],
+      "floorY": -0.08,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        4.6,
+        6.8
+      ],
+      "worldBoxXZ": [
+        4.04,
+        6.12,
+        5.16,
+        7.26
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    },
+    {
+      "instanceId": "ginza_boss_loft_20_f458_brass_sconce_mirror_console",
+      "venueId": "ginza_boss_loft",
+      "spriteKey": "f458_brass_sconce_mirror_console__y90__onsen_stone",
+      "catalogId": "f458_brass_sconce_mirror_console",
+      "label": "f458_brass_sconce_mirror_console@-0.1,3.0",
+      "roomId": "sleep_bath_pier",
+      "roomZoneId": "ginza_boss_loft__sleep_bath_pier",
+      "uv": [
+        0.46347,
+        0.54576
+      ],
+      "floorY": -0.08,
+      "shadowRadiusM": 0.509,
+      "worldPosXZ": [
+        -0.1,
+        3.0
+      ],
+      "worldBoxXZ": [
+        -0.42,
+        2.44,
+        0.16,
+        3.56
+      ],
+      "blocksWalk": true,
+      "isLamp": true
+    }
+  ],
+  "venueNav": {
+    "canal_sento": {
+      "rooms": {
+        "canal_sento__genkan": {
+          "roomId": "genkan",
+          "floorY": 0.0,
+          "rects": [
+            [
+              -14.0,
+              0.5,
+              -6.5,
+              8.5
+            ]
+          ]
+        },
+        "canal_sento_locker": {
+          "roomId": "bandai_lounge",
+          "floorY": 0.0,
+          "rects": [
+            [
+              -14.0,
+              -11.0,
+              -5.5,
+              0.5
+            ]
+          ]
+        },
+        "canal_sento_bath": {
+          "roomId": "main_bath",
+          "floorY": 0.0,
+          "rects": [
+            [
+              -5.5,
+              -12.5,
+              8.5,
+              0.5
+            ]
+          ]
+        },
+        "canal_sento_sauna": {
+          "roomId": "dry_sauna",
+          "floorY": 0.0,
+          "rects": [
+            [
+              8.5,
+              -10.0,
+              14.0,
+              0.5
+            ]
+          ]
+        },
+        "canal_sento__roten_deck": {
+          "roomId": "roten_deck",
+          "floorY": -0.06,
+          "rects": [
+            [
+              0.5,
+              0.5,
+              10.5,
+              12.5
+            ]
+          ]
+        }
+      },
+      "wallBoxes": [
+        [
+          -5.5,
+          -12.65,
+          8.5,
+          -12.35
+        ],
+        [
+          -5.65,
+          -12.35,
+          -5.35,
+          -11.0
+        ],
+        [
+          -14.0,
+          -11.15,
+          -5.5,
+          -10.85
+        ],
+        [
+          -14.15,
+          -10.85,
+          -13.85,
+          0.35
+        ],
+        [
+          -14.15,
+          0.65,
+          -13.85,
+          8.35
+        ],
+        [
+          8.5,
+          -10.15,
+          14.0,
+          -9.85
+        ],
+        [
+          0.35,
+          0.65,
+          0.65,
+          12.35
+        ],
+        [
+          -5.65,
+          -10.85,
+          -5.35,
+          -6.8
+        ],
+        [
+          -5.65,
+          -4.2,
+          -5.35,
+          0.35
+        ],
+        [
+          -13.85,
+          0.35,
+          -11.4,
+          0.65
+        ],
+        [
+          -8.8,
+          0.35,
+          -5.5,
+          0.65
+        ],
+        [
+          -6.65,
+          0.65,
+          -6.35,
+          8.35
+        ],
+        [
+          -14.0,
+          8.35,
+          -11.6,
+          8.65
+        ],
+        [
+          -9.0,
+          8.35,
+          -6.5,
+          8.65
+        ],
+        [
+          8.35,
+          -12.35,
+          8.65,
+          -6.2
+        ],
+        [
+          8.35,
+          -3.6,
+          8.65,
+          0.35
+        ],
+        [
+          -5.5,
+          0.35,
+          3.2,
+          0.65
+        ],
+        [
+          5.8,
+          0.35,
+          8.5,
+          0.65
+        ],
+        [
+          13.85,
+          -9.85,
+          14.15,
+          0.35
+        ],
+        [
+          8.65,
+          0.35,
+          14.0,
+          0.65
+        ],
+        [
+          10.35,
+          0.65,
+          10.65,
+          12.35
+        ],
+        [
+          0.5,
+          12.35,
+          10.5,
+          12.65
+        ]
+      ],
+      "doorways": [
+        {
+          "fromZoneId": "canal_sento_locker",
+          "toZoneId": "canal_sento_bath",
+          "axis": "x",
+          "thresholdC": -5.5,
+          "d0": -6.8,
+          "d1": -4.2,
+          "cx": -5.5,
+          "cz": -5.5,
+          "walkBox": [
+            -6.07,
+            -6.48,
+            -4.93,
+            -4.52
+          ]
+        },
+        {
+          "fromZoneId": "canal_sento_locker",
+          "toZoneId": "canal_sento__genkan",
+          "axis": "z",
+          "thresholdC": 0.5,
+          "d0": -11.4,
+          "d1": -8.8,
+          "cx": -10.1,
+          "cz": 0.5,
+          "walkBox": [
+            -11.08,
+            -0.07,
+            -9.12,
+            1.07
+          ]
+        },
+        {
+          "fromZoneId": "canal_sento_bath",
+          "toZoneId": "canal_sento_sauna",
+          "axis": "x",
+          "thresholdC": 8.5,
+          "d0": -6.2,
+          "d1": -3.6,
+          "cx": 8.5,
+          "cz": -4.9,
+          "walkBox": [
+            7.93,
+            -5.88,
+            9.07,
+            -3.92
+          ]
+        },
+        {
+          "fromZoneId": "canal_sento_bath",
+          "toZoneId": "canal_sento__roten_deck",
+          "axis": "z",
+          "thresholdC": 0.5,
+          "d0": 3.2,
+          "d1": 5.8,
+          "cx": 4.5,
+          "cz": 0.5,
+          "walkBox": [
+            3.52,
+            -0.07,
+            5.48,
+            1.07
+          ]
+        }
+      ],
+      "sunkenPools": [
+        [
+          -0.82,
+          -9.02,
+          7.02,
+          -1.98
+        ]
+      ]
+    },
+    "ginza_boss_loft": {
+      "rooms": {
+        "ginza_boss_loft": {
+          "roomId": "loft_living",
+          "floorY": 0.0,
+          "rects": [
+            [
+              -9.5,
+              -11.0,
+              4.5,
+              1.5
+            ]
+          ]
+        },
+        "ginza_boss_loft__entry_corridor": {
+          "roomId": "entry_corridor",
+          "floorY": 0.0,
+          "rects": [
+            [
+              -14.0,
+              1.5,
+              -3.5,
+              10.5
+            ]
+          ]
+        },
+        "ginza_boss_loft__vinyl_study": {
+          "roomId": "vinyl_study",
+          "floorY": 0.0,
+          "rects": [
+            [
+              4.5,
+              -11.0,
+              12.5,
+              0.5
+            ]
+          ]
+        },
+        "ginza_boss_loft__sleep_bath_pier": {
+          "roomId": "sleep_bath_pier",
+          "floorY": -0.08,
+          "rects": [
+            [
+              -1.5,
+              1.5,
+              12.5,
+              8.5
+            ]
+          ]
+        }
+      },
+      "wallBoxes": [
+        [
+          -9.5,
+          -11.0,
+          -9.14,
+          1.5
+        ],
+        [
+          -9.5,
+          -11.0,
+          4.5,
+          -10.64
+        ],
+        [
+          -14.0,
+          1.51,
+          -9.5,
+          1.85
+        ],
+        [
+          -14.0,
+          1.5,
+          -13.64,
+          10.5
+        ],
+        [
+          4.5,
+          -11.0,
+          12.5,
+          -10.64
+        ],
+        [
+          12.14,
+          -11.0,
+          12.5,
+          0.5
+        ],
+        [
+          4.5,
+          1.34,
+          12.5,
+          1.66
+        ],
+        [
+          -9.5,
+          1.35,
+          -7.8,
+          1.65
+        ],
+        [
+          -5.0,
+          1.35,
+          -3.5,
+          1.65
+        ],
+        [
+          -3.5,
+          1.35,
+          -1.5,
+          1.65
+        ],
+        [
+          -1.5,
+          1.35,
+          0.2,
+          1.65
+        ],
+        [
+          3.0,
+          1.35,
+          4.5,
+          1.65
+        ],
+        [
+          4.35,
+          -11.0,
+          4.65,
+          -6.6
+        ],
+        [
+          4.35,
+          -3.8,
+          4.65,
+          0.5
+        ],
+        [
+          4.35,
+          0.5,
+          4.65,
+          1.5
+        ],
+        [
+          -3.65,
+          1.5,
+          -3.35,
+          10.5
+        ],
+        [
+          -14.0,
+          10.17,
+          -10.4,
+          10.47
+        ],
+        [
+          -7.6,
+          10.17,
+          -3.5,
+          10.47
+        ],
+        [
+          4.5,
+          0.35,
+          12.5,
+          0.65
+        ],
+        [
+          -1.65,
+          1.5,
+          -1.35,
+          8.5
+        ],
+        [
+          12.17,
+          1.5,
+          12.47,
+          8.5
+        ],
+        [
+          -1.5,
+          8.17,
+          4.2,
+          8.47
+        ],
+        [
+          7.0,
+          8.17,
+          12.5,
+          8.47
+        ]
+      ],
+      "doorways": [
+        {
+          "fromZoneId": "ginza_boss_loft",
+          "toZoneId": "ginza_boss_loft__entry_corridor",
+          "axis": "z",
+          "thresholdC": 1.5,
+          "d0": -7.8,
+          "d1": -5.0,
+          "cx": -6.4,
+          "cz": 1.5,
+          "walkBox": [
+            -7.48,
+            0.93,
+            -5.32,
+            2.07
+          ]
+        },
+        {
+          "fromZoneId": "ginza_boss_loft",
+          "toZoneId": "ginza_boss_loft__sleep_bath_pier",
+          "axis": "z",
+          "thresholdC": 1.5,
+          "d0": 0.2,
+          "d1": 3.0,
+          "cx": 1.6,
+          "cz": 1.5,
+          "walkBox": [
+            0.52,
+            0.93,
+            2.68,
+            2.07
+          ]
+        },
+        {
+          "fromZoneId": "ginza_boss_loft",
+          "toZoneId": "ginza_boss_loft__vinyl_study",
+          "axis": "x",
+          "thresholdC": 4.5,
+          "d0": -6.6,
+          "d1": -3.8,
+          "cx": 4.5,
+          "cz": -5.2,
+          "walkBox": [
+            3.93,
+            -6.28,
+            5.07,
+            -4.12
+          ]
+        }
+      ],
+      "sunkenPools": []
+    },
+    "spa_hq": {
+      "rooms": {
+        "spa_hq_main": {
+          "roomId": "suite_hall",
+          "floorY": 0.0,
+          "rects": [
+            [
+              -14.5,
+              -12.5,
+              3.0,
+              -3.0
+            ]
+          ]
+        },
+        "spa_hq_vip": {
+          "roomId": "vip_onsen",
+          "floorY": 0.0,
+          "rects": [
+            [
+              3.0,
+              -12.5,
+              14.5,
+              -0.5
+            ]
+          ]
+        },
+        "spa_hq__aroma_vault": {
+          "roomId": "aroma_vault",
+          "floorY": 0.0,
+          "rects": [
+            [
+              -14.5,
+              -3.0,
+              -5.5,
+              3.0
+            ]
+          ]
+        },
+        "spa_hq_lobby": {
+          "roomId": "tea_lobby",
+          "floorY": 0.0,
+          "rects": [
+            [
+              -14.5,
+              3.0,
+              -5.5,
+              12.5
+            ]
+          ]
+        },
+        "spa_hq__courtyard_terrace": {
+          "roomId": "courtyard_terrace",
+          "floorY": 0.0,
+          "rects": [
+            [
+              5.5,
+              -0.5,
+              14.5,
+              11.5
+            ]
+          ]
+        }
+      },
+      "wallBoxes": [
+        [
+          -14.5,
+          -12.65,
+          3.0,
+          -12.35
+        ],
+        [
+          3.0,
+          -12.65,
+          14.5,
+          -12.35
+        ],
+        [
+          -14.65,
+          -12.35,
+          -14.35,
+          -3.15
+        ],
+        [
+          -14.65,
+          -2.85,
+          -14.35,
+          2.85
+        ],
+        [
+          -14.65,
+          3.15,
+          -14.35,
+          12.35
+        ],
+        [
+          5.35,
+          -0.35,
+          5.65,
+          11.35
+        ],
+        [
+          -14.35,
+          -3.15,
+          -11.5,
+          -2.85
+        ],
+        [
+          -8.9,
+          -3.15,
+          2.85,
+          -2.85
+        ],
+        [
+          2.85,
+          -12.35,
+          3.15,
+          -6.2
+        ],
+        [
+          2.85,
+          -3.6,
+          3.15,
+          -3.15
+        ],
+        [
+          2.85,
+          -2.85,
+          3.15,
+          -0.65
+        ],
+        [
+          14.35,
+          -12.35,
+          14.65,
+          -0.65
+        ],
+        [
+          3.15,
+          -0.65,
+          7.6,
+          -0.35
+        ],
+        [
+          10.2,
+          -0.65,
+          14.35,
+          -0.35
+        ],
+        [
+          -5.65,
+          -2.85,
+          -5.35,
+          2.85
+        ],
+        [
+          -14.35,
+          2.85,
+          -11.5,
+          3.15
+        ],
+        [
+          -8.9,
+          2.85,
+          -5.65,
+          3.15
+        ],
+        [
+          -5.65,
+          3.15,
+          -5.35,
+          12.35
+        ],
+        [
+          -14.5,
+          12.35,
+          -11.4,
+          12.65
+        ],
+        [
+          -8.6,
+          12.35,
+          -5.5,
+          12.65
+        ],
+        [
+          14.35,
+          -0.35,
+          14.65,
+          11.35
+        ],
+        [
+          5.5,
+          11.35,
+          14.5,
+          11.65
+        ]
+      ],
+      "doorways": [
+        {
+          "fromZoneId": "spa_hq_main",
+          "toZoneId": "spa_hq__aroma_vault",
+          "axis": "z",
+          "thresholdC": -3.0,
+          "d0": -11.5,
+          "d1": -8.9,
+          "cx": -10.2,
+          "cz": -3.0,
+          "walkBox": [
+            -11.18,
+            -3.57,
+            -9.22,
+            -2.43
+          ]
+        },
+        {
+          "fromZoneId": "spa_hq_main",
+          "toZoneId": "spa_hq_vip",
+          "axis": "x",
+          "thresholdC": 3.0,
+          "d0": -6.2,
+          "d1": -3.6,
+          "cx": 3.0,
+          "cz": -4.9,
+          "walkBox": [
+            2.43,
+            -5.88,
+            3.57,
+            -3.92
+          ]
+        },
+        {
+          "fromZoneId": "spa_hq_vip",
+          "toZoneId": "spa_hq__courtyard_terrace",
+          "axis": "z",
+          "thresholdC": -0.5,
+          "d0": 7.6,
+          "d1": 10.2,
+          "cx": 8.9,
+          "cz": -0.5,
+          "walkBox": [
+            7.92,
+            -1.07,
+            9.88,
+            0.07
+          ]
+        },
+        {
+          "fromZoneId": "spa_hq__aroma_vault",
+          "toZoneId": "spa_hq_lobby",
+          "axis": "z",
+          "thresholdC": 3.0,
+          "d0": -11.5,
+          "d1": -8.9,
+          "cx": -10.2,
+          "cz": 3.0,
+          "walkBox": [
+            -11.18,
+            2.43,
+            -9.22,
+            3.57
+          ]
+        }
+      ],
+      "sunkenPools": [
+        [
+          6.78,
+          -11.02,
+          13.02,
+          -5.78
+        ]
+      ]
+    }
+  }
+}

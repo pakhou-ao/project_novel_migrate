@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "utilities": [
+    {
+      "id": "dsh",
+      "category": "nsfw-bridge",
+      "entry": "tools/dsh-bridge/index.mjs",
+      "description": "Isolated DSH headless dispatcher, trace/receipt verifier, and workspace resync utility",
+      "usage": "npm run tool -- dsh <resync|run|check|promote>",
+      "sha256": "50739e6c7c76dbf88ba366d2319389af0090750c8462cf62a14d5c684ea7881c",
+      "updatedAt": "2026-11-29T05:16:46.659Z"
+    },
+    {
+      "id": "registry",
+      "category": "registry",
+      "entry": "tools/registry/index.mjs",
+      "description": "Validate appearance/tag/character registries, scan pipeline status, and sync spoiler-safe baseline feed",
+      "usage": "npm run tool -- registry <validate|sync>",
+      "sha256": "b8739c8346d4499595e2b2681fd3333ef195e6d21697ac420c67758f5bec4990",
+      "updatedAt": "2026-11-29T09:14:21.575Z"
+    },
+    {
+      "id": "drive",
+      "category": "cloud-hub",
+      "entry": "tools/drive-hub/index.mjs",
+      "description": "Google Drive Desktop bidirectional sync hub with isolated 00_smoke_temp/ support",
+      "usage": "npm run tool -- drive <bind|status|push-review|clean-smoke|pack-gemini|pull-inbox>",
+      "sha256": "e0ee6ef205f5e001934e8a93e915351ffc87f2cfab7afff70a46448096d2577b",
+      "updatedAt": "2026-11-30T13:20:47.965Z"
+    },
+    {
+      "id": "board",
+      "category": "art-review",
+      "entry": "tools/board/one_image_board.py",
+      "description": "Minimal dark large-text 1-image gallery/matrix/flow board renderer (_full + mobile _phone.jpg)",
+      "usage": "npm run tool -- board --spec <spec.json> [--push-drive] [--smoke --conv <id>]",
+      "sha256": "d9dd1288660e257e042d2be7ec48a6fceb1499d543ded4b6012b26741dd4de79",
+      "updatedAt": "2026-11-29T09:14:20.726Z"
+    },
+    {
+      "id": "flow-pull",
+      "category": "flow-bridge",
+      "entry": "tools/flow/pull_clipboard.py",
+      "description": "Unpack V2-only nagi_flow_export_v2 JSON from clipboard/file with --watch, --auto-board, and --push-drive",
+      "usage": "npm run tool -- flow-pull [--watch [--auto-board] [--push-drive]] [--input <export.json>]",
+      "sha256": "6585182f4b3f9f2ad77acf624246f63c171c4fc43eb1d42fcc2cb5aa3c7ce382",
+      "updatedAt": "2026-11-29T10:39:15.731Z"
+    },
+    {
+      "id": "remove-bg",
+      "category": "media",
+      "entry": "tools/media/remove_bg.py",
+      "description": "isnetis.onnx white-background removal and dark-BG anti-halo unmixing",
+      "usage": "npm run tool -- remove-bg --input <dir|file> --output <dir> [--preset v2_choke1px]",
+      "sha256": "7dec3a3124f9ad57dc3d9d792a14cfcc62008c03d1ef43610b356e406189d243",
+      "updatedAt": "2026-11-29T07:44:42.493Z"
+    },
+    {
+      "id": "vault-pack",
+      "category": "media",
+      "entry": "tools/media/vault_pack.mjs",
+      "description": "Declarative PBKDF2 + AES-256-GCM binary asset packer and verifier",
+      "usage": "npm run tool -- vault-pack --manifest <json> --out-dir <dir>",
+      "sha256": "6d5ec9fa931a855a09e9f3163d12a4d49cc8a2da2b9b067c78da6dcccf4e217b",
+      "updatedAt": "2026-11-29T09:14:21.576Z"
+    },
+    {
+      "id": "flow-pack",
+      "category": "flow-bridge",
+      "entry": "tools/flow/pack_job.py",
+      "description": "Validate nagi_flow_batch_v2 DAG and stage clean single-upload job folder into 04_flow_exchange/",
+      "usage": "npm run tool -- flow-pack --spec <batch.json> [--out-dir <dir>]",
+      "sha256": "1a5ba021129aa632c7dae875bc045222304720aaa1205fe2d2274a6f94d33291",
+      "updatedAt": "2026-11-29T09:14:19.838Z"
+    },
+    {
+      "id": "qa-smoke",
+      "category": "qa",
+      "entry": "tools/qa/smoke_core.mjs",
+      "description": "Deterministic headless multi-day gameplay core smoke simulator & invariant verifier",
+      "usage": "npm run tool -- qa-smoke <--self-test | --days 35 --seed 20261129>",
+      "sha256": "17766b3f4187024bb37e0f5e1ebea88374eb352d4847b49e3323409d9a446d6b",
+      "updatedAt": "2026-11-29T10:29:53.802Z"
+    },
+    {
+      "id": "temp-placeholders",
+      "category": "media",
+      "entry": "tools/media/stage_temp_placeholders.mjs",
+      "description": "Stage, audit, or purge isolated temporary non-spoiler visual placeholders in public/_temp_placeholders/",
+      "usage": "npm run tool -- temp-placeholders <sync|status|purge>",
+      "sha256": "786c437f31e332895c4438489cffe3d99eb0eacc4491e59b54965281cb040cd5",
+      "updatedAt": "2026-11-29T14:54:09.842Z"
+    },
+    {
+      "id": "qa-engine",
+      "category": "qa",
+      "entry": "tools/qa/debug_playable_engine.mjs",
+      "description": "End-to-end playable engine self-debug: map-layout, shops, VN runner, D8 checks, interactive body-CG session, and save/load",
+      "usage": "npm run tool -- qa-engine --self-test",
+      "sha256": "377f4b2dd5e6f3175602346c82197fc64a1d827ccf246a93bcf8b38ae7df26d2",
+      "updatedAt": "2026-11-29T15:32:11.758Z"
+    },
+    {
+      "id": "gemini-lane",
+      "category": "cloud-hub",
+      "entry": "tools/gemini-lane/index.mjs",
+      "description": "Multi-lane Gemini Web context packer, conflict-safe packet applier, undo manager, and budget-capped local API runner",
+      "usage": "npm run tool -- gemini-lane <sync-packs|apply|watch|undo|self-test>",
+      "sha256": "95b9a1ed0480749ff504129d29e842ebb9a4c5cfe17fbb1d26682951f2b18190",
+      "updatedAt": "2026-12-01T03:45:34.335Z"
+    }
+  ]
+}

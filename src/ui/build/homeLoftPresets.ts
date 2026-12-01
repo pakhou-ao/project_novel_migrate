@@ -1,0 +1,239 @@
+import type { SerializedHomeBuildState } from '../../core/types.ts';
+import {
+  cellKey,
+  FLOOR_SWATCHES,
+  WALL_SWATCHES,
+  wallId,
+  type FloorMatId,
+  type PlacedBuildProp,
+  type RoomStyleAssignment,
+  type SimsBuildState,
+  type WallAxis,
+  type WallMatId,
+  type WallOpeningKind,
+  type WallSegmentSpec,
+} from './buildModeCoreTypes.ts';
+
+export type HomeLoftPresetId = 'loft_standard' | 'loft_studio' | 'loft_onsen';
+
+export const HOME_LOFT_PRESETS: ReadonlyArray<{ id: HomeLoftPresetId; labelZh: string }> = [
+  { id: 'loft_standard', labelZh: '標準閣樓' },
+  { id: 'loft_studio', labelZh: '開放套房' },
+  { id: 'loft_onsen', labelZh: '雙湯私宅' },
+];
+
+const VALID_WALL_MATS = new Set<string>(WALL_SWATCHES.map((s) => s.id));
+const VALID_FLOOR_MATS = new Set<string>(FLOOR_SWATCHES.map((s) => s.id));
+
+function addRectFloor(floorCells: Set<string>, x0: number, z0: number, x1: number, z1: number): void {
+  for (let x = x0; x < x1; x++) {
+    for (let z = z0; z < z1; z++) {
+      floorCells.add(cellKey(x, z));
+    }
+  }
+}
+
+function setWallSeg(
+  walls: Record<string, WallSegmentSpec>,
+  axis: WallAxis,
+  c: number,
+  s: number,
+  kind: WallOpeningKind = 'solid',
+  openingId?: string,
+  openingPart?: 0 | 1
+): void {
+  const id = wallId(axis, c, s);
+  walls[id] = { id, axis, c, s, kind, openingId, openingPart };
+}
+
+function addOuterBoxWalls(
+  walls: Record<string, WallSegmentSpec>,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number
+): void {
+  for (let x = x0; x < x1; x++) {
+    setWallSeg(walls, 'z', z0, x, 'solid');
+    setWallSeg(walls, 'z', z1, x, 'solid');
+  }
+  for (let z = z0; z < z1; z++) {
+    setWallSeg(walls, 'x', x0, z, 'solid');
+    setWallSeg(walls, 'x', x1, z, 'solid');
+  }
+}
+
+function addOpeningPair(
+  walls: Record<string, WallSegmentSpec>,
+  axis: WallAxis,
+  c: number,
+  sStart: number,
+  kind: 'door' | 'window',
+  openingId: string
+): void {
+  setWallSeg(walls, axis, c, sStart, kind, openingId, 0);
+  setWallSeg(walls, axis, c, sStart + 1, kind, openingId, 1);
+}
+
+/**
+ * Generates clean starter presets for the protagonist's home loft (`ginza_boss_loft`).
+ * All 5 pre-baked props strictly satisfy `canPlacePropAt` within their rooms.
+ */
+export function createHomeLoftPresetState(presetId: HomeLoftPresetId = 'loft_standard'): SimsBuildState {
+  const floorCells = new Set<string>();
+  const walls: Record<string, WallSegmentSpec> = {};
+  const cellRoomIds: Record<string, string> = {};
+  const assignRoomRect = (x0: number, z0: number, x1: number, z1: number, roomTag: string) => {
+    addRectFloor(floorCells, x0, z0, x1, z1);
+    for (let x = x0; x < x1; x++) {
+      for (let z = z0; z < z1; z++) {
+        cellRoomIds[cellKey(x, z)] = roomTag;
+      }
+    }
+  };
+
+  addOuterBoxWalls(walls, -7, -5, 7, 5);
+
+  if (presetId === 'loft_studio') {
+    assignRoomRect(-7, -5, 1, 5, 'rm_studio_main');
+    assignRoomRect(1, -5, 7, 5, 'rm_studio_bath');
+    for (let z = -5; z < 5; z++) {
+      setWallSeg(walls, 'x', 1, z, 'solid');
+    }
+    addOpeningPair(walls, 'x', 1, -1, 'door', 'door_studio_bath');
+    addOpeningPair(walls, 'x', -7, 2, 'door', 'door_ext_entry');
+    addOpeningPair(walls, 'z', -5, -5, 'window', 'win_studio_1');
+    addOpeningPair(walls, 'z', -5, -2, 'window', 'win_studio_2');
+    addOpeningPair(walls, 'x', 7, -1, 'window', 'win_studio_bath');
+
+    const roomStylesBySeed: Record<string, RoomStyleAssignment> = {
+      '-7,-5': { wallMatId: 'oat_plaster', floorMatId: 'natural_oak' },
+      '1,-5': { wallMatId: 'onsen_stone', floorMatId: 'sento_slate' },
+    };
+    const roomNamesBySeed: Record<string, string> = {
+      '-7,-5': '開放套房',
+      '1,-5': '青石湯屋',
+    };
+    const props: PlacedBuildProp[] = [
+      { instanceId: 'loft_f095', catalogId: 'f095_chesterfield_tufted_sofa_3seat', yawDeg: 0, wx: -3.5, wz: -3.0, floorY: 0 },
+      { instanceId: 'loft_f107', catalogId: 'f107_cashmere_throw_lounge_daybed', yawDeg: 270, wx: -5.5, wz: 2.0, floorY: 0 },
+      { instanceId: 'loft_f243', catalogId: 'f243_cantilevered_arc_floor_lamp', yawDeg: 90, wx: -0.5, wz: 3.5, floorY: 0 },
+      { instanceId: 'loft_f003', catalogId: 'f003_hinoki_cold_plunge_barrel', yawDeg: 0, wx: 4.5, wz: -2.0, floorY: 0 },
+      { instanceId: 'loft_f054', catalogId: 'f054_hinoki_cypress_steam_bench', yawDeg: 0, wx: 4.0, wz: 2.5, floorY: 0 },
+    ];
+    return { floorCells, cellRoomIds, roomNamesBySeed, walls, roomStylesBySeed, props };
+  }
+
+  if (presetId === 'loft_onsen') {
+    assignRoomRect(-7, -5, 0, 5, 'rm_onsen_lounge');
+    assignRoomRect(0, -5, 7, 5, 'rm_onsen_bath');
+    for (let z = -5; z < 5; z++) {
+      setWallSeg(walls, 'x', 0, z, 'solid');
+    }
+    addOpeningPair(walls, 'x', 0, 1, 'door', 'door_onsen_bath');
+    addOpeningPair(walls, 'x', -7, 2, 'door', 'door_ext_entry');
+    addOpeningPair(walls, 'x', -7, -2, 'window', 'win_onsen_lounge');
+    addOpeningPair(walls, 'z', -5, 2, 'window', 'win_onsen_bath_n');
+    addOpeningPair(walls, 'x', 7, 1, 'window', 'win_onsen_bath_e');
+
+    const roomStylesBySeed: Record<string, RoomStyleAssignment> = {
+      '-7,-5': { wallMatId: 'hinoki_wainscot', floorMatId: 'coastal_tatami' },
+      '0,-5': { wallMatId: 'sage_mist', floorMatId: 'cream_terrazzo' },
+    };
+    const roomNamesBySeed: Record<string, string> = {
+      '-7,-5': '檜木寢居',
+      '0,-5': '雙湯私苑',
+    };
+    const props: PlacedBuildProp[] = [
+      { instanceId: 'loft_f107', catalogId: 'f107_cashmere_throw_lounge_daybed', yawDeg: 0, wx: -3.5, wz: -3.5, floorY: 0 },
+      { instanceId: 'loft_f095', catalogId: 'f095_chesterfield_tufted_sofa_3seat', yawDeg: 0, wx: -3.5, wz: 0.0, floorY: 0 },
+      { instanceId: 'loft_f243', catalogId: 'f243_cantilevered_arc_floor_lamp', yawDeg: 0, wx: -1.5, wz: 3.5, floorY: 0 },
+      { instanceId: 'loft_f003', catalogId: 'f003_hinoki_cold_plunge_barrel', yawDeg: 0, wx: 4.0, wz: -2.0, floorY: 0 },
+      { instanceId: 'loft_f054', catalogId: 'f054_hinoki_cypress_steam_bench', yawDeg: 90, wx: 2.0, wz: 2.5, floorY: 0 },
+    ];
+    return { floorCells, cellRoomIds, roomNamesBySeed, walls, roomStylesBySeed, props };
+  }
+
+  // Default: `loft_standard` (`標準閣樓`) — Living Parlor + Private Bedroom + Hinoki Bath Suite
+  assignRoomRect(-7, -5, 0, 5, 'rm_std_parlor');
+  assignRoomRect(0, -5, 7, 0, 'rm_std_bed');
+  assignRoomRect(0, 0, 7, 5, 'rm_std_bath');
+  for (let z = -5; z < 5; z++) {
+    setWallSeg(walls, 'x', 0, z, 'solid');
+  }
+  for (let x = 0; x < 7; x++) {
+    setWallSeg(walls, 'z', 0, x, 'solid');
+  }
+  addOpeningPair(walls, 'x', -7, 2, 'door', 'door_ext_entry');
+  addOpeningPair(walls, 'x', 0, -3, 'door', 'door_living_bed');
+  addOpeningPair(walls, 'x', 0, 1, 'door', 'door_living_bath');
+  addOpeningPair(walls, 'z', -5, -5, 'window', 'win_parlor_1');
+  addOpeningPair(walls, 'z', -5, -2, 'window', 'win_parlor_2');
+  addOpeningPair(walls, 'z', -5, 3, 'window', 'win_bedroom_1');
+  addOpeningPair(walls, 'x', 7, 1, 'window', 'win_bath_1');
+
+  const roomStylesBySeed: Record<string, RoomStyleAssignment> = {
+    '-7,-5': { wallMatId: 'oat_plaster', floorMatId: 'natural_oak' },
+    '0,-5': { wallMatId: 'warm_chalk', floorMatId: 'warm_hinoki' },
+    '0,0': { wallMatId: 'onsen_stone', floorMatId: 'sento_slate' },
+  };
+  const roomNamesBySeed: Record<string, string> = {
+    '-7,-5': '起居廳',
+    '0,-5': '主臥室',
+    '0,0': '湯浴間',
+  };
+  const props: PlacedBuildProp[] = [
+    { instanceId: 'loft_f095', catalogId: 'f095_chesterfield_tufted_sofa_3seat', yawDeg: 0, wx: -3.5, wz: -3.5, floorY: 0 },
+    { instanceId: 'loft_f243', catalogId: 'f243_cantilevered_arc_floor_lamp', yawDeg: 90, wx: -1.5, wz: 0.0, floorY: 0 },
+    { instanceId: 'loft_f107', catalogId: 'f107_cashmere_throw_lounge_daybed', yawDeg: 0, wx: 3.5, wz: -3.5, floorY: 0 },
+    { instanceId: 'loft_f003', catalogId: 'f003_hinoki_cold_plunge_barrel', yawDeg: 0, wx: 4.5, wz: 2.5, floorY: 0 },
+    { instanceId: 'loft_f054', catalogId: 'f054_hinoki_cypress_steam_bench', yawDeg: 90, wx: 1.5, wz: 2.5, floorY: 0 },
+  ];
+  return { floorCells, cellRoomIds, roomNamesBySeed, walls, roomStylesBySeed, props };
+}
+
+export function serializeHomeBuildState(state: SimsBuildState, presetId = 'custom'): SerializedHomeBuildState {
+  const wallsCopy: SerializedHomeBuildState['walls'] = {};
+  for (const [k, w] of Object.entries(state.walls)) {
+    wallsCopy[k] = { ...w };
+  }
+  const stylesCopy: SerializedHomeBuildState['roomStylesBySeed'] = {};
+  for (const [k, v] of Object.entries(state.roomStylesBySeed)) {
+    stylesCopy[k] = { wallMatId: v.wallMatId, floorMatId: v.floorMatId };
+  }
+  return {
+    version: 1,
+    presetId,
+    floorCells: Array.from(state.floorCells).sort(),
+    cellRoomIds: state.cellRoomIds ? { ...state.cellRoomIds } : undefined,
+    roomNamesBySeed: state.roomNamesBySeed ? { ...state.roomNamesBySeed } : undefined,
+    walls: wallsCopy,
+    roomStylesBySeed: stylesCopy,
+    props: state.props.map((p) => ({ ...p })),
+  };
+}
+
+export function deserializeHomeBuildState(raw?: SerializedHomeBuildState | null): SimsBuildState {
+  if (!raw || raw.version !== 1 || !Array.isArray(raw.floorCells) || raw.floorCells.length === 0) {
+    return createHomeLoftPresetState('loft_standard');
+  }
+  const walls: Record<string, WallSegmentSpec> = {};
+  for (const [k, w] of Object.entries(raw.walls ?? {})) {
+    walls[k] = { ...w };
+  }
+  const roomStylesBySeed: Record<string, RoomStyleAssignment> = {};
+  for (const [k, st] of Object.entries(raw.roomStylesBySeed ?? {})) {
+    roomStylesBySeed[k] = {
+      wallMatId: (VALID_WALL_MATS.has(st.wallMatId) ? st.wallMatId : 'oat_plaster') as WallMatId,
+      floorMatId: (VALID_FLOOR_MATS.has(st.floorMatId) ? st.floorMatId : 'natural_oak') as FloorMatId,
+    };
+  }
+  return {
+    floorCells: new Set(raw.floorCells),
+    cellRoomIds: raw.cellRoomIds ? { ...raw.cellRoomIds } : undefined,
+    roomNamesBySeed: raw.roomNamesBySeed ? { ...raw.roomNamesBySeed } : undefined,
+    walls,
+    roomStylesBySeed,
+    props: Array.isArray(raw.props) ? raw.props.map((p) => ({ ...p })) : [],
+  };
+}

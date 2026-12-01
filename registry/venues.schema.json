@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Nagi Districts, Venues & Semantic Zones Registry",
+  "type": "object",
+  "required": ["schemaVersion", "districts", "venues"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "districts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "code", "shortLabel", "label", "tone", "l2ImageUrl"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^Z[0-9]{2}$" },
+          "code": { "type": "string" },
+          "shortLabel": { "type": "string" },
+          "label": { "type": "string" },
+          "tone": { "type": "string" },
+          "l2ImageUrl": { "type": "string" }
+        }
+      }
+    },
+    "venues": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "subtitle",
+          "districtId",
+          "category",
+          "isOutdoor",
+          "isBuildable",
+          "sleepAllowed",
+          "lodTier",
+          "accessTier",
+          "zones",
+          "pipelineStatus"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "name": { "type": "string" },
+          "subtitle": { "type": "string" },
+          "districtId": { "type": "string", "pattern": "^Z[0-9]{2}$" },
+          "category": {
+            "type": "string",
+            "enum": ["flagship", "workplace", "social", "outdoor", "underground", "living"]
+          },
+          "isOutdoor": { "type": "boolean" },
+          "isBuildable": { "type": "boolean" },
+          "sleepAllowed": { "type": "boolean" },
+          "lodTier": { "type": "integer", "enum": [1, 2] },
+          "accessTier": {
+            "type": "string",
+            "enum": ["starter", "act1", "public", "gated", "private"]
+          },
+          "unlockRule": { "type": ["object", "null"] },
+          "freeAction": { "type": ["object", "null"] },
+          "zones": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "label", "isDefault", "ambientOutfit"],
+              "properties": {
+                "id": { "type": "string" },
+                "label": { "type": "string" },
+                "isDefault": { "type": "boolean" },
+                "isBuildable": { "type": "boolean" },
+                "ambientOutfit": { "type": "string" }
+              }
+            }
+          },
+          "pipelineStatus": {
+            "type": "object",
+            "required": ["vnBgReady", "isoRoomCount"],
+            "properties": {
+              "vnBgReady": { "type": "boolean" },
+              "isoRoomCount": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

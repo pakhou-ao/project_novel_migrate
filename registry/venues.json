@@ -1,0 +1,2742 @@
+{
+  "schemaVersion": 1,
+  "districts": [
+    {
+      "id": "Z01",
+      "code": "RURAL",
+      "shortLabel": "西北山麓",
+      "label": "西北山麓自然區",
+      "tone": "mint",
+      "l2ImageUrl": "/game/city_l2_z01.webp"
+    },
+    {
+      "id": "Z02",
+      "code": "NEON",
+      "shortLabel": "北岸新宿",
+      "label": "北岸運河與新宿霓虹區",
+      "tone": "rose",
+      "l2ImageUrl": "/game/city_l2_z02.webp"
+    },
+    {
+      "id": "Z03",
+      "code": "SUMIDA",
+      "shortLabel": "東北隅田",
+      "label": "東北隅田半島與下町區",
+      "tone": "mint",
+      "l2ImageUrl": "/game/city_l2_z03.webp"
+    },
+    {
+      "id": "Z04",
+      "code": "PARK",
+      "shortLabel": "西岸渋谷",
+      "label": "西岸公園與巨蛋運動區",
+      "tone": "teal",
+      "l2ImageUrl": "/game/city_l2_z04.webp"
+    },
+    {
+      "id": "Z05",
+      "code": "HILLS",
+      "shortLabel": "西南六本木",
+      "label": "西南六本木與海濱樂園區",
+      "tone": "violet",
+      "l2ImageUrl": "/game/city_l2_z05.webp"
+    },
+    {
+      "id": "Z06",
+      "code": "GINZA",
+      "shortLabel": "銀座都心",
+      "label": "銀座中央都心與觀景塔區",
+      "tone": "gold",
+      "l2ImageUrl": "/game/city_l2_z06.webp"
+    },
+    {
+      "id": "Z07",
+      "code": "BEACH",
+      "shortLabel": "東丘海灘",
+      "label": "東丘藝文綠園與長灘區",
+      "tone": "teal",
+      "l2ImageUrl": "/game/city_l2_z07.webp"
+    },
+    {
+      "id": "Z08",
+      "code": "CBD",
+      "shortLabel": "海灣CBD",
+      "label": "海灣丸之內金融島 CBD",
+      "tone": "teal",
+      "l2ImageUrl": "/game/city_l2_z08.webp"
+    },
+    {
+      "id": "Z09",
+      "code": "OPERA",
+      "shortLabel": "歌劇離島",
+      "label": "搭船白帆歌劇院離島",
+      "tone": "rose",
+      "l2ImageUrl": "/game/city_l2_z09.webp"
+    },
+    {
+      "id": "Z10",
+      "code": "PORT",
+      "shortLabel": "東南商港",
+      "label": "東南商港貨櫃碼頭",
+      "tone": "amber",
+      "l2ImageUrl": "/game/city_l2_z10.webp"
+    }
+  ],
+  "venues": [
+    {
+      "id": "spa_hq",
+      "name": "銀座本店《凪》",
+      "subtitle": "本店據點，提供包廂調理、家具配置與日常營運",
+      "districtId": "Z06",
+      "category": "flagship",
+      "isOutdoor": false,
+      "isBuildable": true,
+      "sleepAllowed": true,
+      "lodTier": 1,
+      "accessTier": "starter",
+      "freeAction": {
+        "label": "休憩泡茶",
+        "effect": "recover_focus_1_facility_capped"
+      },
+      "zones": [
+        {
+          "id": "spa_hq_main",
+          "label": "百葉私密包廂廊",
+          "isDefault": true,
+          "isBuildable": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "spa_hq_lobby",
+          "label": "迎賓茶吧櫃台",
+          "isDefault": false,
+          "isBuildable": true,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "spa_hq_vip",
+          "label": "VIP 黑石雙人湯屋",
+          "isDefault": false,
+          "isBuildable": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "spa_hq__aroma_vault",
+          "label": "精油備品庫",
+          "isDefault": false,
+          "isBuildable": true,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "spa_hq__courtyard_terrace",
+          "label": "庭院水池露台",
+          "isDefault": false,
+          "isBuildable": true,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "shibuya_gym",
+      "name": "渋谷重訓俱樂部",
+      "subtitle": "重訓健身房，聚集運動系常客與私人教練",
+      "districtId": "Z04",
+      "category": "workplace",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "starter",
+      "freeAction": {
+        "label": "蛋白補水",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "gym_weights",
+          "label": "自由重量深蹲架廳",
+          "isDefault": true,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "gym_cardio",
+          "label": "拳擊沙包有氧區",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "gym_locker",
+          "label": "賽後冰敷休息區",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "shibuya_gym__inbody_stretch",
+          "label": "體脂測量拉伸室",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "shibuya_gym__protein_lobby",
+          "label": "蛋白吧台接待處",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ginza_lounge",
+      "name": "銀座私人酒廊",
+      "subtitle": "會員制高階酒廊，商務 VIP 與夜場交際據點",
+      "districtId": "Z06",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "starter",
+      "freeAction": {
+        "label": "吧台小酌",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "ginza_lounge_bar",
+          "label": "背光威士忌主吧台",
+          "isDefault": true,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "ginza_lounge_salon",
+          "label": "抬升鋼琴交誼廳",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "ginza_lounge_vip",
+          "label": "深紅絲絨 VIP 包廂",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "ginza_lounge__elevator_foyer",
+          "label": "私密電梯玄關",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "ginza_lounge__smoking_terrace",
+          "label": "露台吸菸廊",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "aroma_boutique",
+      "name": "香氛選物店",
+      "subtitle": "精油與香氛專賣店，可試聞調香並購入伴手禮與備品",
+      "districtId": "Z06",
+      "category": "workplace",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "starter",
+      "freeAction": {
+        "label": "試聞香調",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "aroma_boutique",
+          "label": "職人工作／器材主廳",
+          "isDefault": true,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "aroma_boutique__botanical_vault",
+          "label": "素材陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "aroma_boutique__street_foyer",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "aroma_boutique__tea_nook",
+          "label": "內室休憩角",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "canal_sento",
+      "name": "運河錢湯桑拿",
+      "subtitle": "水岸檜木湯屋，適合泡湯回氣與日常放鬆",
+      "districtId": "Z03",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "starter",
+      "freeAction": {
+        "label": "泡湯回氣",
+        "effect": "recover_focus_1_facility_capped"
+      },
+      "zones": [
+        {
+          "id": "canal_sento_bath",
+          "label": "檜木大浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "canal_sento__genkan",
+          "label": "玄關下足處",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "canal_sento__roten_deck",
+          "label": "運河露天庭園",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "canal_sento_locker",
+          "label": "番台更衣休憩室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "canal_sento_sauna",
+          "label": "高溫杉木乾蒸室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "canal_gallery",
+      "name": "運河畔藝廊",
+      "subtitle": "當代雕塑展覽空間，藝文與名流話題聚集地",
+      "districtId": "Z07",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "starter",
+      "freeAction": {
+        "label": "觀展沉澱",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "canal_gallery",
+          "label": "主交誼／餐飲廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "canal_gallery__canal_terrace",
+          "label": "半開放庭院／露台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "canal_gallery__foyer_reception",
+          "label": "門廳櫃台區",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "canal_gallery__vip_booths",
+          "label": "私密卡座區",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "roastery_cafe",
+      "name": "西街角咖啡館",
+      "subtitle": "手沖咖啡小館，適合日間小憩並打聽街區動向",
+      "districtId": "Z06",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "starter",
+      "freeAction": {
+        "label": "手沖慢飲",
+        "effect": "recover_focus_1_facility_capped"
+      },
+      "zones": [
+        {
+          "id": "roastery_cafe",
+          "label": "主交誼／餐飲廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "roastery_cafe__courtyard_terrace",
+          "label": "半開放庭院／露台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "roastery_cafe__foyer_bar",
+          "label": "門廳櫃台區",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "roastery_cafe__vip_booths",
+          "label": "私密卡座區",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "barber_salon",
+      "name": "男仕理容院",
+      "subtitle": "傳統男仕理容沙龍，提供熱敷修容與造型打理",
+      "districtId": "Z06",
+      "category": "workplace",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "熱敷修面",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "barber_salon",
+          "label": "職人工作／器材主廳",
+          "isDefault": true,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "barber_salon__inner_lounge",
+          "label": "內室休憩角",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "barber_salon__street_foyer",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "barber_salon__tonic_archive",
+          "label": "素材陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "bespoke_tailor",
+      "name": "訂製西裝沙龍",
+      "subtitle": "手工訂製西裝店，頂級羊毛剪裁與商務客往來處",
+      "districtId": "Z06",
+      "category": "workplace",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "品鑑布料",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "bespoke_tailor",
+          "label": "職人工作／器材主廳",
+          "isDefault": true,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "bespoke_tailor__fabric_vault",
+          "label": "素材陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "bespoke_tailor__street_foyer",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "bespoke_tailor__vip_lounge",
+          "label": "內室休憩角",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "underground_darkroom",
+      "name": "地下暗房俱樂部",
+      "subtitle": "深夜地下音樂與低光交際俱樂部",
+      "districtId": "Z05",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "暗巷巡場",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "darkroom_bar",
+          "label": "隔間巡遊主通道",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "darkroom_corridor",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "darkroom_sling",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "underground_darkroom__stair_vestibule",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "shinjuku_video_booth",
+      "name": "新宿深夜視聽個室",
+      "subtitle": "深夜獨立影音隔間與私密休息館",
+      "districtId": "Z02",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "暗室試片",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "shinjuku_video_booth",
+          "label": "隔間巡遊主通道",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "shinjuku_video_booth__monitor_counter",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "shinjuku_video_booth__stair_vestibule",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "shinjuku_video_booth__vip_cabin_wing",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ueno_cruising_bath",
+      "name": "上野深夜蒸氣澡堂",
+      "subtitle": "濃霧蒸氣池與休息通鋪交錯的深夜浴場據點",
+      "districtId": "Z03",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "蒸氣巡場",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "ueno_steam",
+          "label": "隔間巡遊主通道",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ueno_cruising_bath__stair_vestibule",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ueno_locker",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ueno_maze",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "roppongi_pool_club",
+      "name": "六本木頂樓泳池會所",
+      "subtitle": "高空夜景泳池會所，提供池畔休憩與夜間社交派對",
+      "districtId": "Z05",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "池畔小憩",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "pool_deck",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "pool_cabana",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "roppongi_pool_club__entry_pavilion",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "roppongi_pool_club__sky_lookout",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ginza_fetish_boutique",
+      "name": "銀座皮革工藝選物店",
+      "subtitle": "會員制手工皮革與特殊包廂備品專賣店",
+      "districtId": "Z06",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "鑑賞皮具",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "ginza_fetish_boutique",
+          "label": "隔間巡遊主通道",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ginza_fetish_boutique__entry_stairs",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ginza_fetish_boutique__monitor_bar",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "ginza_fetish_boutique__vault_chamber",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "akasaka_love_hotel",
+      "name": "赤坂隱密精品套房",
+      "subtitle": "高私密度精品休憩酒店，支援外場留宿過夜",
+      "districtId": "Z02",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": true,
+      "lodTier": 1,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "套房整裝",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "hotel_suite",
+          "label": "深處特殊設施密室",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "akasaka_love_hotel__entry_corridor",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "akasaka_love_hotel__mirror_promenade",
+          "label": "隔間巡遊主通道",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "hotel_foyer",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ikebukuro_capsule_sauna",
+      "name": "池袋深夜男性膠囊澡堂",
+      "subtitle": "高溫乾蒸與膠囊床位並設的深夜桑拿，支援過夜補眠",
+      "districtId": "Z02",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": true,
+      "lodTier": 1,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "膠囊小睡",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "ikebukuro_sauna",
+          "label": "深處特殊設施密室",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ikebukuro_capsule",
+          "label": "隔間巡遊主通道",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ikebukuro_capsule_sauna__shoe_foyer",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ikebukuro_lobby",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "shibuya_locker_room",
+      "name": "渋谷賽後更衣淋浴間",
+      "subtitle": "運動俱樂部附設淋浴與物理冰敷恢復空間",
+      "districtId": "Z04",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "熱水沖淋",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "shibuya_locker_room",
+          "label": "主交誼／餐飲廳",
+          "isDefault": true,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "shibuya_locker_room__cooldown_terrace",
+          "label": "半開放庭院／露台",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "shibuya_locker_room__foyer_reception",
+          "label": "門廳櫃台區",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "shibuya_locker_room__physio_booths",
+          "label": "私密卡座區",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "bay_yacht_club",
+      "name": "東京灣私人遊艇碼頭",
+      "subtitle": "海灣私人碼頭與遊艇甲板，高淨值社交與商務交涉處",
+      "districtId": "Z09",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "甲板吹風",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "yacht_deck",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "bay_yacht_club__bay_boardwalk",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "bay_yacht_club__pier_gatehouse",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "yacht_cabin",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "rural_shrine_stairs",
+      "name": "山麓無名神社石階",
+      "subtitle": "西北山腳朱紅鳥居與石階，可祈願提升當日社交檢定運勢",
+      "districtId": "Z01",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "參拜祈願",
+        "effect": "xp_random_talk_or_tech_1"
+      },
+      "zones": [
+        {
+          "id": "rural_shrine_stairs",
+          "label": "主要露天祈願拜殿舞台",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_shrine_stairs__kagura_rest",
+          "label": "半戶外繪馬迴廊歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_shrine_stairs__mountain_terrace",
+          "label": "石垣水岸山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_shrine_stairs__temizuya_gate",
+          "label": "入口山門與手水舍木亭",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "rural_herb_greenhouse",
+      "name": "山腳藥草精油溫室",
+      "subtitle": "植物精油蒸餾玻璃棚，可調配草本備品輔助調理放鬆",
+      "districtId": "Z01",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "摘葉聞香",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "rural_herb_greenhouse",
+          "label": "主要藥草蒸餾溫室廳",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "rural_herb_greenhouse__blending_pavilion",
+          "label": "半戶外芳療調香歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_herb_greenhouse__entry_arbor",
+          "label": "入口山階檢票木亭",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_herb_greenhouse__nursery_wing",
+          "label": "水耕育苗玻璃西翼",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_herb_greenhouse__stream_deck",
+          "label": "山泉灌溉水岸觀景台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "rural_bamboo_onsen",
+      "name": "山嵐竹林露天溫泉",
+      "subtitle": "山巖露天野湯與竹影平台，泡湯可回氣並延長調理步數",
+      "districtId": "Z01",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "野湯浸浴",
+        "effect": "recover_focus_1_facility_capped"
+      },
+      "zones": [
+        {
+          "id": "rural_bamboo_onsen",
+          "label": "山嵐露天野湯浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "rural_bamboo_onsen__entry",
+          "label": "入口木亭檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "rural_bamboo_onsen__lounge",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "rural_bamboo_onsen__overlook",
+          "label": "竹林溪谷水岸觀景台",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "rural_bamboo_onsen__steam",
+          "label": "藥草蒸氣足湯北軒",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "rural_training_lodge",
+      "name": "選手合宿山莊",
+      "subtitle": "運動員移地合宿木屋，備有藥草復健浴與過夜榻榻米房",
+      "districtId": "Z01",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": true,
+      "lodTier": 2,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "暖身壓腿",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "rural_training_lodge",
+          "label": "起居會客與體能廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_training_lodge__genkan",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_training_lodge__study_tactics",
+          "label": "書桌與戰術作業區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "rural_training_lodge__tatami_bath",
+          "label": "私密寢榻與藥草復健浴",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "neon_yokocho_alley",
+      "name": "思出橫丁炭火串燒巷",
+      "subtitle": "炭火赤燈籠小巷，提供熱食補給並可打聽市井傳聞",
+      "districtId": "Z02",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "小酌問風聲",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "neon_yokocho_alley",
+          "label": "主要炭火串燒舞台橫丁",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_yokocho_alley__entry_gate",
+          "label": "入口赤提燈檢票木亭",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_yokocho_alley__oden_pavilion",
+          "label": "半戶外關東煮歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_yokocho_alley__pier_overlook",
+          "label": "石垣護岸水岸觀景棧橋",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "neon_shinjuku_plaza",
+      "name": "新宿東口廣場吸菸所",
+      "subtitle": "街頭情報樞紐，可查看公告牌更新全城角色當日落點",
+      "districtId": "Z02",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "盯哨看動向",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "neon_shinjuku_plaza",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "neon_shinjuku_plaza__canopy_pavilion",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_shinjuku_plaza__entry_kiosk",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_shinjuku_plaza__terrace_deck",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "neon_kampo_pharmacy",
+      "name": "歌舞伎町夜間漢方藥局",
+      "subtitle": "深夜營業百子櫃漢方藥局，販售草本貼布與回氣養生茶",
+      "districtId": "Z02",
+      "category": "workplace",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "研讀藥方",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "neon_kampo_pharmacy",
+          "label": "職人工作／器材主廳",
+          "isDefault": true,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "neon_kampo_pharmacy__herb_vault",
+          "label": "素材陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "neon_kampo_pharmacy__inner_tea_nook",
+          "label": "內室休憩角",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "neon_kampo_pharmacy__street_foyer",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "neon_kabukicho_cruising_cinema",
+      "name": "歌舞伎町深夜名畫座",
+      "subtitle": "舊館二番街老派深夜放映廳，需聲望或情報門檻進場",
+      "districtId": "Z02",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minRep": 4,
+        "rumorUnlockable": true
+      },
+      "freeAction": {
+        "label": "暗角試探",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "neon_kabukicho_cruising_cinema",
+          "label": "隔間巡遊主通道",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_kabukicho_cruising_cinema__backroom_sanctum",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_kabukicho_cruising_cinema__booth_bar_cctv",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "neon_kabukicho_cruising_cinema__stair_vestibule",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "neon_backalley_mahjong_den",
+      "name": "大久保地下麻將雀莊",
+      "subtitle": "後巷地下牌局與高風險現金周轉場域",
+      "districtId": "Z02",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minRep": 5,
+        "rumorUnlockable": true
+      },
+      "freeAction": {
+        "label": "旁觀聽牌",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "neon_backalley_mahjong_den",
+          "label": "隔間巡遊主通道",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_backalley_mahjong_den__cctv_cashier_bar",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "neon_backalley_mahjong_den__stair_vestibule",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_backalley_mahjong_den__vip_loan_vault",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "neon_leo_studio",
+      "name": "新宿防音混音閣樓",
+      "subtitle": "配備類比合成器與黑膠牆之個人錄音室私宅",
+      "districtId": "Z02",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "private",
+      "unlockRule": {
+        "bondGate": {
+          "ownerScoped": true,
+          "minStage": 2
+        }
+      },
+      "freeAction": {
+        "label": "試撥類比盤",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "neon_leo_studio",
+          "label": "書桌／興趣作業區",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_leo_studio__genkan_hall",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "neon_leo_studio__private_tatami_bath",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "neon_leo_studio__vinyl_living_lounge",
+          "label": "起居會客廳",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "neon_ajun_bunk",
+      "name": "大久保拳館合宿房",
+      "subtitle": "附設懸吊重沙包與單人鐵架床之運動員宿舍私宅",
+      "districtId": "Z02",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "private",
+      "unlockRule": {
+        "bondGate": {
+          "ownerScoped": true,
+          "minStage": 2
+        }
+      },
+      "freeAction": {
+        "label": "試敲沙包",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "neon_ajun_bunk",
+          "label": "書桌／興趣作業區",
+          "isDefault": true,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "neon_ajun_bunk__bunk_living_mess",
+          "label": "起居會客廳",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "neon_ajun_bunk__genkan_gear_porch",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "neon_ajun_bunk__iron_bunk_bath",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "cbd_fountain_plaza",
+      "name": "丸之內中庭噴水廣場",
+      "subtitle": "商務高樓間的開放水池廣場，可引流金融商務客群",
+      "districtId": "Z08",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "咖啡休憩",
+        "effect": "recover_focus_1_facility_capped"
+      },
+      "zones": [
+        {
+          "id": "cbd_fountain_plaza",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "cbd_fountain_plaza__entry_kiosk",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "cbd_fountain_plaza__pergola_lounge",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "cbd_fountain_plaza__water_deck",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "cbd_baize_clinic",
+      "name": "丸之內運動骨科診所",
+      "subtitle": "私人運動損傷復健門診，可研習解剖筋膜知識並採購舒緩膏",
+      "districtId": "Z08",
+      "category": "workplace",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "翻閱肌群圖譜",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "cbd_baize_clinic",
+          "label": "職人工作／器材主廳",
+          "isDefault": true,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "cbd_baize_clinic__ortho_vault",
+          "label": "素材陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "cbd_baize_clinic__recovery_nook",
+          "label": "內室休憩角",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "cbd_baize_clinic__street_foyer",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "cbd_cigar_club",
+      "name": "丸之內雪茄威士忌吧",
+      "subtitle": "高門檻商務雪茄俱樂部，可引薦高單價商務散客",
+      "districtId": "Z08",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minRep": 6
+      },
+      "freeAction": {
+        "label": "品鑑雪茄煙韻",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "cbd_cigar_club",
+          "label": "主交誼／餐飲廳",
+          "isDefault": true,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "cbd_cigar_club__cigar_terrace",
+          "label": "半開放庭院／露台",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "cbd_cigar_club__foyer_bar",
+          "label": "門廳櫃台區",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "cbd_cigar_club__vip_booths",
+          "label": "私密卡座區",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "cbd_kurokawa_tower",
+      "name": "丸之內資本頂樓停機坪",
+      "subtitle": "金融商辦頂樓停機坪與空中酒吧，首期產權里程碑後開放",
+      "districtId": "Z08",
+      "category": "workplace",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 1,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minMilestone": 1
+      },
+      "freeAction": {
+        "label": "俯瞰銀座夜景",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "cbd_kurokawa_tower",
+          "label": "頂樓停機坪調度主廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "cbd_kurokawa_tower__foyer",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "cbd_kurokawa_tower__helideck",
+          "label": "高空信標停機觀景台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "cbd_kurokawa_tower__lounge",
+          "label": "空中威士忌休憩角",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "cbd_kurokawa_tower__vault",
+          "label": "產權沙盤與金庫陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "cbd_baize_residence",
+      "name": "丸之內極簡書牆寓所",
+      "subtitle": "冷調極簡風格之高層私人公寓居所",
+      "districtId": "Z08",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "private",
+      "unlockRule": {
+        "bondGate": {
+          "ownerScoped": true,
+          "minStage": 2
+        }
+      },
+      "freeAction": {
+        "label": "整理書牆模型",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "cbd_baize_residence",
+          "label": "起居會客廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "cbd_baize_residence__bed_bath",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "cbd_baize_residence__genkan_hall",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "cbd_baize_residence__study_atelier",
+          "label": "書桌／興趣作業區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ginza_boss_loft",
+      "name": "銀座三樓店長閣樓",
+      "subtitle": "本店樓上之個人單身閣樓，隨時可免費就寢消除疲勞",
+      "districtId": "Z06",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": true,
+      "sleepAllowed": true,
+      "lodTier": 2,
+      "accessTier": "starter",
+      "freeAction": {
+        "label": "居家拉筋洗漱",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "ginza_boss_loft",
+          "label": "起居會客廳",
+          "isDefault": true,
+          "isBuildable": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ginza_boss_loft__entry_corridor",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ginza_boss_loft__sleep_bath_pier",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ginza_boss_loft__vinyl_study",
+          "label": "書桌／興趣作業區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ginza_antique_salon",
+      "name": "銀座古董拍賣沙龍",
+      "subtitle": "富裕藏家匯聚的私人拍賣行，可導入高淨值客源",
+      "districtId": "Z07",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minRep": 10
+      },
+      "freeAction": {
+        "label": "鑑賞翡翠玉器",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "ginza_antique_salon",
+          "label": "主交誼／餐飲廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ginza_antique_salon__courtyard_terrace",
+          "label": "半開放庭院／露台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ginza_antique_salon__register_foyer",
+          "label": "門廳櫃台區",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "ginza_antique_salon__vip_appraisal",
+          "label": "私密卡座區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ginza_rival_salon",
+      "name": "銀座黑曜會館《夜梟》",
+      "subtitle": "銀座同業競爭高階男仕會館，可探查同業動態並截流貴賓客源",
+      "districtId": "Z06",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minRep": 8,
+        "rumorUnlockable": true
+      },
+      "freeAction": {
+        "label": "觀察競品動線",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "ginza_rival_salon",
+          "label": "低光吧台／監控室",
+          "isDefault": true,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "ginza_rival_salon__booth_passage",
+          "label": "隔間巡遊主通道",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ginza_rival_salon__entry_stair",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ginza_rival_salon__inner_vault",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "park_yoyogi_track",
+      "name": "代代木夜間田徑跑道",
+      "subtitle": "夜燈開放式紅土跑道，可引流運動復健客群",
+      "districtId": "Z04",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "慢跑調整心肺",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "park_yoyogi_track",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "park_yoyogi_track__gate_kiosk",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "park_yoyogi_track__park_lookout",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "park_yoyogi_track__pergola_rest",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "shibuya_vinyl_shop",
+      "name": "宇田川黑膠唱片行",
+      "subtitle": "渋谷裏巷獨立黑膠唱片行，販售珍藏唱片贈禮",
+      "districtId": "Z04",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "戴上耳機試聽",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "shibuya_vinyl_shop",
+          "label": "主交誼／餐飲廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "shibuya_vinyl_shop__alley_terrace",
+          "label": "半開放庭院／露台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "shibuya_vinyl_shop__entry_counter",
+          "label": "門廳櫃台區",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "shibuya_vinyl_shop__listening_booths",
+          "label": "私密卡座區",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "shibuya_yakiniku_house",
+      "name": "道玄坂炭火燒肉亭",
+      "subtitle": "深夜炭火燒肉名店，可飽餐補充體能並提升檢定運勢",
+      "districtId": "Z04",
+      "category": "social",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "免費麥茶解膩",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "shibuya_yakiniku_house",
+          "label": "主交誼／餐飲廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "shibuya_yakiniku_house__entry_cashier",
+          "label": "門廳櫃台區",
+          "isDefault": false,
+          "ambientOutfit": "work"
+        },
+        {
+          "id": "shibuya_yakiniku_house__lantern_terrace",
+          "label": "半開放庭院／露台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "shibuya_yakiniku_house__vip_booths",
+          "label": "私密卡座區",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "shibuya_fight_cage",
+      "name": "渋谷地下搏擊鐵籠",
+      "subtitle": "高架下鐵籠格鬥訓練與賽事場館",
+      "districtId": "Z04",
+      "category": "workplace",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "空拳熱身",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "shibuya_fight_cage",
+          "label": "職人工作／器材主廳",
+          "isDefault": true,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "shibuya_fight_cage__corner_recovery",
+          "label": "內室休憩角",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "shibuya_fight_cage__gear_armory",
+          "label": "素材陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "shibuya_fight_cage__street_lobby",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "park_takumi_apt",
+      "name": "代代木公園邊運動公寓",
+      "subtitle": "鄰近公園綠地、配備拉伸墊與獎盃櫃之單身公寓私宅",
+      "districtId": "Z05",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "private",
+      "unlockRule": {
+        "bondGate": {
+          "ownerScoped": true,
+          "minStage": 2
+        }
+      },
+      "freeAction": {
+        "label": "檢視拉伸紀錄",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "park_takumi_apt",
+          "label": "起居會客廳",
+          "isDefault": true,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "park_takumi_apt__genkan_hall",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "park_takumi_apt__private_bed_bath",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "park_takumi_apt__trophy_stretch_study",
+          "label": "書桌／興趣作業區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ueno_sumida_promenade",
+      "name": "隅田川櫻並木步道",
+      "subtitle": "沿隅田川延伸的水岸夜間步道，散步可舒緩並打聽街坊動態",
+      "districtId": "Z03",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "橋畔吹風看夜景",
+        "effect": "recover_focus_1_facility_capped"
+      },
+      "zones": [
+        {
+          "id": "ueno_sumida_promenade",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "ueno_sumida_promenade__entry_kiosk",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_sumida_promenade__pergola_rest",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_sumida_promenade__river_deck",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ueno_art_campus",
+      "name": "上野美大彫刻中庭",
+      "subtitle": "美術大學紅磚雕塑中庭與石膏寫生工坊",
+      "districtId": "Z03",
+      "category": "workplace",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "觀察人體比例",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "ueno_art_campus",
+          "label": "職人工作／器材主廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_art_campus__critique_nook",
+          "label": "內室休憩角",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_art_campus__entry_foyer",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_art_campus__plaster_archive",
+          "label": "素材陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "canal_rex_kitchen",
+      "name": "運河深夜割烹私廚",
+      "subtitle": "水岸板前割烹小館，提供暖胃料理與夜間小酌交誼",
+      "districtId": "Z07",
+      "category": "workplace",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "public",
+      "freeAction": {
+        "label": "試喝高湯清酒",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "canal_rex_kitchen",
+          "label": "職人工作／器材主廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "canal_rex_kitchen__horigotatsu_parlor",
+          "label": "內室休憩角",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "canal_rex_kitchen__sake_cellar",
+          "label": "素材陳列庫",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "canal_rex_kitchen__street_noren_hall",
+          "label": "街道接待前廳",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ueno_kink_bookshop",
+      "name": "鶯谷高架下古書暗室",
+      "subtitle": "隱身鐵道高架下之絕版寫真與繩藝文化書室",
+      "districtId": "Z03",
+      "category": "underground",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minRep": 5,
+        "rumorUnlockable": true
+      },
+      "freeAction": {
+        "label": "翻閱古書圖譜",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "ueno_kink_bookshop",
+          "label": "隔間巡遊主通道",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_kink_bookshop__kinbaku_sanctum",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_kink_bookshop__lowlight_bar",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "ueno_kink_bookshop__stair_vestibule",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "ueno_mika_garret",
+      "name": "上野頂樓木質畫室雅房",
+      "subtitle": "採光天窗下擺滿畫架與榻榻米床之閣樓私宅",
+      "districtId": "Z03",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "private",
+      "unlockRule": {
+        "bondGate": {
+          "ownerScoped": true,
+          "minStage": 2
+        }
+      },
+      "freeAction": {
+        "label": "整理畫筆顏料",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "ueno_mika_garret",
+          "label": "書桌／興趣作業區",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_mika_garret__genkan_hall",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_mika_garret__living_parlor",
+          "label": "起居會客廳",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "ueno_mika_garret__tatami_bath_wing",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "canal_rex_machiya",
+      "name": "運河木造町家居所",
+      "subtitle": "臨近水岸之傳統兩層木造老町家私宅",
+      "districtId": "Z03",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "private",
+      "unlockRule": {
+        "bondGate": {
+          "ownerScoped": true,
+          "minStage": 2
+        }
+      },
+      "freeAction": {
+        "label": "品茗靜坐",
+        "effect": "recover_focus_1_facility_capped"
+      },
+      "zones": [
+        {
+          "id": "canal_rex_machiya",
+          "label": "起居會客廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "canal_rex_machiya__machiya_genkan",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "canal_rex_machiya__study_dojo",
+          "label": "書桌／興趣作業區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "canal_rex_machiya__tatami_bath",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "hill_keyakizaka_bridge",
+      "name": "欅坂高空夜景天橋",
+      "subtitle": "跨越六本木高台的透明景觀天橋，可俯瞰街區盤點情報",
+      "districtId": "Z05",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "遠眺鐵塔霓虹",
+        "effect": "xp_talk_1"
+      },
+      "zones": [
+        {
+          "id": "hill_keyakizaka_bridge",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "hill_keyakizaka_bridge__entry_pavilion",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "hill_keyakizaka_bridge__rest_pergola",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "hill_keyakizaka_bridge__sky_overlook",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "hill_kurokawa_penthouse",
+      "name": "六本木頂層行政景觀公寓",
+      "subtitle": "高空落地窗、私人藏酒牆與寬敞套房配置之頂層私宅",
+      "districtId": "Z05",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "private",
+      "unlockRule": {
+        "bondGate": {
+          "ownerScoped": true,
+          "minStage": 2
+        }
+      },
+      "freeAction": {
+        "label": "鑑賞藏酒陳列",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "hill_kurokawa_penthouse",
+          "label": "起居會客廳",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "hill_kurokawa_penthouse__foyer_gallery",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "hill_kurokawa_penthouse__study_cellar",
+          "label": "書桌／興趣作業區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "hill_kurokawa_penthouse__velvet_suite",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "hill_luoyi_flat",
+      "name": "六本木香氛露台公寓",
+      "subtitle": "配備調香風琴櫃牆與高台植栽露台之私人公寓",
+      "districtId": "Z05",
+      "category": "living",
+      "isOutdoor": false,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "private",
+      "unlockRule": {
+        "bondGate": {
+          "ownerScoped": true,
+          "minStage": 2
+        }
+      },
+      "freeAction": {
+        "label": "細嗅試香紙",
+        "effect": "xp_tech_1"
+      },
+      "zones": [
+        {
+          "id": "hill_luoyi_flat",
+          "label": "書桌／興趣作業區",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "hill_luoyi_flat__bedroom_bath",
+          "label": "私密寢榻浴室",
+          "isDefault": false,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "hill_luoyi_flat__entry_hall",
+          "label": "居家玄關小廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "hill_luoyi_flat__living_salon",
+          "label": "起居會客廳",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "bay_seawall_lighthouse",
+      "name": "臨海防波堤與燈塔",
+      "subtitle": "海港盡頭的白色燈塔與早市棧橋，可打聽港灣情報",
+      "districtId": "Z09",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "act1",
+      "freeAction": {
+        "label": "海堤長凳看燈塔",
+        "effect": "recover_focus_1_facility_capped"
+      },
+      "zones": [
+        {
+          "id": "bay_seawall_lighthouse",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "bay_seawall_lighthouse__breakwater_point",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "bay_seawall_lighthouse__gate_kiosk",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "bay_seawall_lighthouse__sailor_shelter",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "unlockRule": null,
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "bay_container_rave",
+      "name": "東京灣貨櫃電音派對",
+      "subtitle": "碼頭貨櫃圍起的深夜戶外電音舞台，首期里程碑後開放",
+      "districtId": "Z10",
+      "category": "outdoor",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minMilestone": 1
+      },
+      "freeAction": {
+        "label": "隨重拍熱身",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "bay_container_rave",
+          "label": "主要露天舞台／浴場",
+          "isDefault": true,
+          "ambientOutfit": "towel"
+        },
+        {
+          "id": "bay_container_rave__chill_canopy",
+          "label": "半戶外涼亭歇腳區",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "bay_container_rave__entry_gate",
+          "label": "入口木亭／檢票棚",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "bay_container_rave__pier_lookout",
+          "label": "水岸／山道觀景台",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    },
+    {
+      "id": "bay_abandoned_warehouse_cruise",
+      "name": "港區深夜廢棄冷凍暗倉",
+      "subtitle": "商港深處高門檻深夜暗場空間，需高聲望或情報解鎖",
+      "districtId": "Z10",
+      "category": "underground",
+      "isOutdoor": true,
+      "isBuildable": false,
+      "sleepAllowed": false,
+      "lodTier": 2,
+      "accessTier": "gated",
+      "unlockRule": {
+        "minRep": 7,
+        "rumorUnlockable": true
+      },
+      "freeAction": {
+        "label": "暗倉巡檢",
+        "effect": "xp_dom_1"
+      },
+      "zones": [
+        {
+          "id": "bay_abandoned_warehouse_cruise",
+          "label": "隔間巡遊主通道",
+          "isDefault": true,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "bay_abandoned_warehouse_cruise__cage_freezer_wing",
+          "label": "鐵網冷凍暗格區",
+          "isDefault": false,
+          "ambientOutfit": "athletic"
+        },
+        {
+          "id": "bay_abandoned_warehouse_cruise__inner_vault",
+          "label": "深處特殊設施密室",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        },
+        {
+          "id": "bay_abandoned_warehouse_cruise__monitor_bar",
+          "label": "低光吧台／監控室",
+          "isDefault": false,
+          "ambientOutfit": "party"
+        },
+        {
+          "id": "bay_abandoned_warehouse_cruise__stair_vestibule",
+          "label": "隱密階梯前廊",
+          "isDefault": false,
+          "ambientOutfit": "casual"
+        }
+      ],
+      "pipelineStatus": {
+        "vnBgReady": false,
+        "isoRoomCount": 0
+      }
+    }
+  ]
+}

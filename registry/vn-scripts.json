@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "scripts": {
+    "vn_opening_loft_awake": {
+      "id": "vn_opening_loft_awake",
+      "title": "開業晨光",
+      "entryNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "id": "n1",
+          "kind": "line",
+          "speaker": "店主",
+          "text": "銀座的清晨比預想中更安靜。整理完二樓閣樓的寢具後，下樓看看《凪》的空店狀況吧。",
+          "nextNodeId": "n2"
+        },
+        "n2": {
+          "id": "n2",
+          "kind": "choice",
+          "speaker": "店主",
+          "text": "先把房內行李安頓好，再去二樓本店盤點設施與資金。",
+          "choices": [
+            {
+              "label": "安頓閣樓並巡視本店 [+30m]",
+              "nextNodeId": "end_ok",
+              "actionType": "SETTLE_LOFT_AND_INSPECT_HQ"
+            },
+            {
+              "label": "稍後再自行探索",
+              "nextNodeId": "end_later"
+            }
+          ]
+        },
+        "end_ok": {
+          "id": "end_ok",
+          "kind": "end",
+          "speaker": "店主",
+          "text": "櫃檯與大廳已收拾妥當。接著用手機或經營面板解鎖「標準調理室」即可開始接單。"
+        },
+        "end_later": {
+          "id": "end_later",
+          "kind": "end",
+          "speaker": "店主",
+          "text": "先四處走動看看吧。"
+        }
+      }
+    },
+    "vn_lobby_overlap_crossing": {
+      "id": "vn_lobby_overlap_crossing",
+      "title": "大廳前後客照面",
+      "entryNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "id": "n1",
+          "kind": "line",
+          "speaker": "{npcName}",
+          "text": "咦，剛離開那位也是這裡的預約客人嗎？時間剛好接得真密。",
+          "nextNodeId": "n2"
+        },
+        "n2": {
+          "id": "n2",
+          "kind": "dice_check",
+          "speaker": "店主",
+          "text": "（需在不暴露前客隱私的前提下自然寒暄圓場）",
+          "stat": "talk",
+          "difficulty": "normal",
+          "checkLabel": "D8 話術圓場檢定",
+          "passNodeId": "n_pass",
+          "failNodeId": "n_fail"
+        },
+        "n_pass": {
+          "id": "n_pass",
+          "kind": "end",
+          "speaker": "{npcName}",
+          "text": "原來是鄰近常客來領取精油……這間店的隱私顧慮確實讓人安心。",
+          "microShift": { "exteriorStyle": -2, "trustExposure": 3 }
+        },
+        "n_fail": {
+          "id": "n_fail",
+          "kind": "end",
+          "speaker": "{npcName}",
+          "text": "……看來你平時生意不錯呢。下次幫我把前後預約間隔抓寬一點吧。",
+          "microShift": { "possessiveness": 3, "exteriorStyle": 2 }
+        }
+      }
+    },
+    "vn_venue_casual_chat": {
+      "id": "vn_venue_casual_chat",
+      "title": "街區偶遇寒暄",
+      "entryNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "id": "n1",
+          "kind": "line",
+          "speaker": "{npcName}",
+          "text": "真巧，在這邊也能遇見你。店裡的近況還順利嗎？",
+          "nextNodeId": "n2"
+        },
+        "n2": {
+          "id": "n2",
+          "kind": "choice",
+          "speaker": "店主",
+          "text": "剛好碰面，要順便多聊幾句嗎？",
+          "choices": [
+            {
+              "label": "簡短打招呼 [+15m]",
+              "nextNodeId": "end_quick",
+              "actionType": "CHAT_WITH_NPC",
+              "chatDepth": "quick",
+              "chatTone": "professional",
+              "microShift": { "exteriorStyle": 1 }
+            },
+            {
+              "label": "邀去旁邊坐著深聊 [+45m · 話術檢定]",
+              "nextNodeId": "n_deep_check"
+            },
+            {
+              "label": "語帶輕笑試探 [+15m]",
+              "nextNodeId": "end_tease",
+              "actionType": "CHAT_WITH_NPC",
+              "chatDepth": "quick",
+              "chatTone": "teasing",
+              "microShift": { "verbalTone": 2, "teaseTension": 2 }
+            }
+          ]
+        },
+        "n_deep_check": {
+          "id": "n_deep_check",
+          "kind": "dice_check",
+          "speaker": "店主",
+          "text": "順著對方的近況往下聊，試著拉近距離。",
+          "stat": "talk",
+          "difficulty": "normal",
+          "checkLabel": "D8 對話深談檢定",
+          "passNodeId": "end_deep_pass",
+          "failNodeId": "end_deep_fail"
+        },
+        "end_quick": {
+          "id": "end_quick",
+          "kind": "end",
+          "speaker": "{npcName}",
+          "text": "那我就不耽誤你時間了，回頭再約時段過來找你。"
+        },
+        "end_deep_pass": {
+          "id": "end_deep_pass",
+          "kind": "end",
+          "speaker": "{npcName}",
+          "text": "聊完感覺肩膀都跟著鬆下來了。下次預約時間到之前，我再提早聯絡你。",
+          "actionType": "CHAT_WITH_NPC",
+          "chatDepth": "coffee",
+          "chatTone": "warm",
+          "microShift": { "bondNature": 2, "trustExposure": 2 }
+        },
+        "end_deep_fail": {
+          "id": "end_deep_fail",
+          "kind": "end",
+          "speaker": "{npcName}",
+          "text": "嗯……大概就是那樣吧。時間也差不多了，先忙你的。",
+          "actionType": "CHAT_WITH_NPC",
+          "chatDepth": "coffee",
+          "chatTone": "professional"
+        },
+        "end_tease": {
+          "id": "end_tease",
+          "kind": "end",
+          "speaker": "{npcName}",
+          "text": "你這人說話還是這麼直接。算了，下次調理時再見真章。"
+        }
+      }
+    },
+    "vn_sento_steam_mingle": {
+      "id": "vn_sento_steam_mingle",
+      "title": "運河錢湯湯氣時間",
+      "entryNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "id": "n1",
+          "kind": "line",
+          "speaker": "{npcName}",
+          "text": "檜木浴池的水溫今天調得剛好。忙完店務來泡一輪，整個人都能重新開機。",
+          "nextNodeId": "end_soak"
+        },
+        "end_soak": {
+          "id": "end_soak",
+          "kind": "end",
+          "speaker": "店主",
+          "text": "熱氣散開後，疲憊與躁動跟著降了下來。"
+        }
+      }
+    },
+    "vn_post_session_afterglow": {
+      "id": "vn_post_session_afterglow",
+      "title": "包廂調理後餘韻",
+      "entryNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "id": "n1",
+          "kind": "line",
+          "speaker": "{npcName}",
+          "text": "今天的分寸抓得很有餘裕……下次我還會再提前把你的時段約下來。",
+          "nextNodeId": "end_done"
+        },
+        "end_done": {
+          "id": "end_done",
+          "kind": "end",
+          "speaker": "店主",
+          "text": "送走客人後整理好包廂毛巾與備品，並記錄下本回的身體反應。"
+        }
+      }
+    },
+    "vn_month_end_assessment": {
+      "id": "vn_month_end_assessment",
+      "title": "月底帳務結算",
+      "entryNodeId": "n1",
+      "nodes": {
+        "n1": {
+          "id": "n1",
+          "kind": "end",
+          "speaker": "店長手札",
+          "text": "本月份營業結算已完成。請於經營頁面確認下月應繳門檻並維持資金流動。"
+        }
+      }
+    }
+  }
+}
