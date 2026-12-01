@@ -30,6 +30,7 @@ const PROTECTED_PREFIXES = [
   ".git/",
   ".github/",
   ".vscode/",
+  ".agents/",
   "node_modules/",
   "dist/",
   "tools/",
@@ -50,6 +51,8 @@ const BACKUPS_DIR = path.join(WORKSPACE_ROOT, "logs", "gemini-backups");
 const WATCH_LOCK_PATH = path.join(WORKSPACE_ROOT, "logs", "gemini-watch.lock.json");
 const LAST_QA_REPORT_PATH = path.join(WORKSPACE_ROOT, "logs", "LAST_QA_REPORT.md");
 const LANE_ARCHIVE_DIR = path.join(WORKSPACE_ROOT, "logs", "lane-archive");
+const EVENTS_PATH = path.join(WORKSPACE_ROOT, "logs", "pending-agent-events.json");
+const APPLY_LOCK_DIR = path.join(WORKSPACE_ROOT, "logs", "gemini-apply.lock");
 
 function stamp() {
   return new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
@@ -161,6 +164,81 @@ function saveState(state) {
     lastBoards: (state.lastBoards || []).slice(-12),
   };
   fs.writeFileSync(STATE_PATH, JSON.stringify(trimmed, null, 2) + "\n", "utf8");
+}
+
+function loadEventsStore() {
+  if (!fs.existsSync(EVENTS_PATH)) {
+    return { events: [], acknowledgedPrKeys: [] };
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(EVENTS_PATH, "utf8"));
+    return {
+      events: Array.isArray(parsed.events) ? parsed.events : [],
+      acknowledgedPrKeys: Array.isArray(parsed.acknowledgedPrKeys) ? parsed.acknowledgedPrKeys : [],
+    };
+  } catch {
+    return { events: [], acknowledgedPrKeys: [] };
+  }
+}
+
+function saveEventsStore(store) {
+  fs.mkdirSync(path.dirname(EVENTS_PATH), { recursive: true });
+  const trimmed = {
+    events: (store.events || []).slice(-40),
+    acknowledgedPrKeys: (store.acknowledgedPrKeys || []).slice(-60),
+  };
+  fs.writeFileSync(EVENTS_PATH, JSON.stringify(trimmed, null, 2) + "\n", "utf8");
+}
+
+function recordAgentEvent({ packetId, lane, status, prUrl = null, touched = [], reason = null }, flags = {}) {
+  if (flags["hub-root"] && !flags["emit-events"]) return null;
+  const store = loadEventsStore();
+  const entry = {
+    id: `${stamp()}_${packetId}`,
+    ts: new Date().toISOString(),
+    packetId,
+    lane,
+    status,
+    prUrl: prUrl || null,
+    touched: Array.isArray(touched) ? touched : [],
+    reason: reason ? redactSecrets(String(reason)) : null,
+    notifiedHook: false,
+    handledBySteward: false,
+  };
+  store.events.push(entry);
+  saveEventsStore(store);
+  return entry;
+}
+
+async function withApplyLock(fn) {
+  fs.mkdirSync(path.dirname(APPLY_LOCK_DIR), { recursive: true });
+  const deadline = Date.now() + 5000;
+  while (true) {
+    try {
+      fs.mkdirSync(APPLY_LOCK_DIR);
+      break;
+    } catch (err) {
+      if (err?.code !== "EEXIST") throw err;
+      try {
+        const st = fs.statSync(APPLY_LOCK_DIR);
+        if (Date.now() - st.mtimeMs > 5 * 60 * 1000) {
+          fs.rmSync(APPLY_LOCK_DIR, { recursive: true, force: true });
+          continue;
+        }
+      } catch {
+        continue;
+      }
+      if (Date.now() >= deadline) {
+        throw new Error("Timed out waiting for gemini-apply.lock");
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    fs.rmSync(APPLY_LOCK_DIR, { recursive: true, force: true });
+  }
 }
 
 function readSafeFileBlock(relPath) {
@@ -1475,6 +1553,7 @@ async function applySinglePacketWorktreePr({ packet, sourceLabel, flags, hubRoot
       });
       saveState(state);
       finalizePostApplySync(state, hubRoot, flags);
+      recordAgentEvent({ packetId, lane, status: "QA_FAIL", touched, reason: failReason }, flags);
       return { status: "QA_FAIL", packetId, lane, touched, reason: failReason, jobResults };
     }
 
@@ -1595,6 +1674,9 @@ async function applySinglePacketWorktreePr({ packet, sourceLabel, flags, hubRoot
     });
 
     finalizePostApplySync(state, hubRoot, flags);
+    if (["PR_OPENED", "MERGED_PR", "PR_CI_FAIL", "PR_MERGE_FAIL"].includes(finalStatus)) {
+      recordAgentEvent({ packetId, lane, status: finalStatus, prUrl, touched, reason: extraReason }, flags);
+    }
 
     return { status: finalStatus, packetId, lane, touched, prUrl, reason: extraReason, jobResults };
   } finally {
@@ -1646,114 +1728,126 @@ async function cmdApply(flags) {
   }
 
   if (flags.clipboard) {
-    const clip = spawnSync("powershell", ["-NoProfile", "-Command", "Get-Clipboard -Raw"], { encoding: "utf8" });
-    const rawClip = String(clip.stdout || "");
-    if (!rawClip.includes("nagi_lane_packet_v1")) {
-      if (!flags.quiet) console.log("[gemini-lane apply] Clipboard does not contain nagi_lane_packet_v1.");
-      return;
-    }
-    const clipHash = sha256Text(rawClip);
-    if (state.appliedClipboardHashes.includes(clipHash)) {
-      if (!flags.quiet) console.log("[gemini-lane apply] Clipboard packet already applied (deduped).");
-      return;
-    }
-    const parsedClip = tryExtractPacketObject(rawClip);
-    if (!parsedClip) {
-      if (!flags.quiet) {
-        console.log("[gemini-lane apply] Clipboard mentions nagi_lane_packet_v1 in prose, ignoring non-JSON text.");
+    await withApplyLock(async () => {
+      const freshState = loadState();
+      const clip = spawnSync("powershell", ["-NoProfile", "-Command", "Get-Clipboard -Raw"], { encoding: "utf8" });
+      const rawClip = String(clip.stdout || "");
+      if (!rawClip.includes("nagi_lane_packet_v1")) {
+        if (!flags.quiet) console.log("[gemini-lane apply] Clipboard does not contain nagi_lane_packet_v1.");
+        return;
       }
+      const clipHash = sha256Text(rawClip);
+      if (freshState.appliedClipboardHashes.includes(clipHash)) {
+        if (!flags.quiet) console.log("[gemini-lane apply] Clipboard packet already applied (deduped).");
+        return;
+      }
+      const parsedClip = tryExtractPacketObject(rawClip);
+      if (!parsedClip) {
+        if (!flags.quiet) {
+          console.log("[gemini-lane apply] Clipboard mentions nagi_lane_packet_v1 in prose, ignoring non-JSON text.");
+        }
+        return;
+      }
+      try {
+        const res = await applySinglePacket({ rawText: rawClip, sourceLabel: "clipboard", flags, hubRoot, state: freshState });
+        freshState.appliedClipboardHashes.push(clipHash);
+        saveState(freshState);
+        if (res.status === "CONFLICT_STALE_BASE") {
+          recordAgentEvent({ packetId: res.packetId, lane: res.lane, status: "CONFLICT_STALE_BASE", reason: res.reason }, flags);
+        }
+        console.log(`[gemini-lane apply:clipboard] ${res.packetId} -> ${res.status}`, res.prUrl || res.reason || res.touched || "");
+        if (isFailStatus(res.status)) process.exitCode = 2;
+      } catch (err) {
+        const errMsg = redactSecrets(err instanceof Error ? err.message : String(err));
+        console.error(`[gemini-lane apply:clipboard] Error: ${errMsg}`);
+        freshState.appliedClipboardHashes.push(clipHash);
+        saveState(freshState);
+        recordAgentEvent({ packetId: parsedClip.packetId || "clipboard", lane: parsedClip.lane || "error", status: "REJECTED_ERROR", reason: errMsg }, flags);
+        process.exitCode = 1;
+      }
+    });
+    return;
+  }
+
+  await withApplyLock(async () => {
+    const freshState = loadState();
+    const inboxDir = path.join(hubRoot, "03_from_gemini_web");
+    const archiveDir = LANE_ARCHIVE_DIR;
+    fs.mkdirSync(inboxDir, { recursive: true });
+    fs.mkdirSync(archiveDir, { recursive: true });
+
+    const archiveInboxFile = (srcPath, destName) => {
+      fs.copyFileSync(srcPath, path.join(archiveDir, destName));
+      fs.rmSync(srcPath, { force: true });
+    };
+
+    const entries = fs.readdirSync(inboxDir, { withFileTypes: true }).filter((e) => e.isFile()).sort((a, b) => a.name.localeCompare(b.name));
+    if (!entries.length) {
+      if (!flags.quiet) console.log(`[gemini-lane apply] Inbox empty (${inboxDir}).`);
       return;
     }
-    try {
-      const res = await applySinglePacket({ rawText: rawClip, sourceLabel: "clipboard", flags, hubRoot, state });
-      state.appliedClipboardHashes.push(clipHash);
-      saveState(state);
-      console.log(`[gemini-lane apply:clipboard] ${res.packetId} -> ${res.status}`, res.prUrl || res.reason || res.touched || "");
-      if (isFailStatus(res.status)) process.exitCode = 2;
-    } catch (err) {
-      const errMsg = redactSecrets(err instanceof Error ? err.message : String(err));
-      console.error(`[gemini-lane apply:clipboard] Error: ${errMsg}`);
-      state.appliedClipboardHashes.push(clipHash);
-      saveState(state);
-      process.exitCode = 1;
-    }
-    return;
-  }
 
-  const inboxDir = path.join(hubRoot, "03_from_gemini_web");
-  const archiveDir = LANE_ARCHIVE_DIR;
-  fs.mkdirSync(inboxDir, { recursive: true });
-  fs.mkdirSync(archiveDir, { recursive: true });
+    for (const entry of entries) {
+      const srcPath = path.join(inboxDir, entry.name);
+      const s1 = fs.statSync(srcPath).size;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 120);
+      const s2 = fs.statSync(srcPath).size;
+      if (s1 !== s2) continue;
 
-  const archiveInboxFile = (srcPath, destName) => {
-    fs.copyFileSync(srcPath, path.join(archiveDir, destName));
-    fs.rmSync(srcPath, { force: true });
-  };
+      let rawText = "";
+      if (entry.name.toLowerCase().endsWith(".gdoc")) {
+        const docId = extractGdocId(srcPath);
+        if (!docId) continue;
+        const tmpMd = path.join(WORKSPACE_ROOT, "logs", `_gdoc_${stamp()}.md`);
+        const exp = spawnSync("gdrive", ["readonly", "export", docId, tmpMd, "--format", "md"], { encoding: "utf8", shell: true });
+        if (exp.status !== 0 || !fs.existsSync(tmpMd)) continue;
+        rawText = fs.readFileSync(tmpMd, "utf8");
+        fs.rmSync(tmpMd, { force: true });
+      } else {
+        rawText = fs.readFileSync(srcPath, "utf8");
+      }
 
-  const entries = fs.readdirSync(inboxDir, { withFileTypes: true }).filter((e) => e.isFile()).sort((a, b) => a.name.localeCompare(b.name));
-  if (!entries.length) {
-    if (!flags.quiet) console.log(`[gemini-lane apply] Inbox empty (${inboxDir}).`);
-    return;
-  }
+      if (!rawText.includes("nagi_lane_packet_v1")) {
+        continue;
+      }
 
-  for (const entry of entries) {
-    const srcPath = path.join(inboxDir, entry.name);
-    const s1 = fs.statSync(srcPath).size;
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 120);
-    const s2 = fs.statSync(srcPath).size;
-    if (s1 !== s2) continue;
-
-    let rawText = "";
-    if (entry.name.toLowerCase().endsWith(".gdoc")) {
-      const docId = extractGdocId(srcPath);
-      if (!docId) continue;
-      const tmpMd = path.join(WORKSPACE_ROOT, "logs", `_gdoc_${stamp()}.md`);
-      const exp = spawnSync("gdrive", ["readonly", "export", docId, tmpMd, "--format", "md"], { encoding: "utf8", shell: true });
-      if (exp.status !== 0 || !fs.existsSync(tmpMd)) continue;
-      rawText = fs.readFileSync(tmpMd, "utf8");
-      fs.rmSync(tmpMd, { force: true });
-    } else {
-      rawText = fs.readFileSync(srcPath, "utf8");
-    }
-
-    if (!rawText.includes("nagi_lane_packet_v1")) {
-      continue;
-    }
-
-    try {
-      const res = await applySinglePacket({ rawText, sourceLabel: entry.name, flags, hubRoot, state });
-      const prefix = res.status === "CONFLICT_STALE_BASE" ? "CONFLICT_" : res.status === "QA_FAIL" ? "QA_FAIL_" : "";
-      if (res.status === "CONFLICT_STALE_BASE") {
-        state.history.push({
+      try {
+        const res = await applySinglePacket({ rawText, sourceLabel: entry.name, flags, hubRoot, state: freshState });
+        const prefix = res.status === "CONFLICT_STALE_BASE" ? "CONFLICT_" : res.status === "QA_FAIL" ? "QA_FAIL_" : "";
+        if (res.status === "CONFLICT_STALE_BASE") {
+          freshState.history.push({
+            ts: new Date().toISOString(),
+            packetId: res.packetId,
+            lane: res.lane,
+            status: "CONFLICT_STALE_BASE",
+            reason: res.reason,
+            touched: [],
+          });
+          saveState(freshState);
+          finalizePostApplySync(freshState, hubRoot, flags);
+          recordAgentEvent({ packetId: res.packetId, lane: res.lane, status: "CONFLICT_STALE_BASE", reason: res.reason }, flags);
+        }
+        archiveInboxFile(srcPath, `${prefix}${stamp()}_${entry.name}`);
+        console.log(`[gemini-lane apply:drive] ${entry.name} (${res.packetId}) -> ${res.status}`, res.prUrl || res.reason || res.touched || "");
+      } catch (err) {
+        const errMsg = redactSecrets(err instanceof Error ? err.message : String(err));
+        console.error(`[gemini-lane apply:drive] Error in ${entry.name}: ${errMsg}`);
+        freshState.history.push({
           ts: new Date().toISOString(),
-          packetId: res.packetId,
-          lane: res.lane,
-          status: "CONFLICT_STALE_BASE",
-          reason: res.reason,
+          packetId: entry.name,
+          lane: "error",
+          status: "REJECTED_ERROR",
+          reason: errMsg,
           touched: [],
         });
-        saveState(state);
-        finalizePostApplySync(state, hubRoot, flags);
+        saveState(freshState);
+        archiveInboxFile(srcPath, `ERROR_${stamp()}_${entry.name}`);
+        finalizePostApplySync(freshState, hubRoot, flags);
+        recordAgentEvent({ packetId: entry.name, lane: "error", status: "REJECTED_ERROR", reason: errMsg }, flags);
+        process.exitCode = 1;
       }
-      archiveInboxFile(srcPath, `${prefix}${stamp()}_${entry.name}`);
-      console.log(`[gemini-lane apply:drive] ${entry.name} (${res.packetId}) -> ${res.status}`, res.prUrl || res.reason || res.touched || "");
-    } catch (err) {
-      const errMsg = redactSecrets(err instanceof Error ? err.message : String(err));
-      console.error(`[gemini-lane apply:drive] Error in ${entry.name}: ${errMsg}`);
-      state.history.push({
-        ts: new Date().toISOString(),
-        packetId: entry.name,
-        lane: "error",
-        status: "REJECTED_ERROR",
-        reason: errMsg,
-        touched: [],
-      });
-      saveState(state);
-      archiveInboxFile(srcPath, `ERROR_${stamp()}_${entry.name}`);
-      finalizePostApplySync(state, hubRoot, flags);
-      process.exitCode = 1;
     }
-  }
+  });
 }
 
 function cmdUndo(flags) {
@@ -1877,12 +1971,101 @@ async function cmdWatch(flags) {
   setInterval(tick, intervalMs);
 }
 
+function cmdAckEvents(flags) {
+  const store = loadEventsStore();
+  const hookOnly = Boolean(flags["hook-only"]);
+  for (const ev of store.events) {
+    ev.notifiedHook = true;
+    if (!hookOnly) ev.handledBySteward = true;
+  }
+  if (!hookOnly && typeof flags["pr-key"] === "string" && flags["pr-key"].trim()) {
+    for (const key of flags["pr-key"].split(",").map((s) => s.trim()).filter(Boolean)) {
+      if (!store.acknowledgedPrKeys.includes(key)) {
+        store.acknowledgedPrKeys.push(key);
+      }
+    }
+  }
+  saveEventsStore(store);
+  console.log(JSON.stringify({ ok: true, hookOnly, eventsCount: store.events.length, acknowledgedPrKeysCount: store.acknowledgedPrKeys.length }));
+}
+
+async function cmdWaitEvent(flags) {
+  const { root } = resolveHubRootWithOverride(flags);
+  const inboxDir = path.join(root, "03_from_gemini_web");
+  const maxWaitSec = Math.max(0, Number(flags["max-wait-sec"]) || 0);
+  const startedAt = Date.now();
+  const owner = resolveExpectedGithubOwner(WORKSPACE_ROOT);
+  const cfg = loadWorkspaceConfig();
+  const repoSlug = owner && cfg?.github?.repo ? `${owner}/${cfg.github.repo}` : "pakhou-ao/project_novel_migrate";
+
+  for (let iter = 0; ; iter++) {
+    const inboxHasWork =
+      fs.existsSync(inboxDir) &&
+      fs.readdirSync(inboxDir, { withFileTypes: true }).some((e) => e.isFile() && !e.name.startsWith("."));
+    if (inboxHasWork) {
+      await cmdApply({ ...flags, clipboard: false, quiet: true });
+    }
+
+    if (flags.clipboard) {
+      const clip = spawnSync("powershell", ["-NoProfile", "-Command", "Get-Clipboard -Raw"], { encoding: "utf8" });
+      const rawClip = String(clip.stdout || "");
+      if (rawClip.includes("nagi_lane_packet_v1")) {
+        const clipHash = sha256Text(rawClip);
+        const state = loadState();
+        if (!state.appliedClipboardHashes.includes(clipHash)) {
+          await cmdApply({ ...flags, clipboard: true, quiet: true });
+        }
+      }
+    }
+
+    const store = loadEventsStore();
+    const unhandled = store.events.filter((e) => !e.handledBySteward);
+    if (unhandled.length > 0) {
+      console.log(JSON.stringify({ wakeReason: "lane_event", events: unhandled }, null, 2));
+      return;
+    }
+
+    if (iter % 15 === 0) {
+      const prRes = runGh(
+        ["pr", "list", "--repo", repoSlug, "--state", "open", "--json", "number,title,url,headRefName,updatedAt,statusCheckRollup"],
+        WORKSPACE_ROOT
+      );
+      if (prRes.ok) {
+        try {
+          const openPrs = JSON.parse(prRes.stdout);
+          const ready = (Array.isArray(openPrs) ? openPrs : []).filter((pr) => {
+            const key = `${pr.number}:${pr.updatedAt}`;
+            if (store.acknowledgedPrKeys.includes(key)) return false;
+            const checks = Array.isArray(pr.statusCheckRollup) ? pr.statusCheckRollup : [];
+            return checks.length === 0 || checks.every((c) => c.status === "COMPLETED");
+          });
+          if (ready.length > 0) {
+            console.log(JSON.stringify({ wakeReason: "open_pr_ready", repo: repoSlug, openPrs: ready }, null, 2));
+            return;
+          }
+        } catch {
+          // Ignore malformed JSON from transient gh output
+        }
+      }
+    }
+
+    if (maxWaitSec > 0 && Date.now() - startedAt >= maxWaitSec * 1000) {
+      console.log(JSON.stringify({ wakeReason: "timeout", elapsedMs: Date.now() - startedAt }));
+      return;
+    }
+
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+
 async function cmdSelfTest() {
   const tmpDir = path.join(WORKSPACE_ROOT, "sandbox", "_gemini_lane_selftest");
   const hubDir = path.join(tmpDir, "hub");
   const gitTestRoot = fs.mkdtempSync(path.join(os.tmpdir(), "nagi_lane_wt_"));
   const prevStateExisted = fs.existsSync(STATE_PATH);
   const prevStateRaw = prevStateExisted ? fs.readFileSync(STATE_PATH, "utf8") : null;
+  const prevEventsExisted = fs.existsSync(EVENTS_PATH);
+  const prevEventsRaw = prevEventsExisted ? fs.readFileSync(EVENTS_PATH, "utf8") : null;
   let backupCreated = null;
 
   try {
@@ -1929,6 +2112,7 @@ async function cmdSelfTest() {
       { path: "tools/cli.mjs", content: "hijack" },
       { path: "tools/registry/index.mjs", content: "hijack" },
       { path: "tools/gemini-lane/index.mjs", content: "hijack" },
+      { path: ".agents/hooks.json", content: "hijack" },
     ];
     for (const m of malicious) {
       const chk = validateWorkspaceRelPath(m.path, "write");
@@ -2160,8 +2344,21 @@ async function cmdSelfTest() {
       throw new Error("Passing lane branch was not pushed to origin");
     }
 
+    // 6. Event queue + ack-events roundtrip check
+    saveEventsStore({ events: [], acknowledgedPrKeys: [] });
+    recordAgentEvent({ packetId: "ev_test_01", lane: "qa", status: "PR_OPENED", prUrl: "https://github.com/pakhou-ao/project_novel_migrate/pull/999" });
+    const beforeAck = loadEventsStore();
+    if (beforeAck.events.length !== 1 || beforeAck.events[0].handledBySteward !== false) {
+      throw new Error("recordAgentEvent failed to queue unhandled event");
+    }
+    cmdAckEvents({ "pr-key": "999:2026-12-01T00:00:00Z" });
+    const afterAck = loadEventsStore();
+    if (!afterAck.events[0].handledBySteward || !afterAck.acknowledgedPrKeys.includes("999:2026-12-01T00:00:00Z")) {
+      throw new Error("cmdAckEvents failed to mark handledBySteward or store pr-key");
+    }
+
     console.log(
-      "[gemini-lane self-test] PASS (packs=6, guards=ok, patches=ok, conflict-lock=ok, undo=ok, api-budget-cap=ok, worktree-rollback=ok, worktree-branch=ok)"
+      "[gemini-lane self-test] PASS (packs=6, guards=ok, patches=ok, conflict-lock=ok, undo=ok, api-budget-cap=ok, worktree-rollback=ok, worktree-branch=ok, events=ok)"
     );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -2169,6 +2366,8 @@ async function cmdSelfTest() {
     if (backupCreated) fs.rmSync(path.join(BACKUPS_DIR, backupCreated), { recursive: true, force: true });
     if (prevStateExisted && prevStateRaw !== null) fs.writeFileSync(STATE_PATH, prevStateRaw, "utf8");
     else if (!prevStateExisted && fs.existsSync(STATE_PATH)) fs.rmSync(STATE_PATH, { force: true });
+    if (prevEventsExisted && prevEventsRaw !== null) fs.writeFileSync(EVENTS_PATH, prevEventsRaw, "utf8");
+    else if (!prevEventsExisted && fs.existsSync(EVENTS_PATH)) fs.rmSync(EVENTS_PATH, { force: true });
   }
 }
 
@@ -2188,12 +2387,18 @@ switch (action) {
   case "watch":
     await cmdWatch(flags);
     break;
+  case "wait-event":
+    await cmdWaitEvent(flags);
+    break;
+  case "ack-events":
+    cmdAckEvents(flags);
+    break;
   case "self-test":
     await cmdSelfTest();
     break;
   default:
     console.log(
-      "Usage: npm run tool -- gemini-lane <sync-packs|apply|watch|undo|self-test> [--file <p>] [--clipboard] [--auto-merge] [--sync-packs] [--local-only] [--run-jobs] [--allow-python] [--skip-qa] [--focus <slug> --files <a,b>]"
+      "Usage: npm run tool -- gemini-lane <sync-packs|apply|watch|wait-event|ack-events|undo|self-test> [--file <p>] [--clipboard] [--auto-merge] [--sync-packs] [--local-only] [--run-jobs] [--allow-python] [--skip-qa] [--max-wait-sec <n>] [--pr-key <k>] [--hook-only]"
     );
     break;
 }
