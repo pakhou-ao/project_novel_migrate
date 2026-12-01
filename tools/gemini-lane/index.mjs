@@ -1053,15 +1053,21 @@ function runGh(args, cwd) {
       output: "GitHub CLI (gh) is not installed or not found on PATH.",
     };
   }
-  const res = spawnSync(ghBin, args, { cwd, env, encoding: "utf8" });
   const extras = token ? [token] : [];
-  return {
-    ok: res.status === 0,
-    status: res.status ?? 1,
-    stdout: redactSecrets(String(res.stdout || ""), extras),
-    stderr: redactSecrets(String(res.stderr || ""), extras),
-    output: redactSecrets([res.stdout, res.stderr].filter(Boolean).join("\n"), extras),
-  };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = spawnSync(ghBin, args, { cwd, env, encoding: "utf8" });
+    const stdout = redactSecrets(String(res.stdout || ""), extras);
+    const stderr = redactSecrets(String(res.stderr || ""), extras);
+    const output = redactSecrets([res.stdout, res.stderr].filter(Boolean).join("\n"), extras);
+    if (res.status === 0) {
+      return { ok: true, status: 0, stdout, stderr, output };
+    }
+    const transient = /wsarecv|forcibly closed|connection reset|ECONNRESET|TLS handshake timeout|EOF/i.test(output);
+    if (!transient || attempt === 2) {
+      return { ok: false, status: res.status ?? 1, stdout, stderr, output };
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500 * (attempt + 1));
+  }
 }
 
 function cleanupLaneWorktree({ repoRoot, worktreeDir, branchName, deleteBranch = true }) {

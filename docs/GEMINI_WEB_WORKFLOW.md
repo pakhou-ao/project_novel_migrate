@@ -1,22 +1,24 @@
 # Project Nagi — Parallel Multi-Lane Gemini Web Workflow
 
-> **Design Rule**: This document describes **architecture, security boundaries, and lane orchestration** for offloading bulk engineering/pipeline work to multiple parallel Gemini Web chats while keeping `.env` secrets and `localhost:5180` execution strictly local.
+> **Design Rule**: This document describes **architecture, security boundaries, and lane orchestration** for offloading bulk engineering/pipeline work to multiple parallel Gemini Web chats while keeping `.env` secrets, large binary art caches, and `localhost:5180` execution strictly local.
 
 ---
 
-## 1. Architecture Overview (Low-Read Domain Packs + Scoped Lane Packets)
+## 1. Dual-Track Cloud Architecture (Google Drive `Nagi_Hub` + Private GitHub PR Gate)
 
 ```mermaid
 flowchart LR
-  Repo["Local Workspace<br/>(registry / pipelines / src)"] -->|"npm run gemini:sync"| Packs["6 Domain Packs (.md)<br/>G:/My Drive/Nagi_Hub/02_to_gemini_web/packs/"]
+  Repo["GitHub Private Repo + Local main<br/>(src / registry / docs / tools / pipelines)"] -->|"npm run gemini:sync"| Packs["6 Domain Packs (.md)<br/>G:/My Drive/Nagi_Hub/02_to_gemini_web/packs/"]
   Packs -->|"Read 1-2 Packs"| L1["Gemini Chat A<br/>(Art Pipeline: 換裝 / Chibi / Pose CG)"]
   Packs -->|"Read 1-2 Packs"| L2["Gemini Chat B<br/>(3D Furniture / Scenes / Venues)"]
-  Packs -->|"Read 1-2 Packs"| L3["Gemini Chat C<br/>(VN Story / Core & UI)"]
-  L1 & L2 & L3 -->|"nagi_lane_packet_v1<br/>(Drive Inbox or Clipboard)"| Gate["Local Gate: gemini-lane watch<br/>(Path Guard + baseSha256 Lock + Backup)"]
-  Gate -->|"writes / jsonMerges"| Repo
-  Gate -->|"auto QA"| QA["registry validate + tsc + qa-smoke"]
+  Packs -->|"Read 1-2 Packs"| L3["Gemini Chat C<br/>(VN Story / Core / UI / QA Audit)"]
+  L1 & L2 & L3 -->|"nagi_lane_packet_v1<br/>(Drive Inbox or Clipboard)"| Gate["Local Gate: gemini-lane watch<br/>(Path Guard + baseSha256 + lane/<packetId> Worktree)"]
+  Gate -->|"writes / jsonMerges"| WT["Isolated Worktree: lane/<packetId>"]
+  WT -->|"Local QA Gate"| QA["registry validate + tsc --noEmit + qa-smoke"]
+  QA -->|"QA_FAIL -> Auto-Rollback"| Packs
+  QA -->|"PASS -> Push & gh pr create"| PR["GitHub PR -> .github/workflows/nagi-ci.yml"]
+  PR -->|"--auto-merge (Squash after CI)"| Repo
   Gate -->|"budget-capped .env jobs"| LocalAPI["Local Runners<br/>(flow_pack / api_batch / board / remove_bg)"]
-  QA -->|"Update 99_LIVE_STATUS_AND_QA_LOG.md"| Packs
   LocalAPI -->|"1-image _phone.jpg"| Smoke["00_smoke_temp/<packetId>/"]
   Repo -->|"HMR"| Vite["localhost:5180"]
 ```
@@ -26,7 +28,7 @@ flowchart LR
 ## 2. Why This Replaces Single-Zip Repo Packing
 
 1. **Solves Drive Multi-File Slowness**: Instead of reading dozens of scattered TypeScript/JSON files over Google Drive, each Gemini Web chat reads only **1–2 consolidated Markdown Context Packs** under `Nagi_Hub/02_to_gemini_web/packs/`.
-2. **Enables Parallel Multi-Chat Lanes**: Different Gemini Web chats work simultaneously on separate domains using scoped `nagi_lane_packet_v1` packets, optimistic `baseSha256` conflict detection, and RFC 6901 `jsonMerges` for shared registries.
+2. **Enables Parallel Multi-Chat Lanes with Worktree Isolation**: Different Gemini Web chats work simultaneously on separate domains (`docs/**`, `pipelines/qa/**`, `pipelines/**`, `registry/**`, `src/**`, `sandbox/**`) while `tools/**`, `.github/**`, `.vscode/**`, and `.env*` remain strictly blocked. Every packet is tested in an isolated `lane/<packetId>` worktree: `QA_FAIL` rolls back immediately leaving `main` 100% clean, while `PASS` pushes a branch and opens a GitHub PR.
 3. **Zero-Key-Exposure Local API Execution**: `.env` never leaves the local Windows PC. Gemini Web emits declarative `nagi_flow_batch_v2` or `nagi_api_batch_v1` specs; the local runner injects `GEMINI_API_KEY` or `DEEPSEEK_API_KEY` at execution time under strict task-count budget caps (`--max-images`, `--max-text`) and pushes `_phone.jpg` review boards back to Drive. (`ATLASCLOUD_API_KEY` / `dsh` remain strictly isolated to NSFW local pipelines.)
 
 ---
@@ -38,19 +40,20 @@ flowchart LR
 | **3D Furniture & Scene Math** | Compute procedural vertices/UVs, bounding boxes, and geometry sanity checks in Python | Live WebGL/HMR preview (`npm run inspect`), TypeScript compile (`tsc`) |
 | **Artwork Pipelines (`換裝` / `chibi化` / `Pose CG`)** | Draft `pipelines/*.py` guides, `nagi_flow_batch_v2` DAG specs, `nagi_api_batch_v1` specs, PIL/matplotlib wireframe pose prototypes | Execute Flow packing (`flow-pack`), `api_batch`, `remove-bg`, and render `_phone.jpg` contact sheets |
 | **Venues & VN Modules** | Design room options, hotspot coordinates, dialogue trees; emit `jsonMerges` | Schema/registry validation (`registry validate`) and `qa-smoke` deterministic run |
-| **Core / UI Refinements** | Author scoped `src/core/**` or `src/ui/**` edits referencing `baseSha256` | HMR check on `localhost:5180` + automated `tsc` / `qa-smoke` |
+| **Core / UI / QA & Docs** | Author scoped `src/**`, `pipelines/qa/**`, or `docs/**` edits referencing `baseSha256` | Worktree QA + GitHub Actions CI (`nagi-ci.yml`) + HMR on `localhost:5180` |
 
 ---
 
 ## 4. Local Daily Commands
 
-Keep two terminals running on Windows:
+Keep two terminals running on Windows (VS Code also auto-starts `npm.cmd run gemini:watch` on folder open via `.vscode/tasks.json`):
 1. `npm run inspect` — starts Vite dev server (`http://localhost:5180`) with HMR and `/__atlas_lab/*` local proxies.
-2. `npm run gemini:watch` — polls `Nagi_Hub/03_from_gemini_web/` and Windows Clipboard, applies valid packets, runs QA, executes budget-capped jobs, and refreshes `99_LIVE_STATUS_AND_QA_LOG.md`.
+2. `npm run gemini:watch` — polls `Nagi_Hub/03_from_gemini_web/` and Windows Clipboard, tests packets in `lane/<packetId>` worktrees, auto-rolls back on `QA_FAIL`, opens GitHub PRs on `PASS` (pass `--auto-merge` to squash-merge automatically after `nagi-ci.yml` passes), and refreshes `99_LIVE_STATUS_AND_QA_LOG.md`.
 
 Useful recovery & targeted commands:
 - `npm run gemini:sync` — manually refresh all 6 Drive packs (add `--focus <slug> --files <a,b>` for a temporary `FOCUS_<slug>.md`).
-- `npm run tool -- gemini-lane undo --id latest` — roll back the most recent applied packet cleanly from `logs/gemini-backups/`.
+- `npm run tool -- gemini-lane apply --file <packet.json> --auto-merge` — apply a packet in an isolated worktree, open PR, wait for GitHub Actions CI, squash-merge into `main`, and resync packs.
+- `npm run tool -- gemini-lane undo --id latest` — roll back the most recent `--local-only` applied packet from `logs/gemini-backups/`.
 
 ---
 
