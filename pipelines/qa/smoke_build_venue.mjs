@@ -23,52 +23,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, "../..");
 
-// Register a lightweight ESM loader so:
-// - .json imports without `with { type: "json" }` (e.g. generatedBuildModeAssets.ts) load cleanly on Node 18..24+
-// - .ts files use Node 22.6+/24 native type-stripping first, falling back to TypeScript transpileModule on Node 18/20 or .tsx
+// Register a lightweight ESM loader so `.json` imports without `with { type: "json" }`
+// (e.g. generatedBuildModeAssets.ts) load cleanly on Node 24 native TypeScript stripping.
 const loaderSource = `
 import fs from "node:fs";
-import path from "node:path";
-import { createRequire } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
-const repoRoot = ${JSON.stringify(REPO_ROOT)};
-let tsMod = null;
-
-function getTypeScript() {
-  if (tsMod) return tsMod;
-  const candidates = [
-    path.join(repoRoot, "node_modules/typescript/lib/typescript.js"),
-    ...(process.env.NODE_PATH ? process.env.NODE_PATH.split(path.delimiter).map((p) => path.join(p, "typescript/lib/typescript.js")) : []),
-    process.env.HOME ? path.join(process.env.HOME, "ts_check/node_modules/typescript/lib/typescript.js") : "",
-  ].filter(Boolean);
-  for (const c of candidates) {
-    if (fs.existsSync(c)) {
-      const req = createRequire(pathToFileURL(path.join(repoRoot, "package.json")).href);
-      tsMod = req(c);
-      return tsMod;
-    }
-  }
-  const req = createRequire(pathToFileURL(path.join(repoRoot, "package.json")).href);
-  tsMod = req("typescript");
-  return tsMod;
-}
-
-export async function resolve(specifier, context, nextResolve) {
-  try {
-    return await nextResolve(specifier, context);
-  } catch (err) {
-    if (specifier === "react" || specifier === "react/jsx-runtime") {
-      return {
-        url: "data:text/javascript," + encodeURIComponent(
-          "const noop = () => null; export const useState = (v) => [typeof v === 'function' ? v() : v, noop]; export const useRef = (v) => ({ current: v }); export const useMemo = (fn) => fn(); export const useCallback = (fn) => fn; export const useEffect = noop; export const jsx = noop; export const jsxs = noop; export const Fragment = Symbol('Fragment'); export default { createElement: noop };"
-        ),
-        shortCircuit: true,
-      };
-    }
-    throw err;
-  }
-}
+import { fileURLToPath } from "node:url";
 
 export async function load(url, context, nextLoad) {
   if (url.endsWith(".json")) {
@@ -77,31 +36,6 @@ export async function load(url, context, nextLoad) {
       format: "module",
       shortCircuit: true,
       source: "export default " + raw + ";\\n",
-    };
-  }
-  if (url.endsWith(".ts")) {
-    try {
-      return await nextLoad(url, context);
-    } catch (err) {
-      if (err?.code !== "ERR_UNKNOWN_FILE_EXTENSION") throw err;
-    }
-  }
-  if (url.endsWith(".ts") || url.endsWith(".tsx")) {
-    const ts = getTypeScript();
-    const raw = fs.readFileSync(fileURLToPath(url), "utf8");
-    const out = ts.transpileModule(raw, {
-      fileName: fileURLToPath(url),
-      compilerOptions: {
-        module: ts.ModuleKind.ESNext,
-        target: ts.ScriptTarget.ES2022,
-        jsx: ts.JsxEmit.ReactJSX,
-        verbatimModuleSyntax: false,
-      },
-    });
-    return {
-      format: "module",
-      shortCircuit: true,
-      source: out.outputText,
     };
   }
   return nextLoad(url, context);
@@ -117,7 +51,6 @@ const v2Contract = await importRepo("src/ui/build/furnitureV2Contract.ts");
 const buildTypes = await importRepo("src/ui/build/buildModeTypes.ts");
 const meshGen = await importRepo("src/ui/build/buildMeshGenerator.ts");
 const gameBridge = await importRepo("src/ui/build/buildGameBridge.ts");
-const overlayMod = await importRepo("src/ui/build/InGameHomeBuildOverlay.tsx");
 const coreEngine = await importRepo("src/core/engine.ts");
 const hotspotsMod = await importRepo("src/ui/scene/roomFurnitureHotspots.ts");
 
@@ -142,12 +75,15 @@ const {
 
 const {
   BUILD_CATALOG,
+  SHORT_PROP_META,
   canPlacePropAt,
   commitCarvedRoomRect,
   detectRoomsAndMaterials,
   ensureCellRoomIds,
   fillEnclosedFloorCells,
+  filterCatalogForVenueTier,
   formatBuildRoomCountLabel,
+  resolveShortPropMeta,
   resolveSpriteMeta,
   syncWallsFromRoomCells,
 } = buildTypes;
@@ -163,7 +99,6 @@ const {
   resolveSafeLoftSpawnXZ,
 } = gameBridge;
 
-const { SHORT_PROP_META, filterCatalogForVenueTier, resolveShortPropMeta } = overlayMod;
 const { computeSalonStarStatus, createInitialGameState } = coreEngine;
 const { resolveVenueFurnitureHotspots } = hotspotsMod;
 

@@ -42,6 +42,7 @@ import {
 } from './buildModeCoreTypes.ts';
 
 import {
+  FURNITURE_V2_BY_ID,
   resolvePropInteractionSpec,
   violatesDoorwayClearance,
 } from './furnitureV2Contract.ts';
@@ -1152,4 +1153,161 @@ export function filterSwatchesByMaterialSeries(
     walls: WALL_SWATCHES.filter((w) => wallSet.has(w.id)),
     floors: FLOOR_SWATCHES.filter((f) => floorSet.has(f.id)),
   };
+}
+
+export type FurnitureGroupTabId =
+  | 'all'
+  | 'bedding'
+  | 'seating'
+  | 'surface'
+  | 'light_scent'
+  | 'bath'
+  | 'botanical';
+
+const BEDDING_GROUP_RE = /(?:bed|daybed|futon|mattress|寢榻|臥榻|床)/i;
+const SCENT_GROUP_RE = /(?:diffuser|aroma|candle|oil_warmer|香氛|擴香|精油|燭)/i;
+
+export function matchesFurnitureGroup(
+  entry: BuildSpriteCatalogEntry,
+  group: FurnitureGroupTabId
+): boolean {
+  if (group === 'all') return true;
+  const probe = `${entry.catalogId} ${entry.labelZh}`;
+  const cat = classifyBuildFurnitureCategory(entry);
+  if (group === 'bedding') return BEDDING_GROUP_RE.test(probe) || cat === 'treatment';
+  if (group === 'seating') return cat === 'seating' && !BEDDING_GROUP_RE.test(probe);
+  if (group === 'surface') return cat === 'surface';
+  if (group === 'light_scent') return cat === 'lighting' || SCENT_GROUP_RE.test(probe);
+  if (group === 'bath') return cat === 'bath';
+  return cat === 'botanical';
+}
+
+export const SHORT_PROP_META: Readonly<
+  Record<string, { shortLabel: string; costLabel: string; descZh: string }>
+> = {
+  v2_treatment_bed_hinoki: {
+    shortLabel: '溫玉調理',
+    costLabel: '¥0 · 2×4m',
+    descZh: '檜木框架搭配溫玉軟墊與頭枕，供沙龍指壓與精油調理',
+  },
+  f003_hinoki_cold_plunge_barrel: {
+    shortLabel: '檜木浴桶',
+    costLabel: '¥0 · 4×4m',
+    descZh: '雙人冷泉檜木泡湯桶，可舒緩身心、恢復清潔',
+  },
+  v2_onsen_stone_bath: {
+    shortLabel: '黑石湯池',
+    costLabel: '¥0 · 4×4m',
+    descZh: '打磨玄武青石湯池配檜木枕與銅嘴，適合大型湯屋浸泡',
+  },
+  v2_tea_bar_counter: {
+    shortLabel: '茶吧櫃台',
+    costLabel: '¥0 · 4×2m',
+    descZh: '實心檜木格柵配洞石檯面，頂層可疊放擴香與茶具小物',
+  },
+  v2_apothecary_shop_shelf: {
+    shortLabel: '備品展櫃',
+    costLabel: '¥0 · 4×2m',
+    descZh: '胡桃木實背三層香氛陳列櫃，支援備品採購與層架疊放',
+  },
+  v2_ginza_study_desk: {
+    shortLabel: '實木書桌',
+    costLabel: '¥0 · 4×2m',
+    descZh: '銀座胡桃與淺橡實木書桌椅組，支援手札紀錄與桌面擺設',
+  },
+  v2_loft_platform_sleep_bed: {
+    shortLabel: '和風寢榻',
+    costLabel: '¥0 · 4×4m',
+    descZh: '低台檜木雙人平台床配鼠尾草羽絨被，提供夜間安心就寢',
+  },
+  f095_chesterfield_tufted_sofa_3seat: {
+    shortLabel: '拉釦沙發',
+    costLabel: '¥0 · 6×2m',
+    descZh: '柔軟亞麻三座長沙發，提供居家小憩與就寢互動',
+  },
+  f107_cashmere_throw_lounge_daybed: {
+    shortLabel: '貴妃寢榻',
+    costLabel: '¥0 · 4×2m',
+    descZh: '羊絨披毯單人寢榻，支援夜間安心就寢恢復體力',
+  },
+  f054_hinoki_cypress_steam_bench: {
+    shortLabel: '蒸氣長凳',
+    costLabel: '¥0 · 4×2m',
+    descZh: '雙層檜木蒸氣長凳，搭配湯屋打造沉靜休憩角',
+  },
+  v2_chabudai_low_tea_table: {
+    shortLabel: '圓角茶几',
+    costLabel: '¥0 · 3×3m',
+    descZh: '淺橡木矮茶几，可置於亞麻地毯上並承載行燈或托盤',
+  },
+  f243_cantilevered_arc_floor_lamp: {
+    shortLabel: '弧形立燈',
+    costLabel: '¥0 · 2×2m',
+    descZh: '夜間自動亮起暖黃光暈，為室內柔和補光照明',
+  },
+  v2_washi_andon_table_lamp: {
+    shortLabel: '桌上行燈',
+    costLabel: '¥0 · 1×1m',
+    descZh: '和紙木座柔和暖光小燈，可疊放於櫃台、茶几或層架',
+  },
+  v2_ceramic_aroma_diffuser: {
+    shortLabel: '白瓷擴香',
+    costLabel: '¥0 · 1×1m',
+    descZh: '霧面白瓷靜音擴香儀，可擺放於桌面與櫃台營造香氣氛圍',
+  },
+  v2_hinoki_towel_tray: {
+    shortLabel: '毛巾托盤',
+    costLabel: '¥0 · 1×1m',
+    descZh: '檜木托盤盛裝雙色毛巾與青瓷精油瓶，可置於床鋪或桌面',
+  },
+  v2_ikebana_moss_planter: {
+    shortLabel: '苔玉盆栽',
+    costLabel: '¥0 · 1×1m',
+    descZh: '青瓷淺缽搭配飽滿京都苔玉與溪石，為桌櫃增添自然綠意',
+  },
+  v2_woven_linen_floor_rug: {
+    shortLabel: '亞麻地毯',
+    costLabel: '¥0 · 4×3m',
+    descZh: '鼠尾草滾邊編織地墊，不阻擋行走且可承載矮几與立燈',
+  },
+};
+
+export function resolveShortPropMeta(catalogId: string): {
+  shortLabel: string;
+  costLabel: string;
+  descZh: string;
+} {
+  const direct = SHORT_PROP_META[catalogId];
+  if (direct) return direct;
+  const v2 = FURNITURE_V2_BY_ID.get(catalogId);
+  if (v2) {
+    return {
+      shortLabel: v2.labelZh.slice(0, 4),
+      costLabel: `¥0 · ${v2.footprintM.sizeX}×${v2.footprintM.sizeZ}m`,
+      descZh: `${v2.labelZh}，支援場館自由佈置與空間互動`,
+    };
+  }
+  return {
+    shortLabel: '家具物件',
+    costLabel: '¥0 · 2×2m',
+    descZh: '可自由擺放於私宅地板上的生活家具',
+  };
+}
+
+export function filterCatalogForVenueTier(
+  catalog: ReadonlyArray<BuildSpriteCatalogEntry>,
+  tier: BuildVenueTier,
+  group: FurnitureGroupTabId = 'all',
+  godModeBuild = false
+): BuildSpriteCatalogEntry[] {
+  return catalog.filter((entry) => {
+    if (!matchesFurnitureGroup(entry, group)) return false;
+    if (!godModeBuild) {
+      const tiers = FURNITURE_V2_BY_ID.get(entry.catalogId)?.venueTiers ?? entry.venueTiers;
+      if (tiers && tiers.length > 0 && !tiers.includes(tier)) {
+        return false;
+      }
+    }
+    return true;
+  });
 }

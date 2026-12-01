@@ -300,9 +300,9 @@ def write_generated_build_mode_assets_ts(
         lines.extend(
             [
                 f"  '{skey}': {{",
-                f"    colorUrl: new URL('{c_rel}', import.meta.url).href,",
-                f"    nhUrl: new URL('{n_rel}', import.meta.url).href,",
-                f"    auxUrl: new URL('{a_rel}', import.meta.url).href,",
+                f"    colorUrl: `${{new URL('{c_rel}', import.meta.url).href}}?v=2`,",
+                f"    nhUrl: `${{new URL('{n_rel}', import.meta.url).href}}?v=2`,",
+                f"    auxUrl: `${{new URL('{a_rel}', import.meta.url).href}}?v=2`,",
                 "  },",
             ]
         )
@@ -400,10 +400,19 @@ def run_self_test(
                 n_disk = np.array(Image.open(out_root / v.manifest_entry["nhFile"]))
                 a_disk = np.array(Image.open(out_root / v.manifest_entry["auxFile"]))
                 disk_gate = evaluate_silhouette(c_disk[:, :, 3])
+                opaque_non_emit = (c_disk[:, :, 3] >= 240) & (n_disk[:, :, 3] < 200)
+                normals_ok = True
+                if np.any(opaque_non_emit):
+                    nh_alpha_ok = bool(np.all(n_disk[opaque_non_emit, 3] == 128))
+                    dec_n = (n_disk[opaque_non_emit, :3].astype(np.float64) / 255.0) * 2.0 - 1.0
+                    mean_n_len = float(np.linalg.norm(dec_n, axis=1).mean())
+                    n_std = float(dec_n.std())
+                    normals_ok = nh_alpha_ok and (0.92 <= mean_n_len <= 1.08) and (n_std > 0.01)
                 channels_ok = (
                     c_disk.shape == (v.size_px, v.size_px, 4)
                     and n_disk.shape == (v.size_px, v.size_px, 4)
                     and a_disk.shape == (v.size_px, v.size_px, 4)
+                    and normals_ok
                     and v.manifest_entry["proxyTriCount"] > 0
                     and len(v.manifest_entry["proxyIndices"]) == v.manifest_entry["proxyTriCount"] * 3
                 )

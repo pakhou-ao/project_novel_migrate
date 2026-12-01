@@ -190,11 +190,11 @@ def rasterize_orthographic_ssaa(
         )
         local_mean = ndimage.uniform_filter(filled_depth, size=7 * ssaa)
         # Positive diff means pixel is recessed deeper (farther from camera) than neighbors
-        crevice = np.clip((filled_depth - local_mean) * 2.2, 0.0, 0.16)
+        crevice = np.clip((filled_depth - local_mean) * 1.45, 0.0, 0.08)
         ao = 1.0 - np.where(hit_buf, crevice, 0.0)
         # Subtle upward bevel sheen so curved fillets read distinctly even before sun lighting
-        bevel_lift = 0.965 + 0.055 * np.clip(nrm_buf[:, :, 1], -0.4, 1.0)
-        alb_shaded = np.clip(alb_buf * (ao * bevel_lift)[:, :, None], 0.02, 0.995)
+        bevel_lift = 0.99 + 0.052 * np.clip(nrm_buf[:, :, 1], -0.25, 1.0)
+        alb_shaded = np.clip(alb_buf * (ao * bevel_lift)[:, :, None], 0.04, 0.995)
         alb_buf = np.where(emi_buf[:, :, None] > 0.5, alb_buf, alb_shaded)
 
     # Resolve SSAA (hr x hr) -> (size_px x size_px)
@@ -237,25 +237,28 @@ def rasterize_orthographic_ssaa(
     far_bg = ndimage.distance_transform_edt(~fg_mask) > 4.0
     color_rgba[far_bg] = 0
 
-    # 2. Pack nh_rgba (RGB = world normal * 0.5 + 0.5, A = 255 if emissive > 0.5 else 0)
+    # 2. Pack nh_rgba (RGB = world normal * 0.5 + 0.5, A = 250 emissive / 128 opaque / 0 bg)
     nh_rgba = np.zeros((size_px, size_px, 4), dtype=np.uint8)
     nh_rgba[:, :, :3] = np.clip(np.round((avg_nrm_dil * 0.5 + 0.5) * 255.0), 0, 255).astype(np.uint8)
-    nh_rgba[:, :, 3] = np.where(fg_mask & (avg_emi > 0.5), 255, 0).astype(np.uint8)
+    nh_rgba[:, :, 3] = np.where(fg_mask, np.where(avg_emi > 0.5, 250, 128), 0).astype(np.uint8)
     nh_rgba[far_bg, :3] = 128
     nh_rgba[far_bg, 3] = 0
 
     # 3. Pack aux_rgba:
     #    R, G = u16 big-endian of clamp((sFwd + 6.0) / 12.0, 0, 1) * 65535
-    #    B    = sdfNorm: 1.0 on silhouette boundary decaying inward over ~5.5px
+    #    B    = sdfNorm: 1.0 on silhouette boundary decaying inward over ~5.5px (smoothed at SSAA res)
     #    A    = cutGate: 1.0 on non-emissive pixels (damped on emissive surfaces per PROP_FRAG_SRC Method 3)
     u16 = np.clip(np.round(((sfwd_dil + 6.0) / 12.0) * 65535.0), 0, 65535).astype(np.uint16)
     aux_r = ((u16 >> 8) & 0xFF).astype(np.uint8)
     aux_g = (u16 & 0xFF).astype(np.uint8)
 
-    solid_core = alpha_f >= 0.25
-    in_dist = ndimage.distance_transform_edt(solid_core)
-    rim_band_px = max(4.5, size_px * 0.0115)
-    sdf_norm = np.where(fg_mask, np.clip(1.0 - (in_dist - 1.0) / rim_band_px, 0.0, 1.0), 0.0)
+    in_dist_hr = ndimage.gaussian_filter(
+        ndimage.distance_transform_edt(hit_buf).astype(np.float64), sigma=0.75 * ssaa
+    )
+    rim_band_hr = max(4.5, size_px * 0.0115) * ssaa
+    sdf_hr = np.where(hit_buf, np.clip(1.0 - (in_dist_hr - float(ssaa)) / rim_band_hr, 0.0, 1.0), 0.0)
+    sdf_blocks = sdf_hr.reshape(size_px, ssaa, size_px, ssaa).transpose(0, 2, 1, 3)
+    sdf_norm = np.where(fg_mask, sdf_blocks.sum(axis=(2, 3)) / np.maximum(1, cov_count), 0.0)
 
     # Zero emissive damping + subtle floor-contact fade on very thin rugs
     floor_fade = np.clip(min_wy / 0.025, 0.35, 1.0)
@@ -388,10 +391,10 @@ def save_baked_views_to_dir(views: Sequence[BakedViewResult], assets_root: Path)
         n_path = assets_root / v.manifest_entry["nhFile"]
         a_path = assets_root / v.manifest_entry["auxFile"]
 
-        # Lossless WebP preserves exact straight RGB, unit normals, and 16-bit RG depth bytes
-        Image.fromarray(v.color_rgba, mode="RGBA").save(c_path, format="WEBP", lossless=True, method=4)
-        Image.fromarray(v.nh_rgba, mode="RGBA").save(n_path, format="WEBP", lossless=True, method=4)
-        Image.fromarray(v.aux_rgba, mode="RGBA").save(a_path, format="WEBP", lossless=True, method=4)
+        # Lossless WebP with exact=True preserves RGB under alpha==0 (normals & 16-bit depth)
+        Image.fromarray(v.color_rgba, mode="RGBA").save(c_path, format="WEBP", lossless=True, exact=True, method=4)
+        Image.fromarray(v.nh_rgba, mode="RGBA").save(n_path, format="WEBP", lossless=True, exact=True, method=4)
+        Image.fromarray(v.aux_rgba, mode="RGBA").save(a_path, format="WEBP", lossless=True, exact=True, method=4)
         written.extend([str(c_path), str(n_path), str(a_path)])
 
     return written

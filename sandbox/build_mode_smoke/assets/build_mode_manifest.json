@@ -25,11 +25,6 @@
         "M",
         "L"
       ],
-      "provideSurface": {
-        "surfaceKind": "bed_top",
-        "heightY": 0.83,
-        "marginM": 0.1
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": true,
@@ -46,6 +41,11 @@
         ],
         "facingYawOffsetDeg": 180,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "bed_top",
+        "heightY": 0.83,
+        "marginM": 0.1
       }
     },
     {
@@ -123,11 +123,6 @@
         "M",
         "L"
       ],
-      "provideSurface": {
-        "surfaceKind": "counter_top",
-        "heightY": 0.96,
-        "marginM": 0.08
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": false,
@@ -144,6 +139,11 @@
         ],
         "facingYawOffsetDeg": 180,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "counter_top",
+        "heightY": 0.96,
+        "marginM": 0.08
       }
     },
     {
@@ -159,11 +159,6 @@
         "M",
         "L"
       ],
-      "provideSurface": {
-        "surfaceKind": "shelf_tier",
-        "heightY": 1.06,
-        "marginM": 0.08
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": false,
@@ -176,6 +171,11 @@
         ],
         "facingYawOffsetDeg": 180,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "shelf_tier",
+        "heightY": 1.06,
+        "marginM": 0.08
       }
     },
     {
@@ -191,11 +191,6 @@
         "S",
         "M"
       ],
-      "provideSurface": {
-        "surfaceKind": "table_top",
-        "heightY": 0.8,
-        "marginM": 0.08
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": true,
@@ -208,6 +203,11 @@
         ],
         "facingYawOffsetDeg": 180,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "table_top",
+        "heightY": 0.8,
+        "marginM": 0.08
       }
     },
     {
@@ -223,11 +223,6 @@
         "S",
         "M"
       ],
-      "provideSurface": {
-        "surfaceKind": "bed_top",
-        "heightY": 0.58,
-        "marginM": 0.12
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": true,
@@ -244,6 +239,11 @@
         ],
         "facingYawOffsetDeg": 0,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "bed_top",
+        "heightY": 0.58,
+        "marginM": 0.12
       }
     },
     {
@@ -260,11 +260,6 @@
         "M",
         "L"
       ],
-      "provideSurface": {
-        "surfaceKind": "bed_top",
-        "heightY": 0.57,
-        "marginM": 0.12
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": true,
@@ -285,6 +280,11 @@
         ],
         "facingYawOffsetDeg": 0,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "bed_top",
+        "heightY": 0.57,
+        "marginM": 0.12
       }
     },
     {
@@ -301,11 +301,6 @@
         "M",
         "L"
       ],
-      "provideSurface": {
-        "surfaceKind": "bed_top",
-        "heightY": 0.54,
-        "marginM": 0.1
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": true,
@@ -318,6 +313,11 @@
         ],
         "facingYawOffsetDeg": 90,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "bed_top",
+        "heightY": 0.54,
+        "marginM": 0.1
       }
     },
     {
@@ -333,11 +333,6 @@
         "M",
         "L"
       ],
-      "provideSurface": {
-        "surfaceKind": "table_top",
-        "heightY": 0.88,
-        "marginM": 0.08
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": true,
@@ -354,6 +349,11 @@
         ],
         "facingYawOffsetDeg": 0,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "table_top",
+        "heightY": 0.88,
+        "marginM": 0.08
       }
     },
     {
@@ -370,11 +370,6 @@
         "M",
         "L"
       ],
-      "provideSurface": {
-        "surfaceKind": "table_top",
-        "heightY": 0.52,
-        "marginM": 0.08
-      },
       "placeableSurfaces": [
         "floor_rug"
       ],
@@ -393,6 +388,11 @@
         ],
         "facingYawOffsetDeg": 180,
         "doorwayClearanceM": 1.5
+      },
+      "provideSurface": {
+        "surfaceKind": "table_top",
+        "heightY": 0.52,
+        "marginM": 0.08
       }
     },
     {
@@ -545,11 +545,6 @@
         "M",
         "L"
       ],
-      "provideSurface": {
-        "surfaceKind": "floor_rug",
-        "heightY": 0.035,
-        "marginM": 0.05
-      },
       "placeableSurfaces": [],
       "interactionSpec": {
         "requiresChibiAnim": false,
@@ -557,6 +552,11 @@
         "anchorOffsetsXZ": [],
         "facingYawOffsetDeg": 0,
         "doorwayClearanceM": 0.0
+      },
+      "provideSurface": {
+        "surfaceKind": "floor_rug",
+        "heightY": 0.035,
+        "marginM": 0.05
       }
     }
   ],

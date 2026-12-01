@@ -25,25 +25,25 @@ LARGE_TRI_RANGE: Tuple[int, int] = (600, 2200)
 
 # Bright-Glass sRGB base palette (aligned with docs/UI_STANDARD.md: warm natural materials, zero SaaS blue / dark obsidian)
 PALETTE_SRGB: Dict[str, Tuple[float, float, float]] = {
-    "hinoki_light": (0.855, 0.745, 0.585),
-    "hinoki_warm": (0.805, 0.680, 0.515),
-    "natural_oak": (0.760, 0.640, 0.485),
-    "walnut_warm": (0.525, 0.395, 0.295),
-    "oat_linen": (0.915, 0.888, 0.838),
-    "cream_cushion": (0.945, 0.922, 0.878),
-    "cashmere_sand": (0.842, 0.795, 0.728),
-    "cognac_tan": (0.695, 0.495, 0.355),
-    "sage_mist": (0.715, 0.785, 0.735),
-    "moss_green": (0.455, 0.585, 0.445),
-    "celadon_glaze": (0.735, 0.808, 0.772),
-    "travertine_stone": (0.858, 0.826, 0.772),
-    "onsen_basalt": (0.465, 0.502, 0.522),
-    "onsen_rim": (0.565, 0.598, 0.612),
-    "calm_aqua_water": (0.625, 0.815, 0.825),
-    "brushed_copper": (0.775, 0.545, 0.385),
-    "warm_brass": (0.815, 0.685, 0.445),
-    "washi_glow": (0.988, 0.935, 0.805),
-    "oat_porcelain": (0.932, 0.912, 0.882),
+    "hinoki_light": (0.895, 0.805, 0.665),
+    "hinoki_warm": (0.855, 0.748, 0.595),
+    "natural_oak": (0.835, 0.730, 0.585),
+    "walnut_warm": (0.635, 0.495, 0.380),
+    "oat_linen": (0.928, 0.904, 0.858),
+    "cream_cushion": (0.952, 0.932, 0.892),
+    "cashmere_sand": (0.865, 0.820, 0.756),
+    "cognac_tan": (0.755, 0.575, 0.432),
+    "sage_mist": (0.745, 0.812, 0.765),
+    "moss_green": (0.505, 0.635, 0.490),
+    "celadon_glaze": (0.765, 0.832, 0.798),
+    "travertine_stone": (0.882, 0.852, 0.802),
+    "onsen_basalt": (0.575, 0.615, 0.638),
+    "onsen_rim": (0.675, 0.710, 0.725),
+    "calm_aqua_water": (0.675, 0.858, 0.875),
+    "brushed_copper": (0.815, 0.595, 0.435),
+    "warm_brass": (0.855, 0.728, 0.495),
+    "washi_glow": (0.992, 0.945, 0.825),
+    "oat_porcelain": (0.945, 0.926, 0.898),
 }
 
 
@@ -206,7 +206,7 @@ def apply_material_variation(
         mod = np.ones((verts.shape[0], 1), dtype=np.float64)
 
     # Subtle vertical warm tonal lift so tops read crisp under Bright-Glass lighting
-    v_lift = (0.97 + 0.045 * np.clip(y / 1.5, 0.0, 1.0))[:, None]
+    v_lift = (0.992 + 0.042 * np.clip(y / 1.4, 0.0, 1.0))[:, None]
     albedo = np.clip(base * mod * v_lift, 0.04, 0.995)
     emi = np.full(verts.shape[0], float(emissive), dtype=np.float64)
     rgh = np.full(verts.shape[0], float(roughness), dtype=np.float64)
