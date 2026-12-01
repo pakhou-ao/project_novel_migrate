@@ -777,6 +777,8 @@ export interface ActiveGigState {
 export interface SerializedHomeBuildState {
   version: 1;
   presetId: string;
+  venueId?: string;
+  gridTier?: 'S' | 'M' | 'L';
   floorCells: string[];
   cellRoomIds?: Record<string, string>;
   roomNamesBySeed?: Record<string, string>;
@@ -802,6 +804,9 @@ export interface SerializedHomeBuildState {
     wx: number;
     wz: number;
     floorY: number;
+    hostPropId?: string;
+    surfaceKind?: 'counter_top' | 'table_top' | 'shelf_tier' | 'bed_top' | 'floor_rug';
+    lockedEssential?: boolean;
   }>;
 }
 

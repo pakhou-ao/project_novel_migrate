@@ -843,7 +843,8 @@ export function useHomeBuildController({
   const applyPreset = useCallback(
     (presetId: HomeLoftPresetId) => {
       pushUndoSnapshot();
-      const next = propagateEssentialLocks(createHomeLoftPresetState(presetId), effectiveVenueId);
+      const rawPreset = createHomeLoftPresetState(presetId);
+      const next = propagateEssentialLocks(rawPreset, rawPreset.venueId ?? effectiveVenueId);
       onUpdateBuildState(() => next);
       onChangePresetId?.(presetId);
       setSelectedPropId(null);
@@ -1706,6 +1707,7 @@ export function InGameHomeBuildOverlay({
   settings,
   onChangeSettings,
   camera,
+  onChangeCamera,
   stageSize,
   topOffsetPx,
   lookY = 1.2,
@@ -1717,6 +1719,7 @@ export function InGameHomeBuildOverlay({
   settings: BuildShadingSettings;
   onChangeSettings: (patch: Partial<BuildShadingSettings>) => void;
   camera: BuildCameraState;
+  onChangeCamera?: (next: BuildCameraState) => void;
   stageSize: { w: number; h: number };
   topOffsetPx: number;
   lookY?: number;
@@ -2348,6 +2351,11 @@ export function InGameHomeBuildOverlay({
                       data-preset-id={pr.id}
                       onClick={() => {
                         ctrl.applyPreset(pr.id);
+                        onChangeCamera?.({
+                          panX: 0.0,
+                          panZ: -0.3,
+                          orthoHalfH: pr.id === 'v2_sento_l' ? 15.6 : pr.id === 'v2_lounge_m' ? 12.4 : 8.8,
+                        });
                         setOpenPopover(null);
                       }}
                       className="w-full px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold flex items-center justify-between cursor-pointer transition"

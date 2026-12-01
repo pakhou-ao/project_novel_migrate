@@ -51,6 +51,7 @@ const v2Contract = await importRepo("src/ui/build/furnitureV2Contract.ts");
 const buildTypes = await importRepo("src/ui/build/buildModeTypes.ts");
 const meshGen = await importRepo("src/ui/build/buildMeshGenerator.ts");
 const gameBridge = await importRepo("src/ui/build/buildGameBridge.ts");
+const loftPresets = await importRepo("src/ui/build/homeLoftPresets.ts");
 const coreEngine = await importRepo("src/core/engine.ts");
 const hotspotsMod = await importRepo("src/ui/scene/roomFurnitureHotspots.ts");
 
@@ -661,10 +662,30 @@ function runSmokeBuildVenue() {
   assert.equal(starTier5.starRating, 5);
   assert.ok(starTier5.starScore >= 90);
 
-  // Verify createStarterBuildState props all satisfy canPlacePropAt cleanly
+  // Verify createStarterBuildState & the 3 live v2_salon_s / v2_lounge_m / v2_sento_l presets
   const starterState = buildTypes.createStarterBuildState();
   for (const sp of starterState.props) {
     assert.equal(canPlacePropAt(starterState, sp.catalogId, sp.yawDeg, sp.wx, sp.wz, sp.instanceId), true);
+  }
+  for (const pid of ["v2_salon_s", "v2_lounge_m", "v2_sento_l"]) {
+    const pst = loftPresets.createHomeLoftPresetState(pid);
+    const pdet = detectRoomsAndMaterials(pst);
+    assert.ok(pdet.rooms.length >= 2, `Preset ${pid} expected >= 2 rooms`);
+    const parch = buildArchitectureGeometry(pst, pdet.cellToRoom, coreTypes.DEFAULT_BUILD_SHADING);
+    assert.ok(parch.visibleVertCount > 100, `Preset ${pid} expected valid 3D mesh`);
+    for (const p of pst.props) {
+      if (p.hostPropId) {
+        const sres = resolveSurfacePlacement(pst, p.catalogId, p.yawDeg, p.wx, p.wz, resolveSpriteMeta, p.instanceId);
+        assert.equal(sres.valid, true, `Preset ${pid} stacked prop '${p.instanceId}' failed surface placement`);
+        assert.equal(sres.hostPropId, p.hostPropId, `Preset ${pid} stacked prop '${p.instanceId}' host mismatch`);
+      } else {
+        assert.equal(
+          canPlacePropAt(pst, p.catalogId, p.yawDeg, p.wx, p.wz, p.instanceId),
+          true,
+          `Preset ${pid} floor prop '${p.instanceId}' (${p.catalogId}) failed canPlacePropAt`
+        );
+      }
+    }
   }
 
   const elapsedMs = Number((performance.now() - t0).toFixed(2));

@@ -4,9 +4,8 @@ import {
   DEFAULT_BUILD_CUTAWAY_PREF,
   deserializeBuildCutawayPreference,
   FLOOR_SWATCHES,
-  GRID_MAX,
-  GRID_MIN,
   loadBuildCutawayPreferenceFromStorage,
+  resolveEffectiveGridBounds,
   resolveOpeningMeta,
   saveBuildCutawayPreferenceToStorage,
   serializeBuildCutawayPreference,
@@ -276,21 +275,24 @@ export function buildArchitectureGeometry(
   const writer = new MeshWriter();
   const cutawayLocked = Boolean(settings.cutawayLocked);
 
-  // 1. Courtyard lot ground backdrop (`y = -0.18m`, extending 1.5m outside the 16x16 build lot)
-  const g0 = GRID_MIN - 2.0;
-  const g1 = GRID_MAX + 2.0;
+  // 1. Courtyard lot ground backdrop (`y = -0.18m`, extending 2.0m outside the active S/M/L build lot)
+  const bounds = resolveEffectiveGridBounds(state);
+  const gx0 = bounds.minX - 2.0;
+  const gx1 = bounds.maxX + 2.0;
+  const gz0 = bounds.minZ - 2.0;
+  const gz1 = bounds.maxZ + 2.0;
   writer.pushVisQuad(
-    [g0, -0.18, g0],
-    [g0, -0.18, g1],
-    [g1, -0.18, g1],
-    [g1, -0.18, g0],
+    [gx0, -0.18, gz0],
+    [gx0, -0.18, gz1],
+    [gx1, -0.18, gz1],
+    [gx1, -0.18, gz0],
     [0, 1, 0],
     GROUND_LOT_RGB,
     0,
-    g0,
-    g0,
-    g1,
-    g1,
+    gx0,
+    gz0,
+    gx1,
+    gz1,
     1.0
   );
 

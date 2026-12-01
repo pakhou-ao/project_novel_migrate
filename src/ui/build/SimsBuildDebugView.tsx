@@ -10,14 +10,12 @@ import {
   BUILD_CATALOG,
   canPlacePropAt,
   cellKey,
-  createStarterBuildState,
   DEFAULT_BUILD_SHADING,
   detectRoomsAndMaterials,
   fillEnclosedFloorCells,
   FLOOR_SWATCHES,
-  GRID_MAX,
-  GRID_MIN,
   resolveCenteredOpeningPair,
+  resolveEffectiveGridBounds,
   resolveSpriteMeta,
   TIME_PRESET_LIGHTING,
   WALL_SWATCHES,
@@ -33,6 +31,7 @@ import {
   type WallMatId,
   type WallSegmentSpec,
 } from './buildModeTypes.ts';
+import { createHomeLoftPresetState, type HomeLoftPresetId } from './homeLoftPresets.ts';
 import {
   WebglSimsBuildCanvas,
   type BuildCameraState,
@@ -144,10 +143,21 @@ const DEBUG_TABS: ReadonlyArray<{ id: BuildDebugViewMode; labelZh: string }> = [
   { id: 'sdf_rim', labelZh: 'SDF' },
 ];
 
+const DEBUG_PRESET_TABS: ReadonlyArray<{
+  id: HomeLoftPresetId;
+  labelZh: string;
+  orthoHalfH: number;
+}> = [
+  { id: 'v2_salon_s', labelZh: 'S 沙龍', orthoHalfH: 9.2 },
+  { id: 'v2_lounge_m', labelZh: 'M 酒廊', orthoHalfH: 12.6 },
+  { id: 'v2_sento_l', labelZh: 'L 錢湯', orthoHalfH: 15.8 },
+];
+
 export function SimsBuildDebugView({
   onBackToWorkbench,
 }: SimsBuildDebugViewProps): ReactElement {
-  const [buildState, setBuildState] = useState<SimsBuildState>(createStarterBuildState);
+  const [activePresetId, setActivePresetId] = useState<HomeLoftPresetId>('v2_salon_s');
+  const [buildState, setBuildState] = useState<SimsBuildState>(() => createHomeLoftPresetState('v2_salon_s'));
   const [settings, setSettings] = useState<BuildShadingSettings>(DEFAULT_BUILD_SHADING);
   const [activeTool, setActiveTool] = useState<BuildToolKind>('select');
   const [openingKind, setOpeningKind] = useState<'door' | 'window'>('window');
@@ -418,14 +428,16 @@ export function SimsBuildDebugView({
       }
 
       if (activeTool === 'draw_room') {
-        const gx = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, cursor.gx));
-        const gz = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, cursor.gz));
+        const b = resolveEffectiveGridBounds(buildState);
+        const gx = Math.max(b.minX, Math.min(b.maxX - 1, cursor.gx));
+        const gz = Math.max(b.minZ, Math.min(b.maxZ - 1, cursor.gz));
         dragStartRef.current = { kind: 'room', gx, gz };
         setRoomDragBox([gx, gz, gx + 1, gz + 1]);
         return;
       }
 
       if (activeTool === 'draw_wall') {
+        const b = resolveEffectiveGridBounds(buildState);
         dragStartRef.current = {
           kind: 'wall',
           gx: cursor.gx,
@@ -437,7 +449,11 @@ export function SimsBuildDebugView({
         };
         if (cursor.edge) {
           const { axis, c, s } = cursor.edge;
-          if (c >= GRID_MIN && c <= GRID_MAX && s >= GRID_MIN && s < GRID_MAX) {
+          const cMax = axis === 'x' ? b.maxX : b.maxZ;
+          const cMin = axis === 'x' ? b.minX : b.minZ;
+          const sMax = axis === 'x' ? b.maxZ : b.maxX;
+          const sMin = axis === 'x' ? b.minZ : b.minX;
+          if (c >= cMin && c <= cMax && s >= sMin && s < sMax) {
             setWallDragLines([{ axis, c, s0: s, s1: s + 1 }]);
           }
         }
@@ -558,16 +574,22 @@ export function SimsBuildDebugView({
       }
       const d = dragStartRef.current;
       if (d.kind === 'room') {
-        const gx = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, cursor.gx));
-        const gz = Math.max(GRID_MIN, Math.min(GRID_MAX - 1, cursor.gz));
+        const b = resolveEffectiveGridBounds(buildState);
+        const gx = Math.max(b.minX, Math.min(b.maxX - 1, cursor.gx));
+        const gz = Math.max(b.minZ, Math.min(b.maxZ - 1, cursor.gz));
         setRoomDragBox([Math.min(d.gx, gx), Math.min(d.gz, gz), Math.max(d.gx, gx) + 1, Math.max(d.gz, gz) + 1]);
       } else if (d.kind === 'wall' && d.vx !== undefined && d.vz !== undefined) {
         const dx = cursor.vx - d.vx;
         const dz = cursor.vz - d.vz;
         if (dx === 0 && dz === 0) {
           if (d.fallbackEdge) {
+            const b = resolveEffectiveGridBounds(buildState);
             const { axis, c, s } = d.fallbackEdge;
-            if (c >= GRID_MIN && c <= GRID_MAX && s >= GRID_MIN && s < GRID_MAX) {
+            const cMin = axis === 'x' ? b.minX : b.minZ;
+            const cMax = axis === 'x' ? b.maxX : b.maxZ;
+            const sMin = axis === 'x' ? b.minZ : b.minX;
+            const sMax = axis === 'x' ? b.maxZ : b.maxX;
+            if (c >= cMin && c <= cMax && s >= sMin && s < sMax) {
               setWallDragLines([{ axis, c, s0: s, s1: s + 1 }]);
             }
           } else {
@@ -650,7 +672,7 @@ export function SimsBuildDebugView({
             nextWalls[id] = { id, axis: seg.axis, c: seg.c, s, kind: 'solid' };
           }
         }
-        const nextCells = fillEnclosedFloorCells(prev.floorCells, nextWalls);
+        const nextCells = fillEnclosedFloorCells(prev.floorCells, nextWalls, resolveEffectiveGridBounds(prev));
         return { ...prev, floorCells: nextCells, walls: nextWalls };
       });
     }
@@ -833,15 +855,44 @@ export function SimsBuildDebugView({
 
           <div className="h-5 w-px bg-slate-900/10" />
 
+          {DEBUG_PRESET_TABS.map((pt) => {
+            const active = activePresetId === pt.id;
+            return (
+              <button
+                key={pt.id}
+                type="button"
+                data-build-preset={pt.id}
+                onClick={() => {
+                  setActivePresetId(pt.id);
+                  setBuildState(createHomeLoftPresetState(pt.id));
+                  pendingSnapshotRef.current = null;
+                  setIsMovingSelected(false);
+                  setSelectedPropId(null);
+                  setCamera({ panX: 0.0, panZ: -0.4, orthoHalfH: pt.orthoHalfH });
+                }}
+                className="flex items-center px-2.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer transition"
+                style={{
+                  backgroundColor: active ? '#4A9379' : 'rgba(15,23,42,0.05)',
+                  color: active ? '#FFFFFF' : 'var(--nagi-ink-secondary)',
+                }}
+              >
+                <span>{pt.labelZh}</span>
+              </button>
+            );
+          })}
+
+          <div className="h-5 w-px bg-slate-900/10" />
+
           <button
             type="button"
             onClick={() => {
-              setBuildState(createStarterBuildState());
+              const curTab = DEBUG_PRESET_TABS.find((t) => t.id === activePresetId) ?? DEBUG_PRESET_TABS[0];
+              setBuildState(createHomeLoftPresetState(curTab.id));
               setSettings(DEFAULT_BUILD_SHADING);
               pendingSnapshotRef.current = null;
               setIsMovingSelected(false);
               setSelectedPropId(null);
-              setCamera({ panX: 0.0, panZ: -0.4, orthoHalfH: 9.2 });
+              setCamera({ panX: 0.0, panZ: -0.4, orthoHalfH: curTab.orthoHalfH });
             }}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[12px] font-bold cursor-pointer bg-slate-900/5 hover:bg-slate-900/10"
             style={{ color: 'var(--nagi-ink)' }}
