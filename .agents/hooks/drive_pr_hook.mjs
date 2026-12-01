@@ -1,52 +1,11 @@
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), "../..");
-const LOCK_PATH = path.join(REPO_ROOT, "logs", "gemini-watch.lock.json");
 const EVENTS_PATH = path.join(REPO_ROOT, "logs", "pending-agent-events.json");
 const CFG_PATH = path.join(REPO_ROOT, "workspace.config.json");
-
-function isPidAlive(pid) {
-  if (!pid || typeof pid !== "number" || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return err?.code === "EPERM";
-  }
-}
-
-function ensureWatcherAlive() {
-  let alive = false;
-  if (fs.existsSync(LOCK_PATH)) {
-    try {
-      const lock = JSON.parse(fs.readFileSync(LOCK_PATH, "utf8"));
-      alive = isPidAlive(Number(lock?.pid));
-    } catch {
-      alive = false;
-    }
-  }
-  if (!alive) {
-    const cliPath = path.join(REPO_ROOT, "tools", "cli.mjs");
-    if (fs.existsSync(cliPath)) {
-      const child = spawn(
-        process.execPath,
-        [cliPath, "gemini-lane", "watch", "--clipboard", "--run-jobs"],
-        {
-          cwd: REPO_ROOT,
-          detached: true,
-          stdio: "ignore",
-          windowsHide: true,
-        }
-      );
-      child.unref();
-    }
-  }
-  return !alive;
-}
 
 function listPendingDrivePackets() {
   try {
@@ -90,7 +49,6 @@ function main() {
       // Ignore empty stdin
     }
 
-    const restartedWatcher = ensureWatcherAlive();
     const driveFiles = listPendingDrivePackets();
     const unreadEvents = consumeUnnotifiedEvents();
 
@@ -100,11 +58,8 @@ function main() {
     }
 
     const lines = ["🔔 **Nagi Drive / PR 異動通知**"];
-    if (restartedWatcher) {
-      lines.push("- 已自動喚醒背景 `gemini:watch` 監聽服務。");
-    }
     if (driveFiles.length) {
-      lines.push(`- ` + "`Nagi_Hub/03_from_gemini_web/`" + ` 偵測到新封包：${driveFiles.map((f) => `\`${f}\``).join(", ")}`);
+      lines.push(`- \`Nagi_Hub/03_from_gemini_web/\` 待處理封包：${driveFiles.map((f) => `\`${f}\``).join(", ")}`);
     }
     for (const ev of unreadEvents) {
       const link = ev.prUrl ? ` (${ev.prUrl})` : "";

@@ -2,30 +2,15 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Nagi: Gemini Lane Watcher",
+      "label": "Nagi: Vite Dev Server (5180)",
       "type": "shell",
       "command": "npm.cmd",
-      "args": ["run", "gemini:watch"],
+      "args": ["run", "inspect"],
       "isBackground": true,
-      "runOptions": {
-        "runOn": "folderOpen",
-        "instanceLimit": 1
-      },
       "presentation": {
         "reveal": "silent",
         "panel": "dedicated",
         "clear": false
-      },
-      "problemMatcher": {
-        "owner": "gemini-lane-watch",
-        "pattern": {
-          "regexp": "^$"
-        },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "^\\[gemini-lane watch\\] Watching",
-          "endsPattern": "^\\[gemini-lane watch\\] Watching"
-        }
       }
     }
   ]

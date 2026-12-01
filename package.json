@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "smoke": "node tools/cli.mjs qa-smoke --self-test",
     "gemini:sync": "node tools/cli.mjs gemini-lane sync-packs",
-    "gemini:watch": "node tools/cli.mjs gemini-lane watch --clipboard --run-jobs",
+    "gemini:watch": "node tools/cli.mjs gemini-lane wait-event --run-jobs",
     "gemini:apply": "node tools/cli.mjs gemini-lane apply --run-jobs"
   },
   "devDependencies": {

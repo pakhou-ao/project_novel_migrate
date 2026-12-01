@@ -50,7 +50,7 @@ For each open PR `#<num>` on `pakhou-ao/project_novel_migrate`:
 ### Step 4: Re-Arm Zero-Token Reactive Wait (MANDATORY)
 Before finishing your turn, **always** re-arm the blocking waiter (NOT a daemon, so the system wakes you automatically when the next Drive packet or PR arrives):
 - Call `run_command` with:
-  - `CommandLine`: `node tools/cli.mjs gemini-lane wait-event --clipboard --run-jobs`
+  - `CommandLine`: `node tools/cli.mjs gemini-lane wait-event --run-jobs`
   - `IsDaemon`: `false`
   - `WaitMsBeforeAsync`: `2000`
 - End your turn immediately without calling any more tools.

@@ -106,8 +106,8 @@
       "entry": "tools/gemini-lane/index.mjs",
       "description": "Multi-lane Gemini Web context packer, conflict-safe packet applier, undo manager, and budget-capped local API runner",
       "usage": "npm run tool -- gemini-lane <sync-packs|apply|watch|undo|self-test>",
-      "sha256": "34b3524c524c01842d8c268f8c5c46fe3ee82e8db445c0633cf120cb568e8be5",
-      "updatedAt": "2026-12-01T05:23:58.734Z"
+      "sha256": "da5345f54fb363ddf44f7bfbf333bd17ab0a1bdbcf405f44b6025f28e5f0bc9a",
+      "updatedAt": "2026-12-01T05:38:06.294Z"
     }
   ]
 }
