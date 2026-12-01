@@ -1,3 +1,4 @@
+import { isAlphaActiveVenue } from './clock.ts';
 import { computeCheckModifiersFromNeeds } from './needsAndBuffs.ts';
 import { addAffinityPoints, applyPervasiveMicroShift } from './relationships.ts';
 import { fnv1a32, type DeterministicRng } from './rng.ts';
@@ -798,7 +799,7 @@ export function unlockFamePerk(
 
   if (perk.effect === 'unlock_gated_club_network') {
     for (const v of registries.venues.venues) {
-      if (v.accessTier === 'gated' && !state.unlockedVenues.includes(v.id)) {
+      if (isAlphaActiveVenue(v) && v.accessTier === 'gated' && !state.unlockedVenues.includes(v.id)) {
         state.unlockedVenues.push(v.id);
       }
     }
@@ -825,7 +826,7 @@ export function trainProtagonistPhysique(
     return { state, ok: false, reason: `Unknown training focus '${focus}'.` };
   }
   const hasPrivatePt = state.agency.unlockedStudioRoomIds.includes('studio_room_pt');
-  const validVenues = ['shibuya_gym', 'park_yoyogi_track', 'shibuya_fight_cage'];
+  const validVenues = ['shibuya_gym', 'shibuya_fight_cage'];
   if (hasPrivatePt) {
     validVenues.push('ginza_boss_loft', 'spa_hq');
   }

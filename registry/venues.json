@@ -139,7 +139,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "shibuya_gym",
@@ -192,7 +193,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "ginza_lounge",
@@ -245,7 +247,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "aroma_boutique",
@@ -292,7 +295,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "canal_sento",
@@ -345,7 +349,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "canal_gallery",
@@ -392,7 +397,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "roastery_cafe",
@@ -439,7 +445,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "barber_salon",
@@ -486,7 +493,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "bespoke_tailor",
@@ -533,7 +541,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "underground_darkroom",
@@ -580,7 +589,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "shinjuku_video_booth",
@@ -627,7 +637,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "ueno_cruising_bath",
@@ -674,7 +685,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "roppongi_pool_club",
@@ -721,7 +733,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "ginza_fetish_boutique",
@@ -768,7 +781,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "akasaka_love_hotel",
@@ -815,7 +829,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "ikebukuro_capsule_sauna",
@@ -862,7 +877,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "shibuya_locker_room",
@@ -909,7 +925,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "bay_yacht_club",
@@ -956,7 +973,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "rural_shrine_stairs",
@@ -1003,7 +1021,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "rural_herb_greenhouse",
@@ -1056,7 +1075,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "rural_bamboo_onsen",
@@ -1068,7 +1088,7 @@
       "isBuildable": false,
       "sleepAllowed": false,
       "lodTier": 1,
-      "accessTier": "act1",
+      "accessTier": "public",
       "freeAction": {
         "label": "野湯浸浴",
         "effect": "recover_focus_1_facility_capped"
@@ -1109,7 +1129,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "rural_training_lodge",
@@ -1156,7 +1177,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "neon_yokocho_alley",
@@ -1203,7 +1225,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "neon_shinjuku_plaza",
@@ -1250,7 +1273,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "neon_kampo_pharmacy",
@@ -1297,7 +1321,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "neon_kabukicho_cruising_cinema",
@@ -1347,7 +1372,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "neon_backalley_mahjong_den",
@@ -1397,7 +1423,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "neon_leo_studio",
@@ -1449,7 +1476,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "neon_ajun_bunk",
@@ -1501,7 +1529,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "cbd_fountain_plaza",
@@ -1548,7 +1577,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "cbd_baize_clinic",
@@ -1595,7 +1625,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "cbd_cigar_club",
@@ -1644,7 +1675,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "cbd_kurokawa_tower",
@@ -1699,7 +1731,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "cbd_baize_residence",
@@ -1751,7 +1784,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "ginza_boss_loft",
@@ -1799,7 +1833,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "ginza_antique_salon",
@@ -1848,7 +1883,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "ginza_rival_salon",
@@ -1898,7 +1934,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "park_yoyogi_track",
@@ -1945,7 +1982,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "shibuya_vinyl_shop",
@@ -1992,7 +2030,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "shibuya_yakiniku_house",
@@ -2004,7 +2043,7 @@
       "isBuildable": false,
       "sleepAllowed": false,
       "lodTier": 2,
-      "accessTier": "act1",
+      "accessTier": "public",
       "freeAction": {
         "label": "免費麥茶解膩",
         "effect": "xp_talk_1"
@@ -2039,7 +2078,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "shibuya_fight_cage",
@@ -2086,7 +2126,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "park_takumi_apt",
@@ -2138,7 +2179,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "ueno_sumida_promenade",
@@ -2150,7 +2192,7 @@
       "isBuildable": false,
       "sleepAllowed": false,
       "lodTier": 2,
-      "accessTier": "act1",
+      "accessTier": "public",
       "freeAction": {
         "label": "橋畔吹風看夜景",
         "effect": "recover_focus_1_facility_capped"
@@ -2185,7 +2227,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "ueno_art_campus",
@@ -2232,7 +2275,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "canal_rex_kitchen",
@@ -2279,7 +2323,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "ueno_kink_bookshop",
@@ -2329,7 +2374,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "ueno_mika_garret",
@@ -2381,7 +2427,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "canal_rex_machiya",
@@ -2433,7 +2480,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "hill_keyakizaka_bridge",
@@ -2480,7 +2528,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "hill_kurokawa_penthouse",
@@ -2532,7 +2581,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "hill_luoyi_flat",
@@ -2584,7 +2634,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "bay_seawall_lighthouse",
@@ -2631,7 +2682,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     },
     {
       "id": "bay_container_rave",
@@ -2680,7 +2732,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": true
     },
     {
       "id": "bay_abandoned_warehouse_cruise",
@@ -2736,7 +2789,8 @@
       "pipelineStatus": {
         "vnBgReady": false,
         "isoRoomCount": 0
-      }
+      },
+      "alphaActive": false
     }
   ]
 }

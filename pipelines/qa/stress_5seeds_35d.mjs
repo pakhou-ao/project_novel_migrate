@@ -95,7 +95,26 @@ function validateAllVnBranches(vnScripts, registries) {
   return scripts.length;
 }
 
-function runSingleSeed35Days(seed, registries, vnScripts) {
+function validateAlphaMapAndShopCoverage(registries) {
+  const alphaVenues = registries.venues.venues.filter((v) => v.alphaActive !== false);
+  assert.equal(alphaVenues.length, 22, `Expected exactly 22 alphaActive venues, got ${alphaVenues.length}`);
+  const alphaVenueIds = new Set(alphaVenues.map((v) => v.id));
+
+  for (const dist of registries.venues.districts) {
+    const count = alphaVenues.filter((v) => v.districtId === dist.id).length;
+    assert(count >= 1, `District ${dist.id} has 0 alphaActive venues`);
+  }
+
+  const purchasable = registries.gameplay.items.catalog.filter((it) => it.price > 0);
+  for (const item of purchasable) {
+    const activeShops = (item.shopVenues || []).filter((vid) => alphaVenueIds.has(vid));
+    assert(activeShops.length >= 1, `Shop item '${item.id}' has no alphaActive shopVenue`);
+  }
+
+  return alphaVenueIds;
+}
+
+function runSingleSeed35Days(seed, registries, vnScripts, alphaVenueIds) {
   let state = createInitialGameState(registries, seed);
   const step = (action) => dispatchGameAction(state, action, registries);
 
@@ -125,6 +144,15 @@ function runSingleSeed35Days(seed, registries, vnScripts) {
   assert.equal(r.ok, true, `Agency tour failed: ${r.reason}`);
   state = r.state;
 
+  const nonAlphaVenue = registries.venues.venues.find((v) => v.alphaActive === false);
+  if (nonAlphaVenue) {
+    const betaTry = step({ type: "MOVE_VENUE", targetVenueId: nonAlphaVenue.id });
+    assert.equal(betaTry.ok, false, `Expected Beta venue '${nonAlphaVenue.id}' travel rejection`);
+  }
+  for (const vid of state.unlockedVenues) {
+    assert(alphaVenueIds.has(vid), `Unlocked venue '${vid}' is not alphaActive`);
+  }
+
   const calCfg = registries.gameplay.calendarAndTime;
   const debtCfg = registries.gameplay.salonOperations.debtAndEquity;
   const basicActions = registries.gameplay.sessionMechanics.actions.filter(
@@ -140,6 +168,10 @@ function runSingleSeed35Days(seed, registries, vnScripts) {
   let guardIter = 0;
   while (state.clock.dayNumber <= 35 && guardIter < 35 * 40) {
     guardIter++;
+
+    for (const [npcId, pres] of Object.entries(state.npcPresence)) {
+      assert(alphaVenueIds.has(pres.venueId), `Seed ${seed}: NPC '${npcId}' placed in non-Alpha venue '${pres.venueId}'`);
+    }
 
     if (state.needs.pendingExhaustionPopup) {
       state = step({ type: "DISMISS_EXHAUSTION_POPUP" }).state;
@@ -441,11 +473,12 @@ function runSingleSeed35Days(seed, registries, vnScripts) {
 function main() {
   const { registries, vnScripts } = loadAllRegistries();
   const t0 = performance.now();
+  const alphaVenueIds = validateAlphaMapAndShopCoverage(registries);
   const vnCount = validateAllVnBranches(vnScripts, registries);
 
   const seeds = [20261201, 20261202, 20261203, 20261204, 20261205];
-  const results = seeds.map((s) => runSingleSeed35Days(s, registries, vnScripts));
-  const replay = runSingleSeed35Days(seeds[0], registries, vnScripts);
+  const results = seeds.map((s) => runSingleSeed35Days(s, registries, vnScripts, alphaVenueIds));
+  const replay = runSingleSeed35Days(seeds[0], registries, vnScripts, alphaVenueIds);
   assert.equal(results[0].hash, replay.hash, "Deterministic 35-day replay hash mismatch!");
 
   const elapsedMs = Math.round(performance.now() - t0);

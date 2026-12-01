@@ -24,7 +24,7 @@
 ### S1（12/01）｜鏡頭防抖・去網頁感・單圖降密・UI 自檢器
 - [x] **`[d1_core]` (`core-ui`) 去網頁感與游標特效** — `[原#8]` 已實裝全域 `select-none`、清零全部 `cursor-not-allowed`、PC 專屬亮玻璃 SVG 游標、禁能按鈕微晃動與全域 `TapRippleLayer` 點擊波紋 VFX，並通過 `ui_audit.mjs` 零違規驗收。
 - [x] **`[d1_3d]` (`scene-3d`) 可視化鏡頭與縮放吸附** — `[原#2, #11]` 已合入 `cameraRigController.ts`（對焦隔離、±18% 雙穩態遲滯吸附、`ζ=1.0` 臨界阻尼彈簧與 Bright-Glass 可視化 Debug 疊層）。
-- [x] **`[d1_vn]` (`vn-story`) 單圖精簡與商鋪道具全覆蓋** — `[原#5]` Alpha 鎖定單一東京地圖 22 處高辨識活躍據點（100% 覆蓋商店道具產出），收斂首月活躍角色池。
+- [x] **`[d1_vn]` (`vn-story`) 單圖精簡與商鋪道具全覆蓋** — `[原#5]` 已於 `registry/venues.json` 標定 `alphaActive`（22 處活躍據點覆蓋 Z01–Z10 與 100% 13 項商店道具，32 處重複／Beta 據點移出地圖圖釘、執行期解鎖與 NPC 日程）並納入 `stress_5seeds_35d.mjs` 強驗證。
 - [x] **`[d1_art]` (`art-pipeline`) 剪影佔位與 3D 圖示掛載** — 已驗證 `temp-placeholders`（75 檔）與 `ContactsStylizedPanel.tsx` 剪影降級，並將背包 3D 道具圖示掛載為 88% 格佔比（`85%–92%` 規範）。
 - [x] **`[d1_cond]` (`conductor`) 禁 Hover 規範與 UI 自檢器** — `[原#17]` 已更新 `docs/UI_STANDARD.md`（Rules 18–20）並合入零依賴靜態審查器 `pipelines/qa/ui_audit.mjs`（實測 0 違規通過）。
 
@@ -83,7 +83,7 @@
 - [x] **原 #2** (`scene-3d` · `d1_3d`) **可視化強制段位縮放吸附（防乒乓）** — 已實裝 ±18% 雙穩態遲滯死區與單向推進吸附於 `cameraRigController.ts`。
 - [x] **原 #3** (`vn-story` · `d2_vn`) **主角 Chibi 頭像貼紙定位＋刪冗字** — 已移除 `RoomSceneStage.tsx` 與 `TokyoCityMapCanvas.tsx` 左上／底部冗餘文字，並以主角 `ChibiHeadSticker` 標示所在區域／據點。
 - [x] **原 #4** (`core-ui` · `d3_core`) **背包底部選單改貼底底座（無雙浮層）** — 已於 `InventoryStylizedPanel.tsx` 改為預設純網格（88% 圖示）＋貼齊內框下緣之單層毛玻璃底座（Rule 19）。
-- [x] **原 #5** (`vn-story` · `d1_vn`) **Alpha 單一東京地圖降密（暫隱重複館）** — 已鎖定首波 22 處高辨識活躍據點並保留 100% 商店道具覆蓋，第二地圖移入 Beta。
+- [x] **原 #5** (`vn-story` · `d1_vn`) **Alpha 單一東京地圖降密（暫隱重複館）** — 已實裝 `alphaActive` 雙層過濾（`TokyoCityMapCanvas.tsx`、`engine.ts`、`gigEngine.ts`、`worldPresence.ts`、`App.tsx`），地圖與執行期僅呈現首波 22 處高辨識活躍據點並保留 100% 商店道具覆蓋，其餘 32 處移入 Beta 延後解鎖。
 - [x] **原 #6** (`vn-story` · `d3_vn`) **類 Sims 快轉排程＋右上近期事件提示** — 已於 `TopBrightHud.tsx` 實裝右上常駐近期排程膠囊（含 `×` 違約確認彈窗、`»` 類 Sims 快轉與到點 `前往？` 單鍵回店）。
 - [x] **原 #7** (`core-ui` · `d2_core`) **前店後宅平層連廊 `0m` 一鍵瞬切** — 已實裝 `SWITCH_HOME_SALON_CORRIDOR` 平層雙區零耗時切換。
 - [x] **原 #8** (`core-ui` · `d1_core`) **封殺網頁藍底／Hover／紅禁符＋自訂游標波紋** — 已於 `src/index.css` 強制全域 `select-none`、清零全部 `cursor-not-allowed`、實裝 PC 專屬 SVG 游標、微晃回饋與 `TapRippleLayer.tsx`。

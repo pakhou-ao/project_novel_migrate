@@ -102,6 +102,7 @@ export interface VenueDef {
   sleepAllowed: boolean;
   lodTier: number;
   accessTier: 'act1' | 'gated' | 'private' | 'public' | 'starter';
+  alphaActive?: boolean;
   freeAction?: { label: string; effect: string } | null;
   zones: VenueZoneDef[];
 }

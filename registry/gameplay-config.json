@@ -840,9 +840,18 @@
     "minPassThreshold": 3,
     "maxPassThreshold": 8,
     "dayBaselineSteps": [
-      { "minElapsedDays": 0, "delta": 0 },
-      { "minElapsedDays": 7, "delta": 1 },
-      { "minElapsedDays": 21, "delta": 2 }
+      {
+        "minElapsedDays": 0,
+        "delta": 0
+      },
+      {
+        "minElapsedDays": 7,
+        "delta": 1
+      },
+      {
+        "minElapsedDays": 21,
+        "delta": 2
+      }
     ],
     "stats": [
       {
@@ -1066,8 +1075,7 @@
         "price": 3200,
         "dailyStock": 1,
         "shopVenues": [
-          "canal_sento",
-          "barber_salon"
+          "canal_sento"
         ],
         "effects": {
           "hygieneGain": 35,
@@ -1108,7 +1116,6 @@
         "price": 5500,
         "dailyStock": 2,
         "shopVenues": [
-          "shibuya_vinyl_shop",
           "canal_gallery"
         ],
         "effects": {

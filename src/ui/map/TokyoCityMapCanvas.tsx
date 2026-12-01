@@ -8,7 +8,7 @@ import {
   type ReactElement,
 } from 'react';
 import mapLayoutJson from '../../../registry/map-layout.json' with { type: 'json' };
-import { calculateTravelPlan, getVenueOpeningWindow, isVenueOpenAt } from '../../core/clock.ts';
+import { calculateTravelPlan, getVenueOpeningWindow, isAlphaActiveVenue, isVenueOpenAt } from '../../core/clock.ts';
 import type { GameAction, GameState, RegistryBundle, VenueDef } from '../../core/types.ts';
 import {
   DEBUG_PLACEHOLDER_SLOTS,
@@ -410,14 +410,18 @@ function computeDistrictSmartFraming(
   unlockedSet: ReadonlySet<string>,
   venuesList: readonly VenueDef[]
 ): { centerU: number; centerV: number; targetRelZoom: number } {
+  const alphaById = new Map(venuesList.filter(isAlphaActiveVenue).map((v) => [v.id, v]));
   const candidateIds = dist.venueIds.filter((vid) => {
     const anchor = MAP_LAYOUT.venues[vid];
-    if (!anchor) return false;
+    const vDef = alphaById.get(vid);
+    if (!anchor || !vDef) return false;
     if (unlockedSet.has(vid)) return true;
-    const vDef = venuesList.find((v) => v.id === vid);
-    return vDef?.accessTier !== 'private';
+    return vDef.accessTier !== 'private';
   });
-  const activeIds = candidateIds.length > 0 ? candidateIds : dist.venueIds.filter((vid) => Boolean(MAP_LAYOUT.venues[vid]));
+  const activeIds =
+    candidateIds.length > 0
+      ? candidateIds
+      : dist.venueIds.filter((vid) => Boolean(MAP_LAYOUT.venues[vid] && alphaById.has(vid)));
 
   if (activeIds.length === 0) {
     return {
@@ -1056,6 +1060,10 @@ export function TokyoCityMapCanvas({
   } | null>(null);
 
   const unlockedSet = useMemo(() => new Set(state.unlockedVenues), [state.unlockedVenues]);
+  const alphaVenueById = useMemo(
+    () => new Map(registries.venues.venues.filter(isAlphaActiveVenue).map((v) => [v.id, v])),
+    [registries.venues.venues]
+  );
 
   const zoomRef = useRef<number>(zoom);
   zoomRef.current = zoom;
@@ -1277,7 +1285,7 @@ export function TokyoCityMapCanvas({
 
   // Auto-fly smoothly to `focusVenueId` when triggered by TimeHintBanner Enter-target logo
   useEffect(() => {
-    if (!focusVenueId) return;
+    if (!focusVenueId || !alphaVenueById.has(focusVenueId)) return;
     const anchor = MAP_LAYOUT.venues[focusVenueId];
     const dist = MAP_LAYOUT.districts.find((d) => d.venueIds.includes(focusVenueId));
     setSelectedVenueId(focusVenueId);
@@ -1294,7 +1302,7 @@ export function TokyoCityMapCanvas({
       );
       focusMapCoord(framing.centerU, framing.centerV, framing.targetRelZoom, 0.535);
     }
-  }, [focusVenueId, focusNonce, focusMapCoord, registries.venues.venues, unlockedSet]);
+  }, [alphaVenueById, focusVenueId, focusNonce, focusMapCoord, registries.venues.venues, unlockedSet]);
 
   const snapTimerRef = useRef<number | null>(null);
 
@@ -1534,7 +1542,7 @@ export function TokyoCityMapCanvas({
     registries.venues.venues[0];
 
   const selectedVenue: VenueDef | null = selectedVenueId
-    ? registries.venues.venues.find((v) => v.id === selectedVenueId) ?? null
+    ? alphaVenueById.get(selectedVenueId) ?? null
     : null;
   const isSelectedUnlocked = selectedVenue ? unlockedSet.has(selectedVenue.id) : true;
 
@@ -1996,16 +2004,17 @@ export function TokyoCityMapCanvas({
           districtSmartCenters.map(({ dist, centerU, centerV }) => {
             const { sx, sy } = projectToScreen(centerU, centerV);
             if (sx < -82 || sx > viewport.width + 82 || sy < -48 || sy > viewport.height + 48) return null;
-            const containsCurrent = dist.venueIds.includes(currentVenue.id);
+            const alphaDistVenueIds = dist.venueIds.filter((vid) => alphaVenueById.has(vid));
+            const containsCurrent = alphaDistVenueIds.includes(currentVenue.id);
             const isActiveDist = activeDistrictId === dist.id;
             const isPreviewDist = previewDistrictId === dist.id;
-            const unlockedList = dist.venueIds.filter((vid) => unlockedSet.has(vid));
+            const unlockedList = alphaDistVenueIds.filter((vid) => unlockedSet.has(vid));
             const unlockedCount = unlockedList.length;
             const hasOpenVenue = unlockedList.some((vid) => {
-              const vDef = registries.venues.venues.find((v) => v.id === vid);
+              const vDef = alphaVenueById.get(vid);
               return vDef ? isVenueOpenAt(vDef, state.clock.minuteOfDay, cal) : false;
             });
-            const hasAttention = dist.venueIds.some((vid) => attentionVenueIds.has(vid));
+            const hasAttention = alphaDistVenueIds.some((vid) => attentionVenueIds.has(vid));
             const dTheme = DISTRICT_CARD_THEMES[dist.code] ?? DISTRICT_CARD_THEMES.GINZA;
 
             return (
@@ -2114,7 +2123,7 @@ export function TokyoCityMapCanvas({
               topH: number;
             }> = [];
             for (const [vid, anchor] of Object.entries(MAP_LAYOUT.venues)) {
-              const vDef = registries.venues.venues.find((v) => v.id === vid);
+              const vDef = alphaVenueById.get(vid);
               if (!vDef) continue;
               const isUnlocked = unlockedSet.has(vid);
               if (!isUnlocked && vDef.accessTier === 'private') continue;

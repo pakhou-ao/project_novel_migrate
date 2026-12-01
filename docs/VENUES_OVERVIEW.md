@@ -45,7 +45,7 @@
 | `bay_yacht_club` | `Z09` | **東京灣私人遊艇碼頭** | `outdoor` | 4 | - | `public` |
 | `rural_shrine_stairs` | `Z01` | **山麓無名神社石階** | `outdoor` | 4 | - | `public` |
 | `rural_herb_greenhouse` | `Z01` | **山腳藥草精油溫室** | `outdoor` | 5 | - | `act1` |
-| `rural_bamboo_onsen` | `Z01` | **山嵐竹林露天溫泉** | `outdoor` | 5 | - | `act1` |
+| `rural_bamboo_onsen` | `Z01` | **山嵐竹林露天溫泉** | `outdoor` | 5 | - | `public` |
 | `rural_training_lodge` | `Z01` | **選手合宿山莊** | `living` | 4 | Yes | `act1` |
 | `neon_yokocho_alley` | `Z02` | **思出橫丁炭火串燒巷** | `outdoor` | 4 | - | `public` |
 | `neon_shinjuku_plaza` | `Z02` | **新宿東口廣場吸菸所** | `outdoor` | 4 | - | `act1` |
@@ -55,9 +55,9 @@
 | `ginza_boss_loft` | `Z06` | **銀座三樓店長閣樓** | `living` | 4 | Yes | `starter` |
 | `park_yoyogi_track` | `Z04` | **代代木夜間田徑跑道** | `outdoor` | 4 | - | `act1` |
 | `shibuya_vinyl_shop` | `Z04` | **宇田川黑膠唱片行** | `social` | 4 | - | `public` |
-| `shibuya_yakiniku_house` | `Z04` | **道玄坂炭火燒肉亭** | `social` | 4 | - | `act1` |
+| `shibuya_yakiniku_house` | `Z04` | **道玄坂炭火燒肉亭** | `social` | 4 | - | `public` |
 | `shibuya_fight_cage` | `Z04` | **渋谷地下搏擊鐵籠** | `workplace` | 4 | - | `public` |
-| `ueno_sumida_promenade` | `Z03` | **隅田川櫻並木步道** | `outdoor` | 4 | - | `act1` |
+| `ueno_sumida_promenade` | `Z03` | **隅田川櫻並木步道** | `outdoor` | 4 | - | `public` |
 | `ueno_art_campus` | `Z03` | **上野美大彫刻中庭** | `workplace` | 4 | - | `public` |
 | `canal_rex_kitchen` | `Z07` | **運河深夜割烹私廚** | `workplace` | 4 | - | `public` |
 | `hill_keyakizaka_bridge` | `Z05` | **欅坂高空夜景天橋** | `outdoor` | 4 | - | `act1` |

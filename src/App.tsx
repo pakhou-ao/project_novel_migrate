@@ -6,7 +6,7 @@ import tagsJson from '../registry/tags.json' with { type: 'json' };
 import venuesJson from '../registry/venues.json' with { type: 'json' };
 import vnScriptsJson from '../registry/vn-scripts.json' with { type: 'json' };
 import type { CharacterMemoryState } from './core/characterMemory.ts';
-import { decomposeWorldMinutes } from './core/clock.ts';
+import { decomposeWorldMinutes, isAlphaActiveVenue } from './core/clock.ts';
 import { computeScaledActionAnimSpec, createInitialGameState, dispatchGameAction } from './core/engine.ts';
 import { saveToSlot } from './core/saveManager.ts';
 import type { GameAction, GameState, RegistryBundle, WeatherKind } from './core/types.ts';
@@ -548,7 +548,7 @@ export default function App(): ReactElement {
       const next = structuredClone(prev);
       const merged = new Set(next.unlockedVenues);
       for (const v of REGISTRIES.venues.venues) {
-        if (v.accessTier !== 'private') merged.add(v.id);
+        if (isAlphaActiveVenue(v) && v.accessTier !== 'private') merged.add(v.id);
       }
       next.unlockedVenues = [...merged];
       return next;

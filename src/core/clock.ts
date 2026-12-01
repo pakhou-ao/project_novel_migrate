@@ -120,6 +120,10 @@ export function decomposeWorldMinutes(
   };
 }
 
+export function isAlphaActiveVenue(venue: Pick<VenueDef, 'alphaActive'>): boolean {
+  return venue.alphaActive !== false;
+}
+
 export function getVenueOpeningWindow(
   venue: VenueDef,
   calCfg: GameplayConfigRegistry['calendarAndTime']

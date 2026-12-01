@@ -2,6 +2,7 @@ import { evaluateAchievements } from './achievements.ts';
 import {
   calculateTravelPlan,
   decomposeWorldMinutes,
+  isAlphaActiveVenue,
   isVenueOpenAt,
 } from './clock.ts';
 import {
@@ -584,7 +585,7 @@ export function dispatchGameAction(
       state.openingPhase = 'hq_inspected';
       state.metrics.loftSettledAndHqInspected = 1;
       for (const v of venues) {
-        if (v.accessTier === 'starter' || v.accessTier === 'public') {
+        if (isAlphaActiveVenue(v) && (v.accessTier === 'starter' || v.accessTier === 'public')) {
           if (!state.unlockedVenues.includes(v.id)) state.unlockedVenues.push(v.id);
         }
       }
@@ -639,6 +640,9 @@ export function dispatchGameAction(
       const curVenue = getVenue(venues, state.location.venueId);
       const dstVenue = getVenue(venues, action.targetVenueId);
       if (!curVenue || !dstVenue) return commit(false, `Unknown venue '${action.targetVenueId}'.`);
+      if (!isAlphaActiveVenue(dstVenue)) {
+        return commit(false, `Venue '${dstVenue.id}' is deferred to Beta.`);
+      }
       if (!state.unlockedVenues.includes(dstVenue.id)) {
         return commit(false, `Venue '${dstVenue.id}' is locked.`);
       }

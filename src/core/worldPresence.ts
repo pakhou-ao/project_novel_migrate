@@ -1,4 +1,4 @@
-import { getVenueOpeningWindow, isVenueOpenAt } from './clock.ts';
+import { getVenueOpeningWindow, isAlphaActiveVenue, isVenueOpenAt } from './clock.ts';
 import { fnv1a32 } from './rng.ts';
 import type {
   CalendarSnapshot,
@@ -34,6 +34,8 @@ function getTreatmentZoneId(venue: VenueDef | undefined): string {
 
 interface WorldVenuePools {
   venueMap: Map<string, VenueDef>;
+  allVenueMap: Map<string, VenueDef>;
+  alphaByDistrict: Map<string, VenueDef[]>;
   diningPool: VenueDef[];
   indoorLeisurePool: VenueDef[];
   outdoorLeisurePool: VenueDef[];
@@ -41,14 +43,22 @@ interface WorldVenuePools {
 
 function buildVenuePools(venuesReg: VenuesRegistry): WorldVenuePools {
   const venueMap = new Map<string, VenueDef>();
+  const allVenueMap = new Map<string, VenueDef>();
+  const alphaByDistrict = new Map<string, VenueDef[]>();
   const diningPool: VenueDef[] = [];
   const indoorLeisurePool: VenueDef[] = [];
   const outdoorLeisurePool: VenueDef[] = [];
 
   for (const v of venuesReg.venues) {
+    allVenueMap.set(v.id, v);
+    if (!isAlphaActiveVenue(v)) continue;
     venueMap.set(v.id, v);
     if (v.id === 'spa_hq' || v.id === 'ginza_boss_loft') continue;
     if (v.accessTier !== 'starter' && v.accessTier !== 'public') continue;
+
+    const dList = alphaByDistrict.get(v.districtId) ?? [];
+    dList.push(v);
+    alphaByDistrict.set(v.districtId, dList);
 
     if (/cafe|yakiniku|yokocho|sento|lounge/i.test(v.id)) {
       diningPool.push(v);
@@ -60,7 +70,7 @@ function buildVenuePools(venuesReg: VenuesRegistry): WorldVenuePools {
     }
   }
 
-  return { venueMap, diningPool, indoorLeisurePool, outdoorLeisurePool };
+  return { venueMap, allVenueMap, alphaByDistrict, diningPool, indoorLeisurePool, outdoorLeisurePool };
 }
 
 function resolveRoutineLocation(
@@ -74,9 +84,14 @@ function resolveRoutineLocation(
   const jitterArr = bookingCfg.scheduleJitterMinutes;
   const jitter = jitterArr.length > 0 ? jitterArr[hDay % jitterArr.length] : 0;
 
+  const directPrimary = npc.profile?.primaryVenue ? pools.venueMap.get(npc.profile.primaryVenue) : undefined;
+  const rawPrimary = npc.profile?.primaryVenue ? pools.allVenueMap.get(npc.profile.primaryVenue) : undefined;
+  const distCandidates = rawPrimary ? pools.alphaByDistrict.get(rawPrimary.districtId) : undefined;
+  const fallbackPool =
+    distCandidates && distCandidates.length > 0 ? distCandidates : pools.indoorLeisurePool;
   const primaryVenue =
-    (npc.profile?.primaryVenue ? pools.venueMap.get(npc.profile.primaryVenue) : undefined) ??
-    pools.indoorLeisurePool[0] ??
+    directPrimary ??
+    fallbackPool[fnv1a32(`${npc.id}:alphaPrimary`) % Math.max(1, fallbackPool.length)] ??
     Array.from(pools.venueMap.values())[0];
 
   const m = clock.minuteOfDay;
@@ -232,7 +247,7 @@ export function isNpcAvailableForWindow(
 
   const midClock = decomposeFn(startMin + Math.floor(durationMin / 2), seed, gameplay.calendarAndTime);
   const pools = buildVenuePools(venuesReg);
-  const primaryVenue = npc.profile?.primaryVenue ? pools.venueMap.get(npc.profile.primaryVenue) : undefined;
+  const primaryVenue = npc.profile?.primaryVenue ? pools.allVenueMap.get(npc.profile.primaryVenue) : undefined;
 
   // Characters anchored to a daytime workplace keep weekday 10:00-17:00 generally busy;
   // evening/night/weekend and flexible characters remain free for diverse 24h bookings (`T11`)
