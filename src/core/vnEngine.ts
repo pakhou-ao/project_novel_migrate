@@ -8,10 +8,17 @@ import {
 } from './socialCheck.ts';
 import type { GameAction, GameState, RegistryBundle, SocialDifficulty } from './types.ts';
 
+export type VnDispatchActionType =
+  | 'SETTLE_LOFT_AND_INSPECT_HQ'
+  | 'CHAT_WITH_NPC'
+  | 'START_AGENCY_INTERVIEW_TOUR'
+  | 'INTERVIEW_FOR_CAREER';
+
 export interface VnChoiceDef {
   label: string;
   nextNodeId: string;
-  actionType?: 'SETTLE_LOFT_AND_INSPECT_HQ' | 'CHAT_WITH_NPC';
+  actionType?: VnDispatchActionType;
+  careerId?: string;
   chatDepth?: 'quick' | 'coffee';
   chatTone?: 'warm' | 'professional' | 'teasing';
   microShift?: Record<string, number>;
@@ -29,7 +36,8 @@ export interface VnNodeDef {
   checkLabel?: string;
   passNodeId?: string;
   failNodeId?: string;
-  actionType?: 'SETTLE_LOFT_AND_INSPECT_HQ' | 'CHAT_WITH_NPC';
+  actionType?: VnDispatchActionType;
+  careerId?: string;
   chatDepth?: 'quick' | 'coffee';
   chatTone?: 'warm' | 'professional' | 'teasing';
   microShift?: Record<string, number>;
@@ -75,7 +83,7 @@ export function startVnScript(
     scriptId,
     currentNodeId: script.entryNodeId,
     contextNpcId: opts?.npcId ?? null,
-    contextNpcDisplayName: opts?.npcDisplayName ?? '??',
+    contextNpcDisplayName: opts?.npcDisplayName ?? '來客',
     contextSlotKey: opts?.slotKey ?? 'ph_slot_1',
     lastDiceResult: null,
     pendingDispatchAction: null,
@@ -96,13 +104,20 @@ export function formatVnText(raw: string, vnState: ActiveVnRuntimeState): string
 }
 
 function buildPendingActionFromNode(
-  actionType: 'SETTLE_LOFT_AND_INSPECT_HQ' | 'CHAT_WITH_NPC' | undefined,
+  actionType: VnDispatchActionType | undefined,
   vnState: ActiveVnRuntimeState,
   depth?: 'quick' | 'coffee',
-  tone?: 'warm' | 'professional' | 'teasing'
+  tone?: 'warm' | 'professional' | 'teasing',
+  careerId?: string
 ): GameAction | null {
   if (actionType === 'SETTLE_LOFT_AND_INSPECT_HQ') {
     return { type: 'SETTLE_LOFT_AND_INSPECT_HQ' };
+  }
+  if (actionType === 'START_AGENCY_INTERVIEW_TOUR') {
+    return { type: 'START_AGENCY_INTERVIEW_TOUR' };
+  }
+  if (actionType === 'INTERVIEW_FOR_CAREER' && careerId) {
+    return { type: 'INTERVIEW_FOR_CAREER', careerId };
   }
   if (actionType === 'CHAT_WITH_NPC' && vnState.contextNpcId) {
     return {
@@ -165,12 +180,19 @@ export function chooseVnOption(
 
   const targetNode = scriptsReg.scripts[vnState.scriptId]?.nodes[choice.nextNodeId];
   const pendingAction =
-    buildPendingActionFromNode(choice.actionType, vnState, choice.chatDepth, choice.chatTone) ??
+    buildPendingActionFromNode(
+      choice.actionType,
+      vnState,
+      choice.chatDepth,
+      choice.chatTone,
+      choice.careerId
+    ) ??
     buildPendingActionFromNode(
       targetNode?.actionType,
       vnState,
       targetNode?.chatDepth,
-      targetNode?.chatTone
+      targetNode?.chatTone,
+      targetNode?.careerId
     );
 
   return {
@@ -266,7 +288,8 @@ export function rollVnDiceCheck(
     targetNode?.actionType,
     vnState,
     targetNode?.chatDepth,
-    targetNode?.chatTone
+    targetNode?.chatTone,
+    targetNode?.careerId
   );
 
   return {

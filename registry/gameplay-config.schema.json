@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Project Nagi Mechanism-Agnostic Gameplay Configuration (v4 — Real Calendar & 15-Minute Simulation)",
+  "title": "Project Nagi Mechanism-Agnostic Gameplay Configuration (v4 — Multi-Career Agency, 6-Grid Physique & Real Calendar)",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -13,19 +13,58 @@
     "socialCheck",
     "relationships",
     "items",
-    "quests"
+    "quests",
+    "careerModules",
+    "agencyAndFame",
+    "protagonistPhysique",
+    "personalStudio"
   ],
   "properties": {
-    "schemaVersion": { "type": "integer", "const": 4 },
-    "presentationAndRuntime": { "type": "object" },
-    "calendarAndTime": { "type": "object" },
-    "protagonistNeeds": { "type": "object" },
-    "bookingAndRoutines": { "type": "object" },
-    "salonOperations": { "type": "object" },
-    "sessionMechanics": { "type": "object" },
-    "socialCheck": { "type": "object" },
-    "relationships": { "type": "object" },
-    "items": { "type": "object" },
-    "quests": { "type": "object" }
+    "schemaVersion": {
+      "type": "integer",
+      "const": 4
+    },
+    "presentationAndRuntime": {
+      "type": "object"
+    },
+    "calendarAndTime": {
+      "type": "object"
+    },
+    "protagonistNeeds": {
+      "type": "object"
+    },
+    "bookingAndRoutines": {
+      "type": "object"
+    },
+    "salonOperations": {
+      "type": "object"
+    },
+    "sessionMechanics": {
+      "type": "object"
+    },
+    "socialCheck": {
+      "type": "object"
+    },
+    "relationships": {
+      "type": "object"
+    },
+    "items": {
+      "type": "object"
+    },
+    "quests": {
+      "type": "object"
+    },
+    "careerModules": {
+      "type": "object"
+    },
+    "agencyAndFame": {
+      "type": "object"
+    },
+    "protagonistPhysique": {
+      "type": "object"
+    },
+    "personalStudio": {
+      "type": "object"
+    }
   }
 }

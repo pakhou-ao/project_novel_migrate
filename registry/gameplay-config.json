@@ -16,37 +16,164 @@
     "stepMinutes": 15,
     "minutesPerDay": 1440,
     "progressionMode": "action_driven",
-    "initialUnlockedVenues": ["ginza_boss_loft"],
+    "initialUnlockedVenues": [
+      "ginza_boss_loft"
+    ],
     "months": [
-      { "month": 1, "short": "Jan", "days": 31, "season": "winter" },
-      { "month": 2, "short": "Feb", "days": 28, "season": "winter" },
-      { "month": 3, "short": "Mar", "days": 31, "season": "spring" },
-      { "month": 4, "short": "Apr", "days": 30, "season": "spring" },
-      { "month": 5, "short": "May", "days": 31, "season": "spring" },
-      { "month": 6, "short": "Jun", "days": 30, "season": "summer" },
-      { "month": 7, "short": "Jul", "days": 31, "season": "summer" },
-      { "month": 8, "short": "Aug", "days": 31, "season": "summer" },
-      { "month": 9, "short": "Sep", "days": 30, "season": "autumn" },
-      { "month": 10, "short": "Oct", "days": 31, "season": "autumn" },
-      { "month": 11, "short": "Nov", "days": 30, "season": "autumn" },
-      { "month": 12, "short": "Dec", "days": 31, "season": "winter" }
+      {
+        "month": 1,
+        "short": "Jan",
+        "days": 31,
+        "season": "winter"
+      },
+      {
+        "month": 2,
+        "short": "Feb",
+        "days": 28,
+        "season": "winter"
+      },
+      {
+        "month": 3,
+        "short": "Mar",
+        "days": 31,
+        "season": "spring"
+      },
+      {
+        "month": 4,
+        "short": "Apr",
+        "days": 30,
+        "season": "spring"
+      },
+      {
+        "month": 5,
+        "short": "May",
+        "days": 31,
+        "season": "spring"
+      },
+      {
+        "month": 6,
+        "short": "Jun",
+        "days": 30,
+        "season": "summer"
+      },
+      {
+        "month": 7,
+        "short": "Jul",
+        "days": 31,
+        "season": "summer"
+      },
+      {
+        "month": 8,
+        "short": "Aug",
+        "days": 31,
+        "season": "summer"
+      },
+      {
+        "month": 9,
+        "short": "Sep",
+        "days": 30,
+        "season": "autumn"
+      },
+      {
+        "month": 10,
+        "short": "Oct",
+        "days": 31,
+        "season": "autumn"
+      },
+      {
+        "month": 11,
+        "short": "Nov",
+        "days": 30,
+        "season": "autumn"
+      },
+      {
+        "month": 12,
+        "short": "Dec",
+        "days": 31,
+        "season": "winter"
+      }
     ],
     "weatherWeightsBySeason": {
-      "spring": { "clear": 55, "cloudy": 25, "rain": 20, "snow": 0 },
-      "summer": { "clear": 60, "cloudy": 20, "rain": 20, "snow": 0 },
-      "autumn": { "clear": 55, "cloudy": 30, "rain": 15, "snow": 0 },
-      "winter": { "clear": 50, "cloudy": 30, "rain": 10, "snow": 10 }
+      "spring": {
+        "clear": 55,
+        "cloudy": 25,
+        "rain": 20,
+        "snow": 0
+      },
+      "summer": {
+        "clear": 60,
+        "cloudy": 20,
+        "rain": 20,
+        "snow": 0
+      },
+      "autumn": {
+        "clear": 55,
+        "cloudy": 30,
+        "rain": 15,
+        "snow": 0
+      },
+      "winter": {
+        "clear": 50,
+        "cloudy": 30,
+        "rain": 10,
+        "snow": 10
+      }
     },
     "annualCalendarEvents": [
-      { "id": "ev_cherry_blossom", "month": 4, "day": 5, "label": "??????" },
-      { "id": "ev_golden_week", "month": 5, "day": 3, "label": "?????" },
-      { "id": "ev_tanabata", "month": 7, "day": 7, "label": "????" },
-      { "id": "ev_summer_fireworks", "month": 8, "day": 10, "label": "???????" },
-      { "id": "ev_halloween", "month": 10, "day": 31, "label": "?????" },
-      { "id": "ev_christmas_eve", "month": 12, "day": 24, "label": "?????" },
-      { "id": "ev_new_year_eve", "month": 12, "day": 31, "label": "????" },
-      { "id": "ev_hatsumode", "month": 1, "day": 1, "label": "????" },
-      { "id": "ev_valentine", "month": 2, "day": 14, "label": "???" }
+      {
+        "id": "ev_cherry_blossom",
+        "month": 4,
+        "day": 5,
+        "label": "櫻花祭典"
+      },
+      {
+        "id": "ev_golden_week",
+        "month": 5,
+        "day": 3,
+        "label": "黃金週連假"
+      },
+      {
+        "id": "ev_tanabata",
+        "month": 7,
+        "day": 7,
+        "label": "七夕夜祭"
+      },
+      {
+        "id": "ev_summer_fireworks",
+        "month": 8,
+        "day": 10,
+        "label": "隅田花火祭"
+      },
+      {
+        "id": "ev_halloween",
+        "month": 10,
+        "day": 31,
+        "label": "萬聖夜派對"
+      },
+      {
+        "id": "ev_christmas_eve",
+        "month": 12,
+        "day": 24,
+        "label": "平安夜燈海"
+      },
+      {
+        "id": "ev_new_year_eve",
+        "month": 12,
+        "day": 31,
+        "label": "除夕跨年"
+      },
+      {
+        "id": "ev_hatsumode",
+        "month": 1,
+        "day": 1,
+        "label": "新年初詣"
+      },
+      {
+        "id": "ev_valentine",
+        "month": 2,
+        "day": 14,
+        "label": "情人節"
+      }
     ],
     "durationsMinutes": {
       "sameBuildingRoomSwitch": 0,
@@ -74,18 +201,48 @@
     "transitAndTaxi": {
       "trainCurfewStartMinute": 0,
       "trainCurfewEndMinute": 300,
-      "weekdayRushHours": [[480, 570], [1080, 1170]],
+      "weekdayRushHours": [
+        [
+          480,
+          570
+        ],
+        [
+          1080,
+          1170
+        ]
+      ],
       "taxiDayFare": 3500,
       "taxiNightFare": 4200
     },
     "venueHoursByCategory": {
-      "flagship": [0, 1440],
-      "living": [0, 1440],
-      "outdoor": [0, 1440],
-      "workplace": [540, 1260],
-      "social_day": [600, 1320],
-      "social_night": [1080, 180],
-      "underground": [1080, 240]
+      "flagship": [
+        0,
+        1440
+      ],
+      "living": [
+        0,
+        1440
+      ],
+      "outdoor": [
+        0,
+        1440
+      ],
+      "workplace": [
+        540,
+        1260
+      ],
+      "social_day": [
+        600,
+        1320
+      ],
+      "social_night": [
+        1080,
+        180
+      ],
+      "underground": [
+        1080,
+        240
+      ]
     },
     "hospitalityCosts": {
       "hqMeal": 1800,
@@ -141,7 +298,10 @@
       "showerRelief": 12,
       "bathRelief": 20,
       "soloUnwindRelief": 45,
-      "focusedRange": [40, 74],
+      "focusedRange": [
+        40,
+        74
+      ],
       "highThreshold": 75
     }
   },
@@ -156,7 +316,11 @@
     "appointmentGuardMode": "warn_or_auto_return_to_salon",
     "phoneNotificationMode": "non_interrupting_unread_inbox",
     "phoneReplyWindowMinutes": 240,
-    "scheduleJitterMinutes": [-15, 0, 15],
+    "scheduleJitterMinutes": [
+      -15,
+      0,
+      15
+    ],
     "useVenuePoolRandomness": true,
     "channels": [
       {
@@ -178,7 +342,10 @@
     "calendarSlotRules": {
       "minLeadMinutes": 60,
       "bookingHorizonDaysMax": 14,
-      "cancellationPenalties": { "reputationDelta": -2, "affinityDelta": -2 }
+      "cancellationPenalties": {
+        "reputationDelta": -2,
+        "affinityDelta": -2
+      }
     }
   },
   "salonOperations": {
@@ -186,7 +353,10 @@
     "walkInVisitorsEnabled": false,
     "staffRecruitmentEnabled": false,
     "customDecorPlacementEnabled": false,
-    "baseSessionPayoutRange": [9000, 15000],
+    "baseSessionPayoutRange": [
+      9000,
+      15000
+    ],
     "debtAndEquity": {
       "totalPrincipal": 12000000,
       "assessmentSchedule": "month_end_last_day",
@@ -196,49 +366,131 @@
       "causesGameOver": false,
       "targetMinPayoffDays": 180,
       "tranches": [
-        { "stage": 1, "id": "debt_tranche_1", "amount": 2500000, "unlocks": ["room_expansion_tier_1"] },
-        { "stage": 2, "id": "debt_tranche_2", "amount": 4000000, "unlocks": ["room_expansion_tier_2"] },
-        { "stage": 3, "id": "debt_full_redemption", "amount": 5500000, "unlocks": ["full_store_ownership"] }
+        {
+          "stage": 1,
+          "id": "debt_tranche_1",
+          "amount": 2500000,
+          "unlocks": [
+            "room_expansion_tier_1"
+          ]
+        },
+        {
+          "stage": 2,
+          "id": "debt_tranche_2",
+          "amount": 4000000,
+          "unlocks": [
+            "room_expansion_tier_2"
+          ]
+        },
+        {
+          "stage": 3,
+          "id": "debt_full_redemption",
+          "amount": 5500000,
+          "unlocks": [
+            "full_store_ownership"
+          ]
+        }
       ]
     },
-    "reputationRanks": [0, 15, 35, 65, 100],
+    "reputationRanks": [
+      0,
+      15,
+      35,
+      65,
+      100
+    ],
     "treatmentFamilies": [
       {
         "id": "massage_therapy",
-        "label": "??????",
+        "label": "經絡油壓",
         "unlockedByDefault": false,
         "requiredRoomUpgradeId": "room_basic_massage",
-        "regionalSkillSourceDistricts": ["Z06", "Z04", "Z08"]
+        "regionalSkillSourceDistricts": [
+          "Z06",
+          "Z04",
+          "Z08"
+        ]
       },
       {
         "id": "hydro_bath",
-        "label": "??????",
+        "label": "檜木湯浴",
         "unlockedByDefault": false,
         "requiredRoomUpgradeId": "room_hinoki_bath",
-        "regionalSkillSourceDistricts": ["Z01", "Z03"]
+        "regionalSkillSourceDistricts": [
+          "Z01",
+          "Z03"
+        ]
       },
       {
         "id": "partition_booth",
-        "label": "????????",
+        "label": "隔牆盲侍",
         "unlockedByDefault": false,
         "requiredRoomUpgradeId": "room_glory_partition",
-        "regionalSkillSourceDistricts": ["Z02", "Z10"]
+        "regionalSkillSourceDistricts": [
+          "Z02",
+          "Z10"
+        ]
       },
       {
         "id": "sensory_control",
-        "label": "??????",
+        "label": "感官控調",
         "unlockedByDefault": false,
         "requiredRoomUpgradeId": "room_sensory_suite",
-        "regionalSkillSourceDistricts": ["Z05", "Z06"]
+        "regionalSkillSourceDistricts": [
+          "Z05",
+          "Z06"
+        ]
       }
     ],
     "modularRoomUpgrades": [
-      { "id": "room_basic_massage", "label": "?????????", "category": "treatment_room", "cost": 15000, "repBonus": 1, "unlocksTreatmentFamily": "massage_therapy" },
-      { "id": "room_hinoki_bath", "label": "?????????", "category": "treatment_room", "cost": 160000, "repBonus": 4, "unlocksTreatmentFamily": "hydro_bath" },
-      { "id": "room_glory_partition", "label": "?????????", "category": "treatment_room", "cost": 620000, "repBonus": 5, "unlocksTreatmentFamily": "partition_booth" },
-      { "id": "room_sensory_suite", "label": "?????????", "category": "treatment_room", "cost": 880000, "repBonus": 6, "unlocksTreatmentFamily": "sensory_control" },
-      { "id": "fixture_oil_warmer", "label": "????????", "category": "room_fixture", "cost": 85000, "repBonus": 2, "effect": "oil_combo_bonus_plus_1" },
-      { "id": "fixture_bass_audio", "label": "????????", "category": "room_fixture", "cost": 120000, "repBonus": 2, "effect": "initial_defense_relax_plus_1" }
+      {
+        "id": "room_basic_massage",
+        "label": "標準調理室",
+        "category": "treatment_room",
+        "cost": 15000,
+        "repBonus": 1,
+        "unlocksTreatmentFamily": "massage_therapy"
+      },
+      {
+        "id": "room_hinoki_bath",
+        "label": "檜木湯浴室",
+        "category": "treatment_room",
+        "cost": 160000,
+        "repBonus": 4,
+        "unlocksTreatmentFamily": "hydro_bath"
+      },
+      {
+        "id": "room_glory_partition",
+        "label": "隱密隔牆房",
+        "category": "treatment_room",
+        "cost": 620000,
+        "repBonus": 5,
+        "unlocksTreatmentFamily": "partition_booth"
+      },
+      {
+        "id": "room_sensory_suite",
+        "label": "低光感官室",
+        "category": "treatment_room",
+        "cost": 880000,
+        "repBonus": 6,
+        "unlocksTreatmentFamily": "sensory_control"
+      },
+      {
+        "id": "fixture_oil_warmer",
+        "label": "恆溫精油座",
+        "category": "room_fixture",
+        "cost": 85000,
+        "repBonus": 2,
+        "effect": "oil_combo_bonus_plus_1"
+      },
+      {
+        "id": "fixture_bass_audio",
+        "label": "低頻隔音牆",
+        "category": "room_fixture",
+        "cost": 120000,
+        "repBonus": 2,
+        "effect": "initial_defense_relax_plus_1"
+      }
     ]
   },
   "sessionMechanics": {
@@ -246,7 +498,10 @@
     "hintSubtlety": "subtle_implicit_reaction_only",
     "allowPrematureBoundaryAttempt": true,
     "prematureBoundaryOutcome": "strong_rejection_abort_and_heavy_penalty",
-    "defenseGauge": { "poseFlipTurnCost": 1, "towelRemoveTurnCost": 0 },
+    "defenseGauge": {
+      "poseFlipTurnCost": 1,
+      "towelRemoveTurnCost": 0
+    },
     "arousalGauge": {
       "scaleMin": 0,
       "scaleMax": 10,
@@ -261,77 +516,374 @@
       }
     },
     "secretExpectationPool": [
-      { "id": "edge_without_release", "label": "??????�??????" },
-      { "id": "avoid_early_release", "label": "??????�?????" },
-      { "id": "deep_relief_before_tease", "label": "????????????????" },
-      { "id": "craves_specific_zone", "label": "???????????????" },
-      { "id": "seeks_special_facility_or_implement", "label": "????????(??/??)???????" }
+      {
+        "id": "edge_without_release",
+        "label": "渴望寸止邊緣不釋放"
+      },
+      {
+        "id": "avoid_early_release",
+        "label": "忌諱過早失控釋放"
+      },
+      {
+        "id": "deep_relief_before_tease",
+        "label": "需先徹底卸防再撩撥"
+      },
+      {
+        "id": "craves_specific_zone",
+        "label": "暗中渴求特定敏感帶"
+      },
+      {
+        "id": "seeks_special_facility_or_implement",
+        "label": "期待特殊設施或器具"
+      }
     ],
-    "comboBonuses": { "oil": 1, "edge": 1 },
-    "domesticationRule": { "sessionsPerStep": 3, "maxAutoTier": "like" },
+    "comboBonuses": {
+      "oil": 1,
+      "edge": 1
+    },
+    "domesticationRule": {
+      "sessionsPerStep": 3,
+      "maxAutoTier": "like"
+    },
     "affinityTiers": [
-      { "id": "resist", "label": "??", "delta": -2 },
-      { "id": "neutral", "label": "??", "delta": 0 },
-      { "id": "normal", "label": "??", "delta": 1 },
-      { "id": "like", "label": "??", "delta": 1 },
-      { "id": "sensitive", "label": "??", "delta": 2 }
+      {
+        "id": "resist",
+        "label": "抗拒",
+        "delta": -2
+      },
+      {
+        "id": "neutral",
+        "label": "無感",
+        "delta": 0
+      },
+      {
+        "id": "normal",
+        "label": "普通",
+        "delta": 1
+      },
+      {
+        "id": "like",
+        "label": "喜歡",
+        "delta": 1
+      },
+      {
+        "id": "sensitive",
+        "label": "敏感",
+        "delta": 2
+      }
     ],
     "somaticTags": [
-      { "id": "neck_shoulder", "label": "??", "group": "body_zone" },
-      { "id": "back_waist", "label": "??", "group": "body_zone" },
-      { "id": "glute_leg", "label": "??", "group": "body_zone" },
-      { "id": "inner_thigh", "label": "????", "group": "body_zone" },
-      { "id": "ear_nape", "label": "??", "group": "body_zone" },
-      { "id": "oil_glide", "label": "??", "group": "massage_method" },
-      { "id": "acupressure", "label": "??", "group": "massage_method" },
-      { "id": "deep_knead", "label": "??", "group": "massage_method" },
-      { "id": "feather_touch", "label": "??", "group": "massage_method" },
-      { "id": "warm_soak", "label": "????", "group": "hydro_method" },
-      { "id": "close_friction", "label": "??", "group": "intimate_contact" },
-      { "id": "hand_work", "label": "??", "group": "intimate_contact" },
-      { "id": "chest_point", "label": "??", "group": "intimate_contact" },
-      { "id": "oral_touch", "label": "??", "group": "intimate_contact" },
-      { "id": "posterior", "label": "??", "group": "intimate_contact" },
-      { "id": "penetration", "label": "????", "group": "intimate_contact" },
-      { "id": "implement_aid", "label": "????", "group": "intimate_contact" },
-      { "id": "gentle", "label": "??", "group": "tempo_style" },
-      { "id": "intense", "label": "??", "group": "tempo_style" },
-      { "id": "edging", "label": "??", "group": "tempo_style" },
-      { "id": "firm_lead", "label": "??", "group": "tempo_style" }
+      {
+        "id": "neck_shoulder",
+        "label": "肩頸",
+        "group": "body_zone"
+      },
+      {
+        "id": "back_waist",
+        "label": "腰背",
+        "group": "body_zone"
+      },
+      {
+        "id": "glute_leg",
+        "label": "臀腿",
+        "group": "body_zone"
+      },
+      {
+        "id": "inner_thigh",
+        "label": "大腿內側",
+        "group": "body_zone"
+      },
+      {
+        "id": "ear_nape",
+        "label": "耳後頸",
+        "group": "body_zone"
+      },
+      {
+        "id": "oil_glide",
+        "label": "油推",
+        "group": "massage_method"
+      },
+      {
+        "id": "acupressure",
+        "label": "指壓",
+        "group": "massage_method"
+      },
+      {
+        "id": "deep_knead",
+        "label": "深揉",
+        "group": "massage_method"
+      },
+      {
+        "id": "feather_touch",
+        "label": "羽觸",
+        "group": "massage_method"
+      },
+      {
+        "id": "warm_soak",
+        "label": "溫湯浸浴",
+        "group": "hydro_method"
+      },
+      {
+        "id": "close_friction",
+        "label": "貼身摩擦",
+        "group": "intimate_contact"
+      },
+      {
+        "id": "hand_work",
+        "label": "手技撫弄",
+        "group": "intimate_contact"
+      },
+      {
+        "id": "chest_point",
+        "label": "胸前敏感點",
+        "group": "intimate_contact"
+      },
+      {
+        "id": "oral_touch",
+        "label": "唇舌觸碰",
+        "group": "intimate_contact"
+      },
+      {
+        "id": "posterior",
+        "label": "後庭探觸",
+        "group": "intimate_contact"
+      },
+      {
+        "id": "penetration",
+        "label": "深層進入",
+        "group": "intimate_contact"
+      },
+      {
+        "id": "implement_aid",
+        "label": "器具輔助",
+        "group": "intimate_contact"
+      },
+      {
+        "id": "gentle",
+        "label": "溫柔緩慢",
+        "group": "tempo_style"
+      },
+      {
+        "id": "intense",
+        "label": "強烈深重",
+        "group": "tempo_style"
+      },
+      {
+        "id": "edging",
+        "label": "寸止挑逗",
+        "group": "tempo_style"
+      },
+      {
+        "id": "firm_lead",
+        "label": "強勢主導",
+        "group": "tempo_style"
+      }
     ],
     "actions": [
-      { "id": "warm_oil_back", "familyId": "massage_therapy", "label": "????", "tier": "basic", "tags": ["back_waist", "oil_glide"], "effects": { "defenseRelax": 1, "arousalDelta": 1, "grantsOil": true } },
-      { "id": "neck_acupressure", "familyId": "massage_therapy", "label": "????", "tier": "basic", "tags": ["neck_shoulder", "acupressure"], "effects": { "defenseRelax": 1, "arousalDelta": 0 } },
-      { "id": "glute_knead", "familyId": "massage_therapy", "label": "????", "tier": "basic", "tags": ["glute_leg", "deep_knead"], "effects": { "defenseRelax": 1, "arousalDelta": 1 } },
-      { "id": "ear_caress", "familyId": "massage_therapy", "label": "????", "tier": "basic", "tags": ["ear_nape", "feather_touch"], "effects": { "defenseRelax": 1, "arousalDelta": 1 } },
-      { "id": "inner_thigh_oil", "familyId": "massage_therapy", "label": "??????", "tier": "basic", "tags": ["inner_thigh", "oil_glide"], "effects": { "defenseRelax": 1, "arousalDelta": 2, "consumesOil": true, "grantsOil": true } },
-      { "id": "close_measure", "familyId": "massage_therapy", "label": "??????", "tier": "intimate", "tags": ["close_friction", "gentle"], "effects": { "defenseRelax": 0, "arousalDelta": 2, "consumesOil": true, "revealsSpec": true } },
-      { "id": "oiled_slow_hand", "familyId": "massage_therapy", "label": "????", "tier": "intimate", "tags": ["hand_work", "gentle"], "effects": { "defenseRelax": 0, "arousalDelta": 2, "consumesOil": true, "consumesEdge": true } },
-      { "id": "hinoki_body_wash", "familyId": "hydro_bath", "label": "??????", "tier": "basic", "tags": ["warm_soak", "gentle"], "effects": { "defenseRelax": 2, "arousalDelta": 1 } },
-      { "id": "hand_edging", "familyId": "sensory_control", "label": "??????", "tier": "intimate", "tags": ["hand_work", "edging"], "effects": { "defenseRelax": 0, "arousalDelta": -1, "grantsEdge": true } },
-      { "id": "partition_blind_service", "familyId": "partition_booth", "label": "??????", "tier": "intimate", "tags": ["hand_work", "firm_lead"], "effects": { "defenseRelax": 1, "arousalDelta": 3 } }
+      {
+        "id": "warm_oil_back",
+        "familyId": "massage_therapy",
+        "label": "溫油推背",
+        "tier": "basic",
+        "tags": [
+          "back_waist",
+          "oil_glide"
+        ],
+        "effects": {
+          "defenseRelax": 1,
+          "arousalDelta": 1,
+          "grantsOil": true
+        }
+      },
+      {
+        "id": "neck_acupressure",
+        "familyId": "massage_therapy",
+        "label": "肩頸指壓",
+        "tier": "basic",
+        "tags": [
+          "neck_shoulder",
+          "acupressure"
+        ],
+        "effects": {
+          "defenseRelax": 1,
+          "arousalDelta": 0
+        }
+      },
+      {
+        "id": "glute_knead",
+        "familyId": "massage_therapy",
+        "label": "臀腿深揉",
+        "tier": "basic",
+        "tags": [
+          "glute_leg",
+          "deep_knead"
+        ],
+        "effects": {
+          "defenseRelax": 1,
+          "arousalDelta": 1
+        }
+      },
+      {
+        "id": "ear_caress",
+        "familyId": "massage_therapy",
+        "label": "耳廓輕撫",
+        "tier": "basic",
+        "tags": [
+          "ear_nape",
+          "feather_touch"
+        ],
+        "effects": {
+          "defenseRelax": 1,
+          "arousalDelta": 1
+        }
+      },
+      {
+        "id": "inner_thigh_oil",
+        "familyId": "massage_therapy",
+        "label": "內腿油推",
+        "tier": "basic",
+        "tags": [
+          "inner_thigh",
+          "oil_glide"
+        ],
+        "effects": {
+          "defenseRelax": 1,
+          "arousalDelta": 2,
+          "consumesOil": true,
+          "grantsOil": true
+        }
+      },
+      {
+        "id": "close_measure",
+        "familyId": "massage_therapy",
+        "label": "貼身量測",
+        "tier": "intimate",
+        "tags": [
+          "close_friction",
+          "gentle"
+        ],
+        "effects": {
+          "defenseRelax": 0,
+          "arousalDelta": 2,
+          "consumesOil": true,
+          "revealsSpec": true
+        }
+      },
+      {
+        "id": "oiled_slow_hand",
+        "familyId": "massage_therapy",
+        "label": "油滑慢撫",
+        "tier": "intimate",
+        "tags": [
+          "hand_work",
+          "gentle"
+        ],
+        "effects": {
+          "defenseRelax": 0,
+          "arousalDelta": 2,
+          "consumesOil": true,
+          "consumesEdge": true
+        }
+      },
+      {
+        "id": "hinoki_body_wash",
+        "familyId": "hydro_bath",
+        "label": "檜木湯洗",
+        "tier": "basic",
+        "tags": [
+          "warm_soak",
+          "gentle"
+        ],
+        "effects": {
+          "defenseRelax": 2,
+          "arousalDelta": 1
+        }
+      },
+      {
+        "id": "hand_edging",
+        "familyId": "sensory_control",
+        "label": "邊緣寸止",
+        "tier": "intimate",
+        "tags": [
+          "hand_work",
+          "edging"
+        ],
+        "effects": {
+          "defenseRelax": 0,
+          "arousalDelta": -1,
+          "grantsEdge": true
+        }
+      },
+      {
+        "id": "partition_blind_service",
+        "familyId": "partition_booth",
+        "label": "隔牆盲侍",
+        "tier": "intimate",
+        "tags": [
+          "hand_work",
+          "firm_lead"
+        ],
+        "effects": {
+          "defenseRelax": 1,
+          "arousalDelta": 3
+        }
+      }
     ]
   },
   "socialCheck": {
     "mode": "dice",
     "dieSides": 8,
     "stats": [
-      { "id": "tech", "label": "??", "initialRank": 1 },
-      { "id": "talk", "label": "??", "initialRank": 1 },
-      { "id": "dom", "label": "??", "initialRank": 1 }
+      {
+        "id": "tech",
+        "label": "手技",
+        "initialRank": 1
+      },
+      {
+        "id": "talk",
+        "label": "話術",
+        "initialRank": 1
+      },
+      {
+        "id": "dom",
+        "label": "氣場",
+        "initialRank": 1
+      }
     ],
     "maxRank": 5,
-    "rankXpThresholds": [3, 4, 5, 6],
-    "difficultyTargets": { "easy": 3, "normal": 2, "hard": 1 },
-    "critRule": { "minSuccessFaces": 6, "orMinStatRank": 5 },
-    "outcomes": { "crit": 2, "success": 1, "fail": -1 },
-    "bonusCaps": { "wellFed": 1, "prayerLuck": 2 }
+    "rankXpThresholds": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "difficultyTargets": {
+      "easy": 3,
+      "normal": 2,
+      "hard": 1
+    },
+    "critRule": {
+      "minSuccessFaces": 6,
+      "orMinStatRank": 5
+    },
+    "outcomes": {
+      "crit": 2,
+      "success": 1,
+      "fail": -1
+    },
+    "bonusCaps": {
+      "wellFed": 1,
+      "prayerLuck": 2
+    }
   },
   "relationships": {
     "sliderVisibility": "hidden",
     "pervasiveMicroShift": {
       "enabled": true,
-      "microDeltaRange": [1, 3],
+      "microDeltaRange": [
+        1,
+        3
+      ],
       "drivesFuturePlotTone": true
     },
     "stages": {
@@ -357,44 +909,350 @@
       "repeatDecayAfter": 4
     },
     "sliders": [
-      { "id": "positionRole", "label": "????", "lowLabel": "???", "highLabel": "???", "min": -100, "max": 100, "default": 25 },
-      { "id": "bondNature", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 15 },
-      { "id": "openness", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 10 },
-      { "id": "exteriorStyle", "label": "????", "lowLabel": "?????", "highLabel": "????", "min": -100, "max": 100, "default": 10 },
-      { "id": "powerLead", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 15 },
-      { "id": "touchIntensity", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 20 },
-      { "id": "teaseTension", "label": "????", "lowLabel": "????", "highLabel": "????", "min": 0, "max": 100, "default": 25 },
-      { "id": "verbalTone", "label": "????", "lowLabel": "????", "highLabel": "????", "min": -100, "max": 100, "default": 25 },
-      { "id": "trustExposure", "label": "????", "lowLabel": "????", "highLabel": "????", "min": 0, "max": 100, "default": 30 },
-      { "id": "possessiveness", "label": "????", "lowLabel": "????", "highLabel": "????", "min": 0, "max": 100, "default": 25 }
+      {
+        "id": "positionRole",
+        "label": "體位傾向",
+        "lowLabel": "偏承受",
+        "highLabel": "偏進攻",
+        "min": -100,
+        "max": 100,
+        "default": 25
+      },
+      {
+        "id": "bondNature",
+        "label": "關係性質",
+        "lowLabel": "純粹交易",
+        "highLabel": "情感依戀",
+        "min": -100,
+        "max": 100,
+        "default": 15
+      },
+      {
+        "id": "openness",
+        "label": "開放程度",
+        "lowLabel": "保守專一",
+        "highLabel": "開放多人",
+        "min": -100,
+        "max": 100,
+        "default": 10
+      },
+      {
+        "id": "exteriorStyle",
+        "label": "外顯態度",
+        "lowLabel": "冷淡克制",
+        "highLabel": "直率熱絡",
+        "min": -100,
+        "max": 100,
+        "default": 10
+      },
+      {
+        "id": "powerLead",
+        "label": "主導權重",
+        "lowLabel": "順從聽令",
+        "highLabel": "強勢掌控",
+        "min": -100,
+        "max": 100,
+        "default": 15
+      },
+      {
+        "id": "touchIntensity",
+        "label": "觸感力道",
+        "lowLabel": "輕柔細膩",
+        "highLabel": "深重強烈",
+        "min": -100,
+        "max": 100,
+        "default": 20
+      },
+      {
+        "id": "teaseTension",
+        "label": "挑逗張力",
+        "lowLabel": "直球滿足",
+        "highLabel": "寸止煎熬",
+        "min": 0,
+        "max": 100,
+        "default": 25
+      },
+      {
+        "id": "verbalTone",
+        "label": "言語風格",
+        "lowLabel": "溫和禮貌",
+        "highLabel": "挑釁羞辱",
+        "min": -100,
+        "max": 100,
+        "default": 25
+      },
+      {
+        "id": "trustExposure",
+        "label": "信任敞開",
+        "lowLabel": "戒備設防",
+        "highLabel": "赤誠交託",
+        "min": 0,
+        "max": 100,
+        "default": 30
+      },
+      {
+        "id": "possessiveness",
+        "label": "獨佔傾向",
+        "lowLabel": "瀟灑隨性",
+        "highLabel": "強烈獨佔",
+        "min": 0,
+        "max": 100,
+        "default": 25
+      }
     ]
   },
   "items": {
     "maxSessionPrepSlots": 2,
     "dailyGiftLimitPerCharacter": 1,
-    "categories": ["food", "gift", "prep", "implement", "key"],
+    "categories": [
+      "food",
+      "gift",
+      "prep",
+      "implement",
+      "key"
+    ],
     "residenceKeyRule": {
       "category": "key",
       "scope": "character_residence",
       "unlocksPrivateVenue": true
     },
     "catalog": [
-      { "id": "food_herbal_tea", "label": "???????", "category": "food", "price": 2600, "dailyStock": 2, "shopVenues": ["roastery_cafe", "neon_kampo_pharmacy"], "effects": { "energyGain": 18, "tensionDelta": -5 } },
-      { "id": "food_bento_box", "label": "??????", "category": "food", "price": 2200, "dailyStock": 2, "shopVenues": ["shibuya_yakiniku_house", "neon_yokocho_alley", "roastery_cafe"], "effects": { "mealBuff": true, "satietyGain": 55 } },
-      { "id": "food_menthol_towel", "label": "???????", "category": "food", "price": 3200, "dailyStock": 1, "shopVenues": ["canal_sento", "barber_salon"], "effects": { "hygieneGain": 35, "energyGain": 10 } },
-      { "id": "food_omamori_charm", "label": "???????", "category": "food", "price": 3600, "dailyStock": 1, "shopVenues": ["rural_shrine_stairs"], "effects": { "checkBonusGain": 1 } },
-      { "id": "gift_cedar_perfume", "label": "???????", "category": "gift", "price": 6800, "dailyStock": 2, "shopVenues": ["aroma_boutique"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
-      { "id": "gift_vintage_vinyl", "label": "??????", "category": "gift", "price": 5500, "dailyStock": 2, "shopVenues": ["shibuya_vinyl_shop", "canal_gallery"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
-      { "id": "gift_whey_pack", "label": "????????", "category": "gift", "price": 4800, "dailyStock": 2, "shopVenues": ["shibuya_gym"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
-      { "id": "gift_silk_pocket_square", "label": "???????", "category": "gift", "price": 8500, "dailyStock": 1, "shopVenues": ["bespoke_tailor"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
-      { "id": "gift_single_malt", "label": "??????????", "category": "gift", "price": 9200, "dailyStock": 1, "shopVenues": ["ginza_lounge"], "effects": { "affinityGain": 1, "preferredBonus": 2 } },
-      { "id": "prep_bergamot_oil", "label": "????????", "category": "prep", "price": 4500, "dailyStock": 2, "shopVenues": ["aroma_boutique"], "effects": { "grantsOil": true, "defenseRelaxBonus": 1 } },
-      { "id": "prep_kampo_incense", "label": "???????", "category": "prep", "price": 6000, "dailyStock": 2, "shopVenues": ["neon_kampo_pharmacy", "aroma_boutique"], "effects": { "turnBonus": 1, "boostTags": ["back_waist", "glute_leg", "gentle"] } },
-      { "id": "prep_warming_balm", "label": "???????", "category": "prep", "price": 3800, "dailyStock": 2, "shopVenues": ["shibuya_gym", "canal_sento", "cbd_baize_clinic"], "effects": { "boostTags": ["neck_shoulder", "acupressure", "deep_knead"], "tipBonus": 3000 } },
-      { "id": "impl_velvet_cuff", "label": "???????", "category": "implement", "price": 18000, "dailyStock": 1, "shopVenues": ["ginza_fetish_boutique"], "effects": { "grantsEdge": true, "boostTags": ["firm_lead", "edging"] } },
-      { "id": "impl_silicone_sleeve", "label": "????????", "category": "implement", "price": 0, "dailyStock": 0, "shopVenues": [], "effects": { "boostTags": ["implement_aid", "hand_work"] } },
-      { "id": "impl_anatomical_probe", "label": "???????", "category": "implement", "price": 0, "dailyStock": 0, "shopVenues": [], "effects": { "boostTags": ["implement_aid", "posterior"] } },
-      { "id": "key_spa_deed", "label": "�?�??????", "category": "key", "price": 0, "dailyStock": 0, "shopVenues": [] }
+      {
+        "id": "food_herbal_tea",
+        "label": "漢方草本茶",
+        "category": "food",
+        "price": 2600,
+        "dailyStock": 2,
+        "shopVenues": [
+          "roastery_cafe",
+          "neon_kampo_pharmacy"
+        ],
+        "effects": {
+          "energyGain": 18,
+          "tensionDelta": -5
+        }
+      },
+      {
+        "id": "food_bento_box",
+        "label": "炭烤牛便當",
+        "category": "food",
+        "price": 2200,
+        "dailyStock": 2,
+        "shopVenues": [
+          "shibuya_yakiniku_house",
+          "neon_yokocho_alley",
+          "roastery_cafe"
+        ],
+        "effects": {
+          "mealBuff": true,
+          "satietyGain": 55
+        }
+      },
+      {
+        "id": "food_menthol_towel",
+        "label": "薄荷冰毛巾",
+        "category": "food",
+        "price": 3200,
+        "dailyStock": 1,
+        "shopVenues": [
+          "canal_sento",
+          "barber_salon"
+        ],
+        "effects": {
+          "hygieneGain": 35,
+          "energyGain": 10
+        }
+      },
+      {
+        "id": "food_omamori_charm",
+        "label": "神社開運守",
+        "category": "food",
+        "price": 3600,
+        "dailyStock": 1,
+        "shopVenues": [
+          "rural_shrine_stairs"
+        ],
+        "effects": {
+          "checkBonusGain": 1
+        }
+      },
+      {
+        "id": "gift_cedar_perfume",
+        "label": "雪松木質香",
+        "category": "gift",
+        "price": 6800,
+        "dailyStock": 2,
+        "shopVenues": [
+          "aroma_boutique"
+        ],
+        "effects": {
+          "affinityGain": 1,
+          "preferredBonus": 2
+        }
+      },
+      {
+        "id": "gift_vintage_vinyl",
+        "label": "絕版爵士膠",
+        "category": "gift",
+        "price": 5500,
+        "dailyStock": 2,
+        "shopVenues": [
+          "shibuya_vinyl_shop",
+          "canal_gallery"
+        ],
+        "effects": {
+          "affinityGain": 1,
+          "preferredBonus": 2
+        }
+      },
+      {
+        "id": "gift_whey_pack",
+        "label": "高純乳清飲",
+        "category": "gift",
+        "price": 4800,
+        "dailyStock": 2,
+        "shopVenues": [
+          "shibuya_gym"
+        ],
+        "effects": {
+          "affinityGain": 1,
+          "preferredBonus": 2
+        }
+      },
+      {
+        "id": "gift_silk_pocket_square",
+        "label": "真絲口袋巾",
+        "category": "gift",
+        "price": 8500,
+        "dailyStock": 1,
+        "shopVenues": [
+          "bespoke_tailor"
+        ],
+        "effects": {
+          "affinityGain": 1,
+          "preferredBonus": 2
+        }
+      },
+      {
+        "id": "gift_single_malt",
+        "label": "單一純麥酒",
+        "category": "gift",
+        "price": 9200,
+        "dailyStock": 1,
+        "shopVenues": [
+          "ginza_lounge"
+        ],
+        "effects": {
+          "affinityGain": 1,
+          "preferredBonus": 2
+        }
+      },
+      {
+        "id": "prep_bergamot_oil",
+        "label": "佛手柑精油",
+        "category": "prep",
+        "price": 4500,
+        "dailyStock": 2,
+        "shopVenues": [
+          "aroma_boutique"
+        ],
+        "effects": {
+          "grantsOil": true,
+          "defenseRelaxBonus": 1
+        }
+      },
+      {
+        "id": "prep_kampo_incense",
+        "label": "漢方安神香",
+        "category": "prep",
+        "price": 6000,
+        "dailyStock": 2,
+        "shopVenues": [
+          "neon_kampo_pharmacy",
+          "aroma_boutique"
+        ],
+        "effects": {
+          "turnBonus": 1,
+          "boostTags": [
+            "back_waist",
+            "glute_leg",
+            "gentle"
+          ]
+        }
+      },
+      {
+        "id": "prep_warming_balm",
+        "label": "深層熱感膏",
+        "category": "prep",
+        "price": 3800,
+        "dailyStock": 2,
+        "shopVenues": [
+          "shibuya_gym",
+          "canal_sento",
+          "cbd_baize_clinic"
+        ],
+        "effects": {
+          "boostTags": [
+            "neck_shoulder",
+            "acupressure",
+            "deep_knead"
+          ],
+          "tipBonus": 3000
+        }
+      },
+      {
+        "id": "impl_velvet_cuff",
+        "label": "絲絨束腕帶",
+        "category": "implement",
+        "price": 18000,
+        "dailyStock": 1,
+        "shopVenues": [
+          "ginza_fetish_boutique"
+        ],
+        "effects": {
+          "grantsEdge": true,
+          "boostTags": [
+            "firm_lead",
+            "edging"
+          ]
+        }
+      },
+      {
+        "id": "impl_silicone_sleeve",
+        "label": "親膚律動套",
+        "category": "implement",
+        "price": 0,
+        "dailyStock": 0,
+        "shopVenues": [],
+        "effects": {
+          "boostTags": [
+            "implement_aid",
+            "hand_work"
+          ]
+        }
+      },
+      {
+        "id": "impl_anatomical_probe",
+        "label": "曲線按摩器",
+        "category": "implement",
+        "price": 0,
+        "dailyStock": 0,
+        "shopVenues": [],
+        "effects": {
+          "boostTags": [
+            "implement_aid",
+            "posterior"
+          ]
+        }
+      },
+      {
+        "id": "key_spa_deed",
+        "label": "凪店鋪契據",
+        "category": "key",
+        "price": 0,
+        "dailyStock": 0,
+        "shopVenues": []
+      }
     ]
   },
   "quests": {
@@ -405,9 +1263,16 @@
         "phase": "opening",
         "minDay": 1,
         "venueId": "ginza_boss_loft",
-        "label": "?????????????",
-        "requirements": [{ "metric": "loftSettledAndHqInspected", "min": 1 }],
-        "rewards": { "cash": 5000 }
+        "label": "安頓閣樓巡店",
+        "requirements": [
+          {
+            "metric": "loftSettledAndHqInspected",
+            "min": 1
+          }
+        ],
+        "rewards": {
+          "cash": 5000
+        }
       },
       {
         "id": "quest_restore_basic_room",
@@ -415,9 +1280,16 @@
         "phase": "opening",
         "minDay": 2,
         "venueId": "spa_hq",
-        "label": "?????????�????",
-        "requirements": [{ "metric": "unlockedTreatmentFamiliesCount", "min": 1 }],
-        "rewards": { "reputation": 2 }
+        "label": "啟用標準調理室",
+        "requirements": [
+          {
+            "metric": "unlockedTreatmentFamiliesCount",
+            "min": 1
+          }
+        ],
+        "rewards": {
+          "reputation": 2
+        }
       },
       {
         "id": "quest_first_booked_session",
@@ -425,9 +1297,17 @@
         "phase": "act1",
         "minDay": 5,
         "venueId": "spa_hq",
-        "label": "???????????",
-        "requirements": [{ "metric": "bookedSessionsCompleted", "min": 1 }],
-        "rewards": { "cash": 10000, "reputation": 2 }
+        "label": "完成首筆預約單",
+        "requirements": [
+          {
+            "metric": "bookedSessionsCompleted",
+            "min": 1
+          }
+        ],
+        "rewards": {
+          "cash": 10000,
+          "reputation": 2
+        }
       },
       {
         "id": "quest_expand_second_room",
@@ -435,9 +1315,16 @@
         "phase": "act1",
         "minDay": 20,
         "venueId": "spa_hq",
-        "label": "???????????",
-        "requirements": [{ "metric": "unlockedTreatmentFamiliesCount", "min": 2 }],
-        "rewards": { "reputation": 4 }
+        "label": "擴建第二機能房",
+        "requirements": [
+          {
+            "metric": "unlockedTreatmentFamiliesCount",
+            "min": 2
+          }
+        ],
+        "rewards": {
+          "reputation": 4
+        }
       },
       {
         "id": "quest_redeem_debt_tranche_1",
@@ -445,9 +1332,16 @@
         "phase": "long_arc",
         "minDay": 60,
         "venueId": "spa_hq",
-        "label": "???????????",
-        "requirements": [{ "metric": "debtTrancheStage", "min": 1 }],
-        "rewards": { "reputation": 6 }
+        "label": "達成首階贖回",
+        "requirements": [
+          {
+            "metric": "debtTrancheStage",
+            "min": 1
+          }
+        ],
+        "rewards": {
+          "reputation": 6
+        }
       },
       {
         "id": "quest_full_debt_redemption",
@@ -455,14 +1349,677 @@
         "phase": "long_arc",
         "minDay": 180,
         "venueId": "spa_hq",
-        "label": "??????????�????",
-        "requirements": [{ "metric": "debtTrancheStage", "min": 3 }],
-        "rewards": { "reputation": 15 }
+        "label": "贖回自由合約",
+        "requirements": [
+          {
+            "metric": "debtTrancheStage",
+            "min": 3
+          }
+        ],
+        "rewards": {
+          "reputation": 15
+        }
       }
     ],
     "sideGoals": [
-      { "id": "goal_network_builder", "kind": "side", "label": "?????????", "requirements": [{ "metric": "metNamedCount", "min": 10 }], "rewards": { "cash": 15000, "reputation": 3, "statXp": { "stat": "talk", "xp": 3 } } },
-      { "id": "goal_multi_specialty", "kind": "side", "label": "???????????", "requirements": [{ "metric": "unlockedTreatmentFamiliesCount", "min": 3 }], "rewards": { "cash": 30000, "reputation": 5, "statXp": { "stat": "tech", "xp": 3 } } }
+      {
+        "id": "goal_network_builder",
+        "kind": "side",
+        "label": "結識十位圈內人",
+        "requirements": [
+          {
+            "metric": "metNamedCount",
+            "min": 10
+          }
+        ],
+        "rewards": {
+          "cash": 15000,
+          "reputation": 3,
+          "statXp": {
+            "stat": "talk",
+            "xp": 3
+          }
+        }
+      },
+      {
+        "id": "goal_multi_specialty",
+        "kind": "side",
+        "label": "精通三大流派房",
+        "requirements": [
+          {
+            "metric": "unlockedTreatmentFamiliesCount",
+            "min": 3
+          }
+        ],
+        "rewards": {
+          "cash": 30000,
+          "reputation": 5,
+          "statXp": {
+            "stat": "tech",
+            "xp": 3
+          }
+        }
+      },
+      {
+        "id": "goal_first_career_hired",
+        "kind": "side",
+        "label": "應聘首份外場職",
+        "requirements": [
+          {
+            "metric": "hiredCareersCount",
+            "min": 1
+          }
+        ],
+        "rewards": {
+          "cash": 8000,
+          "reputation": 2
+        }
+      },
+      {
+        "id": "goal_dual_hustle",
+        "kind": "side",
+        "label": "雙棲兼差打工王",
+        "requirements": [
+          {
+            "metric": "hiredCareersCount",
+            "min": 2
+          }
+        ],
+        "rewards": {
+          "cash": 15000,
+          "reputation": 3,
+          "statXp": {
+            "stat": "dom",
+            "xp": 2
+          }
+        }
+      },
+      {
+        "id": "goal_fame_2star",
+        "kind": "side",
+        "label": "晉升二星新銳榜",
+        "requirements": [
+          {
+            "metric": "fameTier",
+            "min": 2
+          }
+        ],
+        "rewards": {
+          "cash": 20000,
+          "reputation": 4,
+          "statXp": {
+            "stat": "talk",
+            "xp": 2
+          }
+        }
+      },
+      {
+        "id": "goal_first_agency_bounty",
+        "kind": "side",
+        "label": "完成公會懸賞單",
+        "requirements": [
+          {
+            "metric": "agencyBountiesCompleted",
+            "min": 1
+          }
+        ],
+        "rewards": {
+          "cash": 25000,
+          "reputation": 4
+        }
+      },
+      {
+        "id": "goal_open_private_studio",
+        "kind": "side",
+        "label": "擴建私人工作室",
+        "requirements": [
+          {
+            "metric": "unlockedStudioRoomsCount",
+            "min": 1
+          }
+        ],
+        "rewards": {
+          "cash": 35000,
+          "reputation": 6,
+          "statXp": {
+            "stat": "tech",
+            "xp": 3
+          }
+        }
+      }
+    ]
+  },
+  "careerModules": {
+    "allowConcurrentJobs": true,
+    "starterInterviewUnlockedVenues": [
+      "canal_sento",
+      "shibuya_gym",
+      "underground_darkroom"
+    ],
+    "catalog": [
+      {
+        "id": "bodywork_therapist",
+        "label": "駐點調理師",
+        "shortLabel": "調理師",
+        "hiringVenueId": "canal_sento",
+        "privateStudioRoomId": "studio_room_bodywork",
+        "primaryStat": "tech",
+        "secondaryStat": "talk",
+        "interviewDifficulty": "easy",
+        "shiftDurationMinutes": 60,
+        "maxTurns": 5,
+        "venueShareRatio": 0.72,
+        "studioShareRatio": 1.0,
+        "basePayoutRange": [
+          10000,
+          16000
+        ],
+        "energyCost": 10,
+        "hygieneCost": 12,
+        "tensionDelta": 8,
+        "physiqueDelta": {
+          "muscleDelta": 0.5,
+          "fatDelta": -0.5
+        },
+        "preferredBodyIds": [
+          "B_05",
+          "C_05",
+          "A_02"
+        ],
+        "actions": [
+          {
+            "id": "sento_steam_compress",
+            "label": "熱敷開背",
+            "tier": "basic",
+            "stat": "tech",
+            "tags": [
+              "back_waist",
+              "warm_soak"
+            ],
+            "defenseRelax": 2,
+            "arousalDelta": 1,
+            "grantsCombo": true
+          },
+          {
+            "id": "cedar_deep_knead",
+            "label": "檜木深推",
+            "tier": "basic",
+            "stat": "tech",
+            "tags": [
+              "neck_shoulder",
+              "deep_knead"
+            ],
+            "defenseRelax": 1,
+            "arousalDelta": 2
+          },
+          {
+            "id": "groin_lymph_glide",
+            "label": "鼠蹊引流",
+            "tier": "intimate",
+            "stat": "tech",
+            "tags": [
+              "inner_thigh",
+              "oil_glide"
+            ],
+            "defenseRelax": 0,
+            "arousalDelta": 3,
+            "consumesCombo": true
+          },
+          {
+            "id": "breath_sync_hold",
+            "label": "吐納寸止",
+            "tier": "intimate",
+            "stat": "talk",
+            "tags": [
+              "ear_nape",
+              "edging"
+            ],
+            "defenseRelax": 0,
+            "arousalDelta": -1,
+            "grantsCombo": true,
+            "triggersDiceCheck": true
+          }
+        ]
+      },
+      {
+        "id": "fitness_coach",
+        "label": "貼身健身私教",
+        "shortLabel": "健身私教",
+        "hiringVenueId": "shibuya_gym",
+        "privateStudioRoomId": "studio_room_pt",
+        "primaryStat": "dom",
+        "secondaryStat": "tech",
+        "interviewDifficulty": "normal",
+        "shiftDurationMinutes": 60,
+        "maxTurns": 5,
+        "venueShareRatio": 0.75,
+        "studioShareRatio": 1.0,
+        "basePayoutRange": [
+          11000,
+          17500
+        ],
+        "energyCost": 14,
+        "hygieneCost": 18,
+        "tensionDelta": 10,
+        "physiqueDelta": {
+          "muscleDelta": 3.0,
+          "fatDelta": -1.5
+        },
+        "preferredBodyIds": [
+          "B_05",
+          "B_08",
+          "C_05"
+        ],
+        "actions": [
+          {
+            "id": "bench_close_spot",
+            "label": "貼身護槓",
+            "tier": "basic",
+            "stat": "dom",
+            "tags": [
+              "chest_point",
+              "firm_lead"
+            ],
+            "defenseRelax": 1,
+            "arousalDelta": 2,
+            "grantsCombo": true
+          },
+          {
+            "id": "pelvic_form_lock",
+            "label": "骨盆矯正",
+            "tier": "basic",
+            "stat": "tech",
+            "tags": [
+              "glute_leg",
+              "deep_knead"
+            ],
+            "defenseRelax": 2,
+            "arousalDelta": 1
+          },
+          {
+            "id": "forced_rep_command",
+            "label": "力竭強推",
+            "tier": "intimate",
+            "stat": "dom",
+            "tags": [
+              "intense",
+              "firm_lead"
+            ],
+            "defenseRelax": 0,
+            "arousalDelta": 3,
+            "triggersDiceCheck": true
+          },
+          {
+            "id": "duo_fascia_press",
+            "label": "雙人壓筋",
+            "tier": "intimate",
+            "stat": "tech",
+            "tags": [
+              "inner_thigh",
+              "close_friction"
+            ],
+            "defenseRelax": 1,
+            "arousalDelta": 2,
+            "consumesCombo": true
+          }
+        ]
+      },
+      {
+        "id": "gogo_dancer",
+        "label": "午夜舞台舞者",
+        "shortLabel": "夜場舞者",
+        "hiringVenueId": "underground_darkroom",
+        "privateStudioRoomId": "studio_room_vip_lounge",
+        "primaryStat": "dom",
+        "secondaryStat": "talk",
+        "interviewDifficulty": "normal",
+        "shiftDurationMinutes": 75,
+        "maxTurns": 4,
+        "venueShareRatio": 0.7,
+        "studioShareRatio": 1.0,
+        "basePayoutRange": [
+          12000,
+          22000
+        ],
+        "energyCost": 16,
+        "hygieneCost": 20,
+        "tensionDelta": 18,
+        "physiqueDelta": {
+          "muscleDelta": 1.0,
+          "fatDelta": -2.5
+        },
+        "preferredBodyIds": [
+          "B_08",
+          "A_02",
+          "C_09"
+        ],
+        "actions": [
+          {
+            "id": "spotlight_line_flex",
+            "label": "聚光展肌",
+            "tier": "basic",
+            "stat": "tech",
+            "tags": [
+              "chest_point",
+              "intense"
+            ],
+            "defenseRelax": 2,
+            "arousalDelta": 2,
+            "grantsCombo": true
+          },
+          {
+            "id": "vip_gaze_snare",
+            "label": "眼神鎖定",
+            "tier": "basic",
+            "stat": "dom",
+            "tags": [
+              "ear_nape",
+              "edging"
+            ],
+            "defenseRelax": 1,
+            "arousalDelta": 2,
+            "triggersDiceCheck": true
+          },
+          {
+            "id": "stage_edge_waist_tip",
+            "label": "台邊貼賞",
+            "tier": "intimate",
+            "stat": "talk",
+            "tags": [
+              "close_friction",
+              "edging"
+            ],
+            "defenseRelax": 0,
+            "arousalDelta": 3,
+            "consumesCombo": true
+          },
+          {
+            "id": "drenched_pose_finale",
+            "label": "濕身壓軸",
+            "tier": "intimate",
+            "stat": "dom",
+            "tags": [
+              "warm_soak",
+              "firm_lead"
+            ],
+            "defenseRelax": 0,
+            "arousalDelta": 3,
+            "triggersDiceCheck": true
+          }
+        ]
+      }
+    ]
+  },
+  "agencyAndFame": {
+    "hubVenueId": "ginza_lounge",
+    "weeklyBountySlots": 3,
+    "photoshootCost": 6000,
+    "photoshootDurationMinutes": 45,
+    "photoshootFameGain": 6,
+    "fameTiers": [
+      {
+        "tier": 1,
+        "minPoints": 0,
+        "label": "見習門生"
+      },
+      {
+        "tier": 2,
+        "minPoints": 18,
+        "label": "新銳指名"
+      },
+      {
+        "tier": 3,
+        "minPoints": 45,
+        "label": "圈內紅牌"
+      },
+      {
+        "tier": 4,
+        "minPoints": 85,
+        "label": "首席王牌"
+      },
+      {
+        "tier": 5,
+        "minPoints": 140,
+        "label": "都會傳奇"
+      }
+    ],
+    "famePerks": [
+      {
+        "id": "perk_tip_magnet",
+        "label": "小費磁鐵",
+        "minFameTier": 2,
+        "costPoints": 0,
+        "effect": "gig_tip_mult_1_25"
+      },
+      {
+        "id": "perk_iron_stamina",
+        "label": "耐力調息",
+        "minFameTier": 2,
+        "costPoints": 0,
+        "effect": "gig_energy_save_25"
+      },
+      {
+        "id": "perk_velvet_aura",
+        "label": "破防氣場",
+        "minFameTier": 3,
+        "costPoints": 0,
+        "effect": "gig_initial_defense_minus_1"
+      },
+      {
+        "id": "perk_vip_pass",
+        "label": "黑卡引薦",
+        "minFameTier": 4,
+        "costPoints": 0,
+        "effect": "unlock_gated_club_network"
+      },
+      {
+        "id": "perk_studio_crown",
+        "label": "私宅名匠",
+        "minFameTier": 5,
+        "costPoints": 0,
+        "effect": "studio_payout_mult_1_30"
+      }
+    ],
+    "bountyPool": [
+      {
+        "id": "bounty_slender_companionship",
+        "label": "指名纖薄少年感調律",
+        "careerId": "bodywork_therapist",
+        "preferredBodyIds": [
+          "A_02",
+          "B_05"
+        ],
+        "minFameTier": 1,
+        "rewardCash": 28000,
+        "rewardFame": 8
+      },
+      {
+        "id": "bounty_exec_pt_spotter",
+        "label": "高管閉門重訓護槓",
+        "careerId": "fitness_coach",
+        "preferredBodyIds": [
+          "B_05",
+          "B_08"
+        ],
+        "minFameTier": 1,
+        "rewardCash": 32000,
+        "rewardFame": 9
+      },
+      {
+        "id": "bounty_neon_muscle_stage",
+        "label": "午夜重肌主題壓軸秀",
+        "careerId": "gogo_dancer",
+        "preferredBodyIds": [
+          "B_08",
+          "C_05"
+        ],
+        "minFameTier": 1,
+        "rewardCash": 36000,
+        "rewardFame": 10
+      },
+      {
+        "id": "bounty_bear_warm_relief",
+        "label": "厚實壯熊系深層釋壓",
+        "careerId": "bodywork_therapist",
+        "preferredBodyIds": [
+          "C_05",
+          "C_09"
+        ],
+        "minFameTier": 2,
+        "rewardCash": 42000,
+        "rewardFame": 12
+      },
+      {
+        "id": "bounty_soft_touch_session",
+        "label": "溫潤肉感私密伴護",
+        "careerId": "bodywork_therapist",
+        "preferredBodyIds": [
+          "C_02",
+          "C_05"
+        ],
+        "minFameTier": 2,
+        "rewardCash": 38000,
+        "rewardFame": 11
+      },
+      {
+        "id": "bounty_athlete_peak_camp",
+        "label": "賽前極限體能突破課",
+        "careerId": "fitness_coach",
+        "preferredBodyIds": [
+          "B_08",
+          "C_09"
+        ],
+        "minFameTier": 3,
+        "rewardCash": 52000,
+        "rewardFame": 15
+      }
+    ]
+  },
+  "protagonistPhysique": {
+    "initialMuscleMass": 48,
+    "initialBodyFat": 28,
+    "masterAnchorBodyId": "B_05",
+    "muscleThresholds": {
+      "mid": 35,
+      "high": 70
+    },
+    "fatThresholdThick": 45,
+    "archetypes": [
+      {
+        "id": "phys_slender_lean",
+        "muscleBand": "low",
+        "fatBand": "lean",
+        "bodyId": "A_02",
+        "label": "纖薄少年"
+      },
+      {
+        "id": "phys_athletic_std",
+        "muscleBand": "mid",
+        "fatBand": "lean",
+        "bodyId": "B_05",
+        "label": "精實教練"
+      },
+      {
+        "id": "phys_muscular_cut",
+        "muscleBand": "high",
+        "fatBand": "lean",
+        "bodyId": "B_08",
+        "label": "乾刻巨肌"
+      },
+      {
+        "id": "phys_soft_fair",
+        "muscleBand": "low",
+        "fatBand": "thick",
+        "bodyId": "C_02",
+        "label": "白淨微肉"
+      },
+      {
+        "id": "phys_solid_thick",
+        "muscleBand": "mid",
+        "fatBand": "thick",
+        "bodyId": "C_05",
+        "label": "厚實脂包"
+      },
+      {
+        "id": "phys_heavy_bear",
+        "muscleBand": "high",
+        "fatBand": "thick",
+        "bodyId": "C_09",
+        "label": "重磅壯熊"
+      }
+    ],
+    "trainingModes": {
+      "weights": {
+        "durationMinutes": 45,
+        "energyCost": 14,
+        "hygieneCost": 15,
+        "muscleDelta": 6.0,
+        "fatDelta": -1.5,
+        "statXp": {
+          "stat": "dom",
+          "xp": 1
+        }
+      },
+      "cardio": {
+        "durationMinutes": 45,
+        "energyCost": 12,
+        "hygieneCost": 16,
+        "muscleDelta": -1.0,
+        "fatDelta": -6.0,
+        "statXp": {
+          "stat": "tech",
+          "xp": 1
+        }
+      },
+      "sculpt_stretch": {
+        "durationMinutes": 30,
+        "energyCost": 6,
+        "hygieneCost": 6,
+        "muscleDelta": -3.5,
+        "fatDelta": -2.0,
+        "statXp": {
+          "stat": "talk",
+          "xp": 1
+        }
+      }
+    },
+    "mealFatDeltas": {
+      "hqMeal": 2.0,
+      "cafeMeal": 1.0,
+      "sentoBathAndMeal": 3.5,
+      "loungeMeal": 4.5
+    }
+  },
+  "personalStudio": {
+    "hostVenueIds": [
+      "ginza_boss_loft",
+      "spa_hq"
+    ],
+    "rooms": [
+      {
+        "id": "studio_room_bodywork",
+        "label": "私人精油暗室",
+        "linkedCareerId": "bodywork_therapist",
+        "cost": 120000,
+        "minFameTier": 2,
+        "repBonus": 4
+      },
+      {
+        "id": "studio_room_pt",
+        "label": "閉門重訓私教室",
+        "linkedCareerId": "fitness_coach",
+        "cost": 150000,
+        "minFameTier": 2,
+        "repBonus": 5
+      },
+      {
+        "id": "studio_room_vip_lounge",
+        "label": "深夜VIP招待房",
+        "linkedCareerId": "gogo_dancer",
+        "cost": 220000,
+        "minFameTier": 3,
+        "repBonus": 6
+      }
     ]
   }
 }
