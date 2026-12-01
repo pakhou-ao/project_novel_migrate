@@ -25,8 +25,8 @@
       "entry": "tools/drive-hub/index.mjs",
       "description": "Google Drive Desktop bidirectional sync hub with isolated 00_smoke_temp/ support",
       "usage": "npm run tool -- drive <bind|status|push-review|clean-smoke|pack-gemini|pull-inbox>",
-      "sha256": "e0ee6ef205f5e001934e8a93e915351ffc87f2cfab7afff70a46448096d2577b",
-      "updatedAt": "2026-11-30T13:20:47.965Z"
+      "sha256": "e868208cfa168d6f88ef38fdf3b227e5e5554f313053ea80bad7415794eef578",
+      "updatedAt": "2026-12-01T05:14:44.843Z"
     },
     {
       "id": "board",
@@ -106,8 +106,8 @@
       "entry": "tools/gemini-lane/index.mjs",
       "description": "Multi-lane Gemini Web context packer, conflict-safe packet applier, undo manager, and budget-capped local API runner",
       "usage": "npm run tool -- gemini-lane <sync-packs|apply|watch|undo|self-test>",
-      "sha256": "38c52cb5219b1daaba96c210fd36a37898654ab260c90fc504dfa01df39bfbfa",
-      "updatedAt": "2026-12-01T04:53:06.154Z"
+      "sha256": "0ecda09ef0df1abdad5d5c6332554536be78fb361163aabe9a7a0b47cca1280c",
+      "updatedAt": "2026-12-01T05:15:04.620Z"
     }
   ]
 }

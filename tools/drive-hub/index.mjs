@@ -9,10 +9,9 @@ const __filename = fileURLToPath(import.meta.url);
 const HUB_SUBDIRS = [
   "00_smoke_temp",
   "01_mobile_review",
-  "02_to_gemini_web",
   "03_from_gemini_web",
   "04_flow_exchange",
-  "99_processed_archive",
+  "05_art_vault",
 ];
 const NSFW_PATH_GUARD = /(^|[\\/._-])(vault|nsfw|r18|nude)([\\/._-]|$)|\.bin$/i;
 
@@ -233,7 +232,9 @@ function cmdPullInbox(flags) {
 
   const { root, mode } = resolveActiveHubRoot();
   const inboxDir = path.join(root, "03_from_gemini_web");
-  const archiveDir = path.join(root, "99_processed_archive");
+  const archiveDir = path.join(WORKSPACE_ROOT, "logs", "lane-archive");
+  fs.mkdirSync(inboxDir, { recursive: true });
+  fs.mkdirSync(archiveDir, { recursive: true });
   const entries = fs.readdirSync(inboxDir, { withFileTypes: true }).filter((e) => e.isFile());
 
   if (!entries.length) {
@@ -276,7 +277,8 @@ function cmdPullInbox(flags) {
     }
 
     const archivedPath = path.join(archiveDir, `${stamp()}_${entry.name}`);
-    fs.renameSync(srcPath, archivedPath);
+    fs.copyFileSync(srcPath, archivedPath);
+    fs.rmSync(srcPath, { force: true });
   }
 
   const cfg = loadWorkspaceConfig();
@@ -290,6 +292,70 @@ function cmdPullInbox(flags) {
     metrics: { mode, importedCount: imported.length, hashes: imported.map((p) => sha256File(p)) },
   });
   console.log(`[drive pull-inbox] Pulled ${imported.length} item(s) -> ${destDir}`);
+}
+
+function walkArtFiles(absDir, relPrefix) {
+  const found = [];
+  if (!fs.existsSync(absDir)) return found;
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    const abs = path.join(absDir, entry.name);
+    const rel = path.posix.join(relPrefix, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...walkArtFiles(abs, rel));
+    } else if (entry.isFile()) {
+      if (NSFW_PATH_GUARD.test(abs)) continue;
+      found.push({ abs, rel });
+    }
+  }
+  return found;
+}
+
+function cmdSyncArt() {
+  const { root, mode } = resolveActiveHubRoot();
+  const vaultRoot = path.join(root, "05_art_vault");
+  fs.mkdirSync(vaultRoot, { recursive: true });
+
+  const artDirs = ["characters", "game", "scenes", "items"];
+  const candidates = [];
+  for (const sub of artDirs) {
+    candidates.push(...walkArtFiles(path.join(WORKSPACE_ROOT, "public", sub), sub));
+  }
+
+  let copied = 0;
+  let skipped = 0;
+  const syncedOutputs = [];
+  for (const item of candidates) {
+    const dest = path.join(vaultRoot, item.rel);
+    const srcStat = fs.statSync(item.abs);
+    if (fs.existsSync(dest)) {
+      const dstStat = fs.statSync(dest);
+      if (dstStat.size === srcStat.size && Math.abs(dstStat.mtimeMs - srcStat.mtimeMs) < 2000) {
+        skipped++;
+        continue;
+      }
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(item.abs, dest);
+    try {
+      fs.utimesSync(dest, srcStat.atime, srcStat.mtime);
+    } catch {
+      // Ignore utimes restriction on virtual Drive mounts
+    }
+    copied++;
+    syncedOutputs.push(dest);
+  }
+
+  const cfg = loadWorkspaceConfig();
+  writeReceipt({
+    outDir: cfg.resolvedPaths.logs,
+    jobId: `drive-sync-art-${stamp()}`,
+    toolId: "drive",
+    entryPath: __filename,
+    inputs: candidates.map((c) => c.abs),
+    outputs: syncedOutputs,
+    metrics: { mode, totalScanned: candidates.length, copied, skipped, vaultRoot },
+  });
+  console.log(`[drive sync-art] Scanned ${candidates.length} file(s): ${copied} copied/updated, ${skipped} unchanged -> ${vaultRoot}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
@@ -315,8 +381,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename
     case "pull-inbox":
       cmdPullInbox(flags);
       break;
+    case "sync-art":
+      cmdSyncArt();
+      break;
     default:
-      console.log("Usage: npm run tool -- drive <bind|status|push-review|pack-gemini|pull-inbox> [options]");
+      console.log("Usage: npm run tool -- drive <bind|status|push-review|clean-smoke|pack-gemini|pull-inbox|sync-art> [options]");
       break;
   }
 }

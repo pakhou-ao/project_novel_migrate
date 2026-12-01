@@ -47,6 +47,9 @@ const STRIPPED_CHILD_ENV_KEYS = [
 
 const STATE_PATH = path.join(WORKSPACE_ROOT, "logs", "gemini-lane-state.json");
 const BACKUPS_DIR = path.join(WORKSPACE_ROOT, "logs", "gemini-backups");
+const WATCH_LOCK_PATH = path.join(WORKSPACE_ROOT, "logs", "gemini-watch.lock.json");
+const LAST_QA_REPORT_PATH = path.join(WORKSPACE_ROOT, "logs", "LAST_QA_REPORT.md");
+const LANE_ARCHIVE_DIR = path.join(WORKSPACE_ROOT, "logs", "lane-archive");
 
 function stamp() {
   return new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "").replace("T", "-");
@@ -211,10 +214,9 @@ function resolveHubRootWithOverride(flags) {
     for (const sub of [
       "00_smoke_temp",
       "01_mobile_review",
-      "02_to_gemini_web",
       "03_from_gemini_web",
       "04_flow_exchange",
-      "99_processed_archive",
+      "05_art_vault",
     ]) {
       fs.mkdirSync(path.join(root, sub), { recursive: true });
     }
@@ -1139,11 +1141,24 @@ function runQaChecks(targetRoot = WORKSPACE_ROOT) {
   return { ts: new Date().toISOString(), ok: allOk, checks };
 }
 
-function planPacketOperations(packet, targetRoot) {
+function writeLocalQaReport(state, hubRoot) {
+  fs.mkdirSync(path.dirname(LAST_QA_REPORT_PATH), { recursive: true });
+  fs.writeFileSync(LAST_QA_REPORT_PATH, redactSecrets(renderLiveStatusPack(state, hubRoot)), "utf8");
+}
+
+function finalizePostApplySync(state, hubRoot, flags) {
+  writeLocalQaReport(state, hubRoot);
+  if (flags["sync-packs"] && !flags["no-resync"]) {
+    cmdSyncPacks(flags);
+  }
+}
+
+function planPacketOperations(packet, targetRoot, { pathsOnly = false } = {}) {
   const packetId = String(packet.packetId || `pkt_${stamp()}`).replace(/[^a-zA-Z0-9_-]/g, "_");
   const lane = String(packet.lane || "general").replace(/[^a-zA-Z0-9_-]/g, "_");
   const writes = Array.isArray(packet.writes) ? packet.writes : [];
   const jsonMerges = Array.isArray(packet.jsonMerges) ? packet.jsonMerges : [];
+  const patches = Array.isArray(packet.patches) ? packet.patches : [];
   const jobs = Array.isArray(packet.jobs) ? packet.jobs : [];
 
   const plannedWrites = [];
@@ -1151,7 +1166,7 @@ function planPacketOperations(packet, targetRoot) {
     const chk = validateWorkspaceRelPath(w?.path, "write", targetRoot);
     if (!chk.ok) throw new Error(chk.reason);
     if (typeof w.content !== "string") throw new Error(`Missing string content for '${chk.rel}'`);
-    if (typeof w.baseSha256 === "string" && w.baseSha256.trim()) {
+    if (!pathsOnly && typeof w.baseSha256 === "string" && w.baseSha256.trim()) {
       if (!fs.existsSync(chk.abs)) {
         return { conflict: { status: "CONFLICT_STALE_BASE", packetId, lane, reason: `Expected existing file '${chk.rel}' (baseSha256 provided) but file is missing.` } };
       }
@@ -1174,7 +1189,7 @@ function planPacketOperations(packet, targetRoot) {
   for (const m of jsonMerges) {
     const chk = validateWorkspaceRelPath(m?.path, "write", targetRoot);
     if (!chk.ok) throw new Error(chk.reason);
-    if (typeof m.baseSha256 === "string" && m.baseSha256.trim()) {
+    if (!pathsOnly && typeof m.baseSha256 === "string" && m.baseSha256.trim()) {
       if (!fs.existsSync(chk.abs)) {
         return { conflict: { status: "CONFLICT_STALE_BASE", packetId, lane, reason: `Expected existing JSON '${chk.rel}' but file is missing.` } };
       }
@@ -1193,11 +1208,63 @@ function planPacketOperations(packet, targetRoot) {
     plannedMerges.push({ ...chk, pointer: m.pointer, value: m.value });
   }
 
-  const touched = [...new Set([...plannedWrites.map((w) => w.rel), ...plannedMerges.map((m) => m.rel)])];
-  return { packetId, lane, plannedWrites, plannedMerges, jobs, touched };
+  const plannedPatches = [];
+  for (const p of patches) {
+    const chk = validateWorkspaceRelPath(p?.path, "write", targetRoot);
+    if (!chk.ok) throw new Error(chk.reason);
+    const edits = Array.isArray(p.edits) ? p.edits : [];
+    if (!edits.length) throw new Error(`Patch for '${chk.rel}' requires a non-empty edits array`);
+    for (const e of edits) {
+      if (typeof e?.target !== "string" || !e.target.length || typeof e?.replacement !== "string") {
+        throw new Error(`Invalid patch edit entry for '${chk.rel}' (requires non-empty string target & string replacement)`);
+      }
+    }
+    if (!pathsOnly) {
+      if (!fs.existsSync(chk.abs)) {
+        return { conflict: { status: "CONFLICT_STALE_BASE", packetId, lane, reason: `Patch target file missing: '${chk.rel}'` } };
+      }
+      if (typeof p.baseSha256 === "string" && p.baseSha256.trim()) {
+        const curSha = sha256File(chk.abs);
+        if (curSha !== p.baseSha256.trim()) {
+          return {
+            conflict: {
+              status: "CONFLICT_STALE_BASE",
+              packetId,
+              lane,
+              reason: `SHA mismatch on '${chk.rel}': expected ${p.baseSha256.trim()}, current ${curSha}`,
+            },
+          };
+        }
+      }
+      let simulated = fs.readFileSync(chk.abs, "utf8");
+      for (const e of edits) {
+        if (!simulated.includes(e.target)) {
+          return {
+            conflict: {
+              status: "CONFLICT_STALE_BASE",
+              packetId,
+              lane,
+              reason: `Patch target snippet not found in '${chk.rel}': ${JSON.stringify(e.target.slice(0, 60))}`,
+            },
+          };
+        }
+        simulated = simulated.replace(e.target, e.replacement);
+      }
+    }
+    plannedPatches.push({ ...chk, edits });
+  }
+
+  const touched = [
+    ...new Set([
+      ...plannedWrites.map((w) => w.rel),
+      ...plannedMerges.map((m) => m.rel),
+      ...plannedPatches.map((p) => p.rel),
+    ]),
+  ];
+  return { packetId, lane, plannedWrites, plannedMerges, plannedPatches, jobs, touched };
 }
 
-async function applyPlannedOpsAndJobs({ plannedWrites, plannedMerges, jobs, targetRoot, flags, packetId, hubRoot, state }) {
+async function applyPlannedOpsAndJobs({ plannedWrites, plannedMerges, plannedPatches = [], jobs, targetRoot, flags, packetId, hubRoot, state }) {
   for (const w of plannedWrites) {
     fs.mkdirSync(path.dirname(w.abs), { recursive: true });
     fs.writeFileSync(w.abs, w.content, "utf8");
@@ -1210,6 +1277,13 @@ async function applyPlannedOpsAndJobs({ plannedWrites, plannedMerges, jobs, targ
     applyJsonPointerSet(baseObj, m.pointer, m.value);
     fs.mkdirSync(path.dirname(m.abs), { recursive: true });
     fs.writeFileSync(m.abs, JSON.stringify(baseObj, null, 2) + "\n", "utf8");
+  }
+  for (const p of plannedPatches) {
+    let content = fs.readFileSync(p.abs, "utf8");
+    for (const e of p.edits) {
+      content = content.replace(e.target, e.replacement);
+    }
+    fs.writeFileSync(p.abs, content, "utf8");
   }
 
   const jobResults = [];
@@ -1286,7 +1360,7 @@ function waitAndAutoMergePr({ prUrl, branchName, repoRoot }) {
 async function applySinglePacketLocalOnly({ packet, sourceLabel, flags, hubRoot, state }) {
   const plan = planPacketOperations(packet, WORKSPACE_ROOT);
   if (plan.conflict) return plan.conflict;
-  const { packetId, lane, plannedWrites, plannedMerges, jobs, touched } = plan;
+  const { packetId, lane, plannedWrites, plannedMerges, plannedPatches, jobs, touched } = plan;
 
   const backupEntries = [];
   for (const rel of touched) {
@@ -1310,6 +1384,7 @@ async function applySinglePacketLocalOnly({ packet, sourceLabel, flags, hubRoot,
   const jobResults = await applyPlannedOpsAndJobs({
     plannedWrites,
     plannedMerges,
+    plannedPatches,
     jobs,
     targetRoot: WORKSPACE_ROOT,
     flags,
@@ -1318,11 +1393,13 @@ async function applySinglePacketLocalOnly({ packet, sourceLabel, flags, hubRoot,
     state,
   });
 
+  let qaOk = true;
   if (!flags["skip-qa"]) {
     state.lastQa = runQaChecks(WORKSPACE_ROOT);
+    qaOk = state.lastQa.ok;
   }
 
-  const status = state.lastQa && !state.lastQa.ok ? "APPLIED_QA_FAIL" : "APPLIED_OK";
+  const status = qaOk ? "APPLIED_OK" : "APPLIED_QA_FAIL";
   state.history.push({ ts: new Date().toISOString(), packetId, lane, status, backupId, touched, jobResults });
   saveState(state);
 
@@ -1337,9 +1414,7 @@ async function applySinglePacketLocalOnly({ packet, sourceLabel, flags, hubRoot,
     metrics: { packetId, lane, backupId, touchedCount: touched.length, jobCount: jobs.length },
   });
 
-  if (!flags["no-resync"]) {
-    cmdSyncPacks(flags);
-  }
+  finalizePostApplySync(state, hubRoot, flags);
 
   return { status, packetId, lane, backupId, touched, jobResults };
 }
@@ -1350,7 +1425,7 @@ async function applySinglePacketWorktreePr({ packet, sourceLabel, flags, hubRoot
     : WORKSPACE_ROOT;
 
   // Validate path rules upfront before touching git worktrees
-  const preCheck = planPacketOperations({ ...packet, writes: (packet.writes || []).map((w) => ({ ...w, baseSha256: null })), jsonMerges: (packet.jsonMerges || []).map((m) => ({ ...m, baseSha256: null })) }, repoRoot);
+  const preCheck = planPacketOperations(packet, repoRoot, { pathsOnly: true });
   const { packetId, lane } = preCheck;
   const branchName = `lane/${packetId}`;
   const worktreeDir = path.join(repoRoot, "logs", "lane-worktrees", `${stamp()}_${packetId}`);
@@ -1370,10 +1445,11 @@ async function applySinglePacketWorktreePr({ packet, sourceLabel, flags, hubRoot
       return plan.conflict;
     }
 
-    const { plannedWrites, plannedMerges, jobs, touched } = plan;
+    const { plannedWrites, plannedMerges, plannedPatches, jobs, touched } = plan;
     const jobResults = await applyPlannedOpsAndJobs({
       plannedWrites,
       plannedMerges,
+      plannedPatches,
       jobs,
       targetRoot: worktreeDir,
       flags,
@@ -1398,7 +1474,7 @@ async function applySinglePacketWorktreePr({ packet, sourceLabel, flags, hubRoot
         jobResults,
       });
       saveState(state);
-      if (!flags["no-resync"]) cmdSyncPacks(flags);
+      finalizePostApplySync(state, hubRoot, flags);
       return { status: "QA_FAIL", packetId, lane, touched, reason: failReason, jobResults };
     }
 
@@ -1416,7 +1492,7 @@ async function applySinglePacketWorktreePr({ packet, sourceLabel, flags, hubRoot
         jobResults,
       });
       saveState(state);
-      if (!flags["no-resync"]) cmdSyncPacks(flags);
+      finalizePostApplySync(state, hubRoot, flags);
       return { status: "APPLIED_SANDBOX_ONLY", packetId, lane, touched, jobResults };
     }
 
@@ -1518,9 +1594,7 @@ async function applySinglePacketWorktreePr({ packet, sourceLabel, flags, hubRoot
       metrics: { packetId, lane, status: finalStatus, prUrl, touchedCount: touched.length, jobCount: jobs.length },
     });
 
-    if (!flags["no-resync"]) {
-      cmdSyncPacks(flags);
-    }
+    finalizePostApplySync(state, hubRoot, flags);
 
     return { status: finalStatus, packetId, lane, touched, prUrl, reason: extraReason, jobResults };
   } finally {
@@ -1607,9 +1681,14 @@ async function cmdApply(flags) {
   }
 
   const inboxDir = path.join(hubRoot, "03_from_gemini_web");
-  const archiveDir = path.join(hubRoot, "99_processed_archive");
+  const archiveDir = LANE_ARCHIVE_DIR;
   fs.mkdirSync(inboxDir, { recursive: true });
   fs.mkdirSync(archiveDir, { recursive: true });
+
+  const archiveInboxFile = (srcPath, destName) => {
+    fs.copyFileSync(srcPath, path.join(archiveDir, destName));
+    fs.rmSync(srcPath, { force: true });
+  };
 
   const entries = fs.readdirSync(inboxDir, { withFileTypes: true }).filter((e) => e.isFile()).sort((a, b) => a.name.localeCompare(b.name));
   if (!entries.length) {
@@ -1654,9 +1733,9 @@ async function cmdApply(flags) {
           touched: [],
         });
         saveState(state);
-        if (!flags["no-resync"]) cmdSyncPacks(flags);
+        finalizePostApplySync(state, hubRoot, flags);
       }
-      fs.renameSync(srcPath, path.join(archiveDir, `${prefix}${stamp()}_${entry.name}`));
+      archiveInboxFile(srcPath, `${prefix}${stamp()}_${entry.name}`);
       console.log(`[gemini-lane apply:drive] ${entry.name} (${res.packetId}) -> ${res.status}`, res.prUrl || res.reason || res.touched || "");
     } catch (err) {
       const errMsg = redactSecrets(err instanceof Error ? err.message : String(err));
@@ -1670,8 +1749,8 @@ async function cmdApply(flags) {
         touched: [],
       });
       saveState(state);
-      fs.renameSync(srcPath, path.join(archiveDir, `ERROR_${stamp()}_${entry.name}`));
-      if (!flags["no-resync"]) cmdSyncPacks(flags);
+      archiveInboxFile(srcPath, `ERROR_${stamp()}_${entry.name}`);
+      finalizePostApplySync(state, hubRoot, flags);
       process.exitCode = 1;
     }
   }
@@ -1716,23 +1795,77 @@ function cmdUndo(flags) {
     touched: (backup.entries || []).map((e) => e.rel),
   });
   saveState(state);
-  if (!flags["no-resync"]) cmdSyncPacks(flags);
+  finalizePostApplySync(state, resolveHubRootWithOverride(flags).root, flags);
   console.log(`[gemini-lane undo] Restored backup '${targetId}' (${backup.entries?.length || 0} file(s)).`);
+}
+
+function buildWatchForwardArgs(flags, { clipboard = false } = {}) {
+  const args = [__filename, "apply", "--quiet"];
+  if (clipboard) args.push("--clipboard");
+  for (const boolFlag of ["run-jobs", "allow-python", "skip-qa", "auto-merge", "local-only", "sync-packs", "no-resync"]) {
+    if (flags[boolFlag]) args.push(`--${boolFlag}`);
+  }
+  for (const valFlag of ["max-images", "max-text", "hub-root"]) {
+    if (typeof flags[valFlag] === "string" || typeof flags[valFlag] === "number") {
+      args.push(`--${valFlag}`, String(flags[valFlag]));
+    }
+  }
+  return args;
 }
 
 async function cmdWatch(flags) {
   const intervalMs = Math.max(1000, Number(flags.interval) || 3000);
   const { root } = resolveHubRootWithOverride(flags);
-  console.log(`[gemini-lane watch] Watching ${path.join(root, "03_from_gemini_web")}${flags.clipboard ? " + Windows Clipboard" : ""} every ${intervalMs}ms (Ctrl+C to stop)`);
+  fs.mkdirSync(path.dirname(WATCH_LOCK_PATH), { recursive: true });
+  fs.writeFileSync(
+    WATCH_LOCK_PATH,
+    JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }, null, 2) + "\n",
+    "utf8"
+  );
+  console.log(`[gemini-lane watch] PID ${process.pid} watching ${path.join(root, "03_from_gemini_web")}${flags.clipboard ? " + Windows Clipboard" : ""} every ${intervalMs}ms (hot-reload apply, Ctrl+C to stop)`);
 
   let busy = false;
   const tick = async () => {
     if (busy) return;
     busy = true;
     try {
-      await cmdApply({ ...flags, clipboard: false, quiet: true });
+      if (fs.existsSync(WATCH_LOCK_PATH)) {
+        try {
+          const lock = JSON.parse(fs.readFileSync(WATCH_LOCK_PATH, "utf8"));
+          if (lock?.pid && lock.pid !== process.pid) {
+            console.log(`[gemini-lane watch] Superseded by newer watcher PID ${lock.pid}; exiting.`);
+            process.exit(0);
+          }
+        } catch {
+          // Ignore transient lock read error
+        }
+      }
+
+      const inboxDir = path.join(root, "03_from_gemini_web");
+      const inboxHasWork =
+        fs.existsSync(inboxDir) &&
+        fs.readdirSync(inboxDir, { withFileTypes: true }).some((e) => e.isFile() && !e.name.startsWith("."));
+
+      if (inboxHasWork) {
+        spawnSync(process.execPath, buildWatchForwardArgs(flags, { clipboard: false }), {
+          cwd: WORKSPACE_ROOT,
+          stdio: "inherit",
+        });
+      }
+
       if (flags.clipboard) {
-        await cmdApply({ ...flags, clipboard: true, quiet: true });
+        const clip = spawnSync("powershell", ["-NoProfile", "-Command", "Get-Clipboard -Raw"], { encoding: "utf8" });
+        const rawClip = String(clip.stdout || "");
+        if (rawClip.includes("nagi_lane_packet_v1")) {
+          const clipHash = sha256Text(rawClip);
+          const state = loadState();
+          if (!state.appliedClipboardHashes.includes(clipHash)) {
+            spawnSync(process.execPath, buildWatchForwardArgs(flags, { clipboard: true }), {
+              cwd: WORKSPACE_ROOT,
+              stdio: "inherit",
+            });
+          }
+        }
       }
     } catch (err) {
       console.error(`[gemini-lane watch] Non-fatal tick error: ${redactSecrets(err instanceof Error ? err.message : String(err))}`);
@@ -1862,6 +1995,59 @@ async function cmdSelfTest() {
       throw new Error("Undo failed to remove newly created hello.txt");
     }
 
+    // 3b. Surgical patches + missing-target conflict guard
+    const patchTargetRel = "sandbox/_gemini_lane_selftest/patch_me.txt";
+    const patchTargetAbs = path.resolve(WORKSPACE_ROOT, patchTargetRel);
+    fs.writeFileSync(patchTargetAbs, "line1: alpha\nline2: beta\n", "utf8");
+    const patchSha = sha256File(patchTargetAbs);
+
+    const patchRes = await applySinglePacket({
+      rawText: JSON.stringify({
+        format: "nagi_lane_packet_v1",
+        packetId: "selftest_patch_03",
+        lane: "qa",
+        patches: [
+          {
+            path: patchTargetRel,
+            baseSha256: patchSha,
+            edits: [{ target: "line2: beta", replacement: "line2: gamma" }],
+          },
+        ],
+      }),
+      sourceLabel: "selftest_patch",
+      flags: { "hub-root": hubDir, "skip-qa": true, "no-resync": true, "local-only": true },
+      hubRoot: hubDir,
+      state,
+    });
+    if (patchRes.status !== "APPLIED_OK") {
+      throw new Error(`Expected APPLIED_OK for patches, got ${patchRes.status}`);
+    }
+    if (fs.readFileSync(patchTargetAbs, "utf8") !== "line1: alpha\nline2: gamma\n") {
+      throw new Error("Patch edit did not apply replacement cleanly");
+    }
+    fs.rmSync(path.join(BACKUPS_DIR, patchRes.backupId), { recursive: true, force: true });
+
+    const missingPatchRes = await applySinglePacket({
+      rawText: JSON.stringify({
+        format: "nagi_lane_packet_v1",
+        packetId: "selftest_patch_miss_04",
+        lane: "qa",
+        patches: [
+          {
+            path: patchTargetRel,
+            edits: [{ target: "nonexistent_snippet", replacement: "x" }],
+          },
+        ],
+      }),
+      sourceLabel: "selftest_patch_miss",
+      flags: { "hub-root": hubDir, "skip-qa": true, "no-resync": true, "local-only": true },
+      hubRoot: hubDir,
+      state,
+    });
+    if (missingPatchRes.status !== "CONFLICT_STALE_BASE") {
+      throw new Error(`Expected CONFLICT_STALE_BASE for missing patch target, got ${missingPatchRes.status}`);
+    }
+
     // 4. Budget cap guard check (99 image tasks rejected before network)
     const budgetSpecRel = "sandbox/_gemini_lane_selftest/too_many.json";
     fs.writeFileSync(
@@ -1930,7 +2116,7 @@ async function cmdSelfTest() {
         writes: [{ path: "src/core/broken_selftest.ts", content: "export const bad: number = 'not_a_number';\n" }],
       }),
       sourceLabel: "selftest_qafail",
-      flags: { "hub-root": hubDir, "repo-root": cloneDir, "no-pr": true },
+      flags: { "hub-root": hubDir, "repo-root": cloneDir, "no-pr": true, "sync-packs": true },
       hubRoot: hubDir,
       state,
     });
@@ -1975,7 +2161,7 @@ async function cmdSelfTest() {
     }
 
     console.log(
-      "[gemini-lane self-test] PASS (packs=6, guards=ok, conflict-lock=ok, undo=ok, api-budget-cap=ok, worktree-rollback=ok, worktree-branch=ok)"
+      "[gemini-lane self-test] PASS (packs=6, guards=ok, patches=ok, conflict-lock=ok, undo=ok, api-budget-cap=ok, worktree-rollback=ok, worktree-branch=ok)"
     );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -2007,7 +2193,7 @@ switch (action) {
     break;
   default:
     console.log(
-      "Usage: npm run tool -- gemini-lane <sync-packs|apply|watch|undo|self-test> [--file <p>] [--clipboard] [--auto-merge] [--local-only] [--run-jobs] [--allow-python] [--skip-qa] [--focus <slug> --files <a,b>]"
+      "Usage: npm run tool -- gemini-lane <sync-packs|apply|watch|undo|self-test> [--file <p>] [--clipboard] [--auto-merge] [--sync-packs] [--local-only] [--run-jobs] [--allow-python] [--skip-qa] [--focus <slug> --files <a,b>]"
     );
     break;
 }
