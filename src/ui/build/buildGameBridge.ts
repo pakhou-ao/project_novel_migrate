@@ -18,6 +18,7 @@ import {
 } from './buildModeCoreTypes.ts';
 import {
   FURNITURE_V2_BY_ID,
+  isPropImmovable,
   isPropLockedEssential,
   resolvePropInteractionSpec,
   violatesDoorwayClearance,
@@ -59,6 +60,19 @@ const ESSENTIAL_CATALOGS_BY_VENUE: Readonly<Record<string, ReadonlySet<string>>>
     'f054_hinoki_cypress_steam_bench',
     'v2_apothecary_shop_shelf',
   ]),
+  roppongi_pool_club: new Set([
+    'pool_infinity_lap_xl',
+    'pool_hydro_spa_basin',
+    'pool_sunken_wet_bar',
+    'pool_towel_valet_locker',
+  ]),
+  shibuya_gym: new Set([
+    'gym_olympic_power_rack',
+    'gym_turf_sled_lane',
+    'gym_protein_shake_counter',
+    'gym_dumbbell_mirror_rack',
+    'gym_recovery_cryo_pod',
+  ]),
 };
 
 export function isCatalogEssentialForVenue(venueId: string, catalogId: string): boolean {
@@ -76,17 +90,20 @@ export function propagateEssentialLocks(
   let changed = state.venueId !== venueId || !state.bounds;
 
   const nextProps = state.props.map((p) => {
+    const catalogImmovable = isPropImmovable(p.catalogId);
     if (p.lockedEssential === true) {
       lockedCatalogSeen.add(p.catalogId);
+      if (catalogImmovable && p.immovable !== true) {
+        changed = true;
+        return { ...p, immovable: true };
+      }
       return p;
     }
-    if (p.lockedEssential === false) {
-      return p;
-    }
+    if (p.lockedEssential === false) return p;
     if (isCatalogEssentialForVenue(venueId, p.catalogId) && !lockedCatalogSeen.has(p.catalogId)) {
       lockedCatalogSeen.add(p.catalogId);
       changed = true;
-      return { ...p, lockedEssential: true };
+      return { ...p, lockedEssential: true, ...(catalogImmovable ? { immovable: true } : {}) };
     }
     return p;
   });
@@ -362,6 +379,24 @@ function createSynthesizedHotspotTemplate(
   };
 }
 
+
+const VENUE_PROP_ZONE_MAP: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  roppongi_pool_club: {
+    pool_infinity_lap_xl: 'pool_deck',
+    pool_hydro_spa_basin: 'pool_deck',
+    pool_sunken_wet_bar: 'pool_deck',
+    pool_teak_cabana_daybed: 'pool_cabana',
+    pool_towel_valet_locker: 'roppongi_pool_club__entry_pavilion',
+  },
+  shibuya_gym: {
+    gym_olympic_power_rack: 'gym_weights',
+    gym_dumbbell_mirror_rack: 'gym_weights',
+    gym_turf_sled_lane: 'gym_cardio',
+    gym_protein_shake_counter: 'shibuya_gym__protein_lobby',
+    gym_recovery_cryo_pod: 'gym_locker',
+  },
+};
+
 export function buildStateToGameHotspots(
   state: SimsBuildState,
   baseHotspots: ReadonlyArray<ResolvedFurnitureHotspot>,
@@ -410,7 +445,7 @@ export function buildStateToGameHotspots(
       id: `${tpl.id}__${p.instanceId}`,
       label: v2?.labelZh ?? tpl.label,
       iconKind,
-      zoneId: tpl.zoneId || venueId,
+      zoneId: VENUE_PROP_ZONE_MAP[venueId]?.[p.catalogId] ?? (tpl.zoneId || venueId),
       lockedEssential,
       supportsWakeAlarm:
         tpl.supportsWakeAlarm ?? (iconKind === 'sleep_bed' && interactionSpec.requiresChibiAnim),

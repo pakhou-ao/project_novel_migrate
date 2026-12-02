@@ -13,12 +13,14 @@ import {
   type BuildGridBounds,
 } from './buildModeCoreTypes.ts';
 import { propagateEssentialLocks } from './buildGameBridge.ts';
+import { isPropImmovable } from './furnitureV2Contract.ts';
 import {
   BUILD_CATALOG,
   canPlacePropAt,
   cellKey,
   commitCarvedRoomRect,
   demolishWholeRoom,
+  roomContainsImmovableProp,
   filterCatalogForVenueTier,
   FLOOR_SWATCHES,
   formatBuildRoomCountLabel,
@@ -872,6 +874,10 @@ export function useHomeBuildController({
   // Requirement 3: ALWAYS allow rotation `+90°` even if invalid midway (lets user double-tap to 180°!)
   const handleRotateAction = useCallback(() => {
     if (activeTool === 'select' && selectedProp) {
+      if (!godModeBuild && (selectedProp.immovable ?? isPropImmovable(selectedProp.catalogId))) {
+        setDeleteGuardShakeNonce((n) => n + 1);
+        return;
+      }
       const nextYaw = (((selectedProp.yawDeg + 90) % 360) as 0 | 90 | 180 | 270);
       if (isSelectedPropValid) {
         pushUndoSnapshot();
@@ -885,12 +891,17 @@ export function useHomeBuildController({
     } else {
       setSelectedYawDeg((y) => (((y + 90) % 360) as 0 | 90 | 180 | 270));
     }
-  }, [activeTool, isSelectedPropValid, onUpdateBuildState, pushUndoSnapshot, selectedProp]);
+  }, [activeTool, godModeBuild, isSelectedPropValid, onUpdateBuildState, pushUndoSnapshot, selectedProp]);
 
   const handleToggleMoveMode = useCallback(() => {
     if (!selectedPropId) return;
+    const target = buildStateRef.current.props.find((p) => p.instanceId === selectedPropId);
+    if (target && !godModeBuild && (target.immovable ?? isPropImmovable(target.catalogId))) {
+      setDeleteGuardShakeNonce((n) => n + 1);
+      return;
+    }
     setIsMovingSelected((v) => !v);
-  }, [selectedPropId]);
+  }, [godModeBuild, selectedPropId]);
 
   const handleConfirmProp = useCallback(() => {
     if (!isSelectedPropValid) return;
@@ -903,7 +914,7 @@ export function useHomeBuildController({
   const handleDeleteSelectedProp = useCallback(() => {
     if (!selectedPropId) return;
     const target = buildStateRef.current.props.find((p) => p.instanceId === selectedPropId);
-    if (target?.lockedEssential) {
+    if (!godModeBuild && (target?.lockedEssential || target?.immovable || (target && isPropImmovable(target.catalogId)))) {
       setDeleteGuardShakeNonce((n) => n + 1);
       return;
     }
@@ -926,6 +937,10 @@ export function useHomeBuildController({
 
   const handleCloneSelectedProp = useCallback(() => {
     if (!selectedProp) return;
+    if (!godModeBuild && (selectedProp.immovable ?? isPropImmovable(selectedProp.catalogId))) {
+      setDeleteGuardShakeNonce((n) => n + 1);
+      return;
+    }
     const st = buildStateRef.current;
     const meta = resolveSpriteMeta(selectedProp.catalogId, selectedProp.yawDeg);
     const step = 0.5;
@@ -1286,11 +1301,15 @@ export function useHomeBuildController({
 
   const handleDemolishSelectedRoom = useCallback(() => {
     if (!selectedRoom || rooms.length <= 1) return;
+    if (!godModeBuild && roomContainsImmovableProp(buildStateRef.current, selectedRoom)) {
+      setDeleteGuardShakeNonce((n) => n + 1);
+      return;
+    }
     pushUndoSnapshot();
-    onUpdateBuildState((prev) => demolishWholeRoom(prev, selectedRoom));
+    onUpdateBuildState((prev) => demolishWholeRoom(prev, selectedRoom, godModeBuild));
     setSelectedRoomId(null);
     onChangePresetId?.('custom');
-  }, [onChangePresetId, onUpdateBuildState, pushUndoSnapshot, rooms.length, selectedRoom]);
+  }, [godModeBuild, onChangePresetId, onUpdateBuildState, pushUndoSnapshot, rooms.length, selectedRoom]);
 
   const handleApplyMaterialToRoom = useCallback(
     (roomSeedKey?: string) => {
@@ -2354,7 +2373,7 @@ export function InGameHomeBuildOverlay({
                         onChangeCamera?.({
                           panX: 0.0,
                           panZ: -0.3,
-                          orthoHalfH: pr.id === 'v2_sento_l' ? 15.6 : pr.id === 'v2_lounge_m' ? 12.4 : 8.8,
+                          orthoHalfH: (pr.id === 'v2_sento_l' || pr.id === 'v2_pool_club_l') ? 15.6 : (pr.id === 'v2_lounge_m' || pr.id === 'v2_gym_m') ? 12.4 : 8.8,
                         });
                         setOpenPopover(null);
                       }}
@@ -2450,6 +2469,8 @@ export function InGameHomeBuildOverlay({
               boxShadow: 'var(--nagi-glass-shadow)',
             }}
           >
+            {!(ctrl.selectedProp.immovable ?? isPropImmovable(ctrl.selectedProp.catalogId)) && (
+            <>
             <button
               type="button"
               data-action="rotate-prop"
@@ -2483,6 +2504,8 @@ export function InGameHomeBuildOverlay({
               <CloneIcon size={14} />
               <span>複製</span>
             </button>
+            </>
+            )}
             <button
               type="button"
               data-action="delete-prop"
@@ -2599,11 +2622,13 @@ export function InGameHomeBuildOverlay({
       {ctrl.selectedRoom && roomPopoverPos && (
         <div
           data-room-popover={ctrl.selectedRoom.id}
-          className="pointer-events-none absolute z-30"
+          className="pointer-events-none absolute z-30 transition-transform"
           style={{
             left: roomPopoverPos.left,
             top: roomPopoverPos.top,
-            transform: 'translate(-50%, -100%)',
+            transform: deleteShakeActive
+              ? 'translate(-50%, -100%) translateX(-4px)'
+              : 'translate(-50%, -100%)',
           }}
         >
           <div

@@ -290,17 +290,27 @@ def bake_prop_four_yaws(
     ortho_units: float | None = None,
     ssaa: int = 2,
     enforce_anti_comb: bool = True,
+    tier_class: str = "large",
 ) -> List[BakedViewResult]:
     """Bakes all 4 yaws (0, 90, 180, 270), runs Anti-Comb Gate, and builds manifest sprite records."""
     # Match smoke manifest scaling: large items (>=2.5 tiles or >=3.5m) use 640px / 6.4m, compact use 480px / 4.8m
     vmin, vmax = base_mesh.bounds()
     max_span = max(float(vmax[0] - vmin[0]), float(vmax[2] - vmin[2]), float(vmax[1] - vmin[1]))
-    default_ortho = 6.4 if (max(fw, fd) >= 2.0 or max_span > 2.6) else 4.8
+    if tier_class == "xl_architectural":
+        default_ortho = 14.4
+        default_px = 768
+    elif max(fw, fd) >= 2.0 or max_span > 2.6:
+        default_ortho = 6.4
+        default_px = 640
+    else:
+        default_ortho = 4.8
+        default_px = 480
     eff_ortho = float(ortho_units if ortho_units is not None else default_ortho)
-    eff_size_px = int(size_px if size_px is not None else round(eff_ortho * 100))
+    eff_size_px = int(size_px if size_px is not None else default_px)
 
     # Build decimated shadow proxy once in yaw=0 and rotate per yaw
-    base_pverts_flat, proxy_indices, proxy_tri_count = decimate_shadow_proxy(base_mesh, target_max_tris=340)
+    proxy_cap = 380 if tier_class == "xl_architectural" else 340
+    base_pverts_flat, proxy_indices, proxy_tri_count = decimate_shadow_proxy(base_mesh, target_max_tris=proxy_cap)
     base_pverts = np.asarray(base_pverts_flat, dtype=np.float64).reshape(-1, 3)
 
     results: List[BakedViewResult] = []

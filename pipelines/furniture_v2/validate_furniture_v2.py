@@ -34,6 +34,7 @@ from pipelines.furniture_v2.anti_comb_gate import (
     make_synthetic_needle_burst_mask,
 )
 from pipelines.furniture_v2.baker import (
+    CAM_FWD,
     YAW_ANGLES,
     bake_prop_four_yaws,
     build_manifest_dict,
@@ -49,9 +50,11 @@ from pipelines.furniture_v2.catalog_v2 import (
 from pipelines.furniture_v2.mesh_primitives import (
     LARGE_TRI_RANGE,
     SMALL_TRI_RANGE,
+    XL_ARCH_TRI_RANGE,
     MeshAssembler,
     audit_mesh_topology,
     decimate_shadow_proxy,
+    rotate_mesh_yaw,
     rounded_box,
 )
 from pipelines.furniture_v2.procedural_builders import BUILDER_REGISTRY
@@ -87,8 +90,14 @@ def build_enriched_catalog_payload() -> Dict[str, Any]:
         cid = raw["catalogId"]
         mesh = BUILDER_REGISTRY[cid]()
         topo = audit_mesh_topology(mesh, raw["tierClass"])
-        _, _, proxy_tris = decimate_shadow_proxy(mesh, target_max_tris=340)
-        tri_min, tri_max = SMALL_TRI_RANGE if raw["tierClass"] == "small" else LARGE_TRI_RANGE
+        proxy_cap = 380 if raw["tierClass"] == "xl_architectural" else 340
+        _, _, proxy_tris = decimate_shadow_proxy(mesh, target_max_tris=proxy_cap)
+        if raw["tierClass"] == "small":
+            tri_min, tri_max = SMALL_TRI_RANGE
+        elif raw["tierClass"] == "xl_architectural":
+            tri_min, tri_max = XL_ARCH_TRI_RANGE
+        else:
+            tri_min, tri_max = LARGE_TRI_RANGE
 
         item = {
             "catalogId": cid,
@@ -113,6 +122,7 @@ def build_enriched_catalog_payload() -> Dict[str, Any]:
             },
             "isLamp": bool(raw["isLamp"]),
             "lockedEssential": bool(raw["lockedEssential"]),
+            "immovable": bool(raw.get("immovable", False)),
             "iconKind": raw["iconKind"],
             "provideSurface": raw["provideSurface"],
             "placeableSurfaces": list(raw["placeableSurfaces"]),
@@ -132,6 +142,7 @@ def build_enriched_catalog_payload() -> Dict[str, Any]:
         "triangleFloors": {
             "small": list(SMALL_TRI_RANGE),
             "large": list(LARGE_TRI_RANGE),
+            "xl_architectural": list(XL_ARCH_TRI_RANGE),
         },
         "itemCount": len(items),
         "items": items,
@@ -223,7 +234,7 @@ def _audit_catalog_contracts() -> Dict[str, Any]:
                 placeable_surfaces.add(psk)
 
         ispec = entry["interactionSpec"]
-        if entry["tierClass"] == "large" and float(ispec.get("doorwayClearanceM", 0.0)) < DOORWAY_CLEARANCE_M:
+        if entry["tierClass"] in ("large", "xl_architectural") and float(ispec.get("doorwayClearanceM", 0.0)) < DOORWAY_CLEARANCE_M:
             errors.append(f"{cid}: large furniture must enforce doorwayClearanceM >= {DOORWAY_CLEARANCE_M}")
 
     required_icons = {"treatment_bed", "bath", "tea_bar", "shop_shelf", "study_desk", "sleep_bed"}
@@ -372,6 +383,7 @@ def run_self_test(
                 size_px=bake_px,
                 ssaa=2,
                 enforce_anti_comb=False,
+                tier_class=entry["tierClass"],
             )
             save_baked_views_to_dir(views, out_root)
             all_views.extend(views)
@@ -384,6 +396,7 @@ def run_self_test(
                 "fd": entry["fd"],
                 "isLamp": entry["isLamp"],
                 "lockedEssential": entry["lockedEssential"],
+                "immovable": bool(entry.get("immovable", False)),
                 "iconKind": entry["iconKind"],
                 "venueTiers": entry["venueTiers"],
                 "placeableSurfaces": entry["placeableSurfaces"],
@@ -416,7 +429,11 @@ def run_self_test(
                     and v.manifest_entry["proxyTriCount"] > 0
                     and len(v.manifest_entry["proxyIndices"]) == v.manifest_entry["proxyTriCount"] * 3
                 )
-                if (not disk_gate.passed) or (not channels_ok):
+                sfwd_ok = True
+                max_abs_sfwd = float(np.max(np.abs(rotate_mesh_yaw(mesh, v.yaw_deg).verts @ CAM_FWD)))
+                if entry["tierClass"] == "xl_architectural" and max_abs_sfwd >= 5.95:
+                    sfwd_ok = False
+                if (not disk_gate.passed) or (not channels_ok) or (not sfwd_ok):
                     all_bakes_ok = False
                 yaw_metrics[str(v.yaw_deg)] = {
                     "passed": bool(disk_gate.passed and channels_ok),

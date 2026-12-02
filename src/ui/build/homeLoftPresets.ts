@@ -23,12 +23,16 @@ export type HomeLoftPresetId =
   | 'loft_onsen'
   | 'v2_salon_s'
   | 'v2_lounge_m'
-  | 'v2_sento_l';
+  | 'v2_sento_l'
+  | 'v2_pool_club_l'
+  | 'v2_gym_m';
 
 export const HOME_LOFT_PRESETS: ReadonlyArray<{ id: HomeLoftPresetId; labelZh: string }> = [
   { id: 'v2_salon_s', labelZh: '沙龍旗艦 S' },
   { id: 'v2_lounge_m', labelZh: '銀座酒廊 M' },
   { id: 'v2_sento_l', labelZh: '運河錢湯 L' },
+  { id: 'v2_pool_club_l', labelZh: '六本木泳池 L' },
+  { id: 'v2_gym_m', labelZh: '渋谷重訓 M' },
   { id: 'loft_standard', labelZh: '標準閣樓' },
   { id: 'loft_studio', labelZh: '開放套房' },
   { id: 'loft_onsen', labelZh: '雙湯私宅' },
@@ -81,10 +85,15 @@ function addOpeningPair(
   c: number,
   sStart: number,
   kind: 'door' | 'window',
-  openingId: string
+  openingId: string,
+  openingPresetId?: WallSegmentSpec['openingPresetId']
 ): void {
   setWallSeg(walls, axis, c, sStart, kind, openingId, 0);
   setWallSeg(walls, axis, c, sStart + 1, kind, openingId, 1);
+  if (openingPresetId) {
+    walls[wallId(axis, c, sStart)] = { ...walls[wallId(axis, c, sStart)], openingPresetId, openingSpan: 2 };
+    walls[wallId(axis, c, sStart + 1)] = { ...walls[wallId(axis, c, sStart + 1)], openingPresetId, openingSpan: 2 };
+  }
 }
 
 function buildWallsFromRooms(
@@ -282,6 +291,85 @@ export function createHomeLoftPresetState(presetId: HomeLoftPresetId = 'loft_sta
       roomStylesBySeed,
       props,
     };
+  }
+
+  if (presetId === 'v2_pool_club_l') {
+    const bounds = BUILD_GRID_TIERS.L;
+    assignRoomRect(-16, -12, -6, 4, 'rm_p_pavilion');
+    assignRoomRect(-6, -12, 16, 4, 'rm_p_deck');
+    assignRoomRect(-6, 4, 8, 12, 'rm_p_hydro');
+    assignRoomRect(8, 4, 16, 12, 'rm_p_cabana');
+    walls = buildWallsFromRooms(floorCells, cellRoomIds, bounds);
+    addOpeningPair(walls, 'x', -16, 0, 'door', 'door_p_ext');
+    addOpeningPair(walls, 'x', -6, -4, 'door', 'door_p_12');
+    addOpeningPair(walls, 'z', 4, 0, 'door', 'door_p_23');
+    addOpeningPair(walls, 'x', 8, 7, 'door', 'door_p_34');
+    addOpeningPair(walls, 'z', -12, -12, 'window', 'win_p_n1', 'win_tall_2m');
+    addOpeningPair(walls, 'z', -12, 2, 'window', 'win_p_n2', 'win_tall_2m');
+    addOpeningPair(walls, 'z', -12, 10, 'window', 'win_p_n3', 'win_tall_2m');
+    addOpeningPair(walls, 'x', 16, -6, 'window', 'win_p_e1', 'win_tall_2m');
+    addOpeningPair(walls, 'x', 16, 6, 'window', 'win_p_e2', 'win_tall_2m');
+    addOpeningPair(walls, 'z', 12, 10, 'window', 'win_p_s1', 'win_tall_2m');
+    const roomStylesBySeed: Record<string, RoomStyleAssignment> = {
+      '-16,-12': { wallMatId: 'hinoki_wainscot', floorMatId: 'natural_oak' },
+      '-6,-12': { wallMatId: 'warm_chalk', floorMatId: 'travertine_warm' },
+      '-6,4': { wallMatId: 'sage_mist', floorMatId: 'sento_slate' },
+      '8,4': { wallMatId: 'oat_plaster', floorMatId: 'cream_terrazzo' },
+    };
+    const roomNamesBySeed: Record<string, string> = {
+      '-16,-12': '天際迎賓更衣亭',
+      '-6,-12': '無邊際主泳池露台',
+      '-6,4': '水療池與下沉水吧',
+      '8,4': '日落涼亭露台',
+    };
+    const props: PlacedBuildProp[] = [
+      { instanceId: 'p_locker', catalogId: 'pool_towel_valet_locker', yawDeg: 0, wx: -11.0, wz: -8.5, floorY: 0, lockedEssential: true },
+      { instanceId: 'p_rug', catalogId: 'v2_woven_linen_floor_rug', yawDeg: 0, wx: -11.0, wz: -2.5, floorY: 0 },
+      { instanceId: 'p_stack_bollard', catalogId: 'pool_terrace_lantern_bollard', yawDeg: 0, wx: -11.0, wz: -2.5, floorY: 0.035, hostPropId: 'p_rug', surfaceKind: 'floor_rug' },
+      { instanceId: 'p_lap_xl', catalogId: 'pool_infinity_lap_xl', yawDeg: 0, wx: 5.0, wz: -4.0, floorY: 0, lockedEssential: true, immovable: true },
+      { instanceId: 'p_hydro_spa', catalogId: 'pool_hydro_spa_basin', yawDeg: 0, wx: -1.0, wz: 8.0, floorY: 0, lockedEssential: true, immovable: true },
+      { instanceId: 'p_wet_bar', catalogId: 'pool_sunken_wet_bar', yawDeg: 90, wx: 5.0, wz: 8.0, floorY: 0, lockedEssential: true, immovable: true },
+      { instanceId: 'p_stack_citrus_bar', catalogId: 'pool_citrus_pitcher_tray', yawDeg: 0, wx: 5.0, wz: 8.0, floorY: 1.02, hostPropId: 'p_wet_bar', surfaceKind: 'counter_top' },
+      { instanceId: 'p_daybed', catalogId: 'pool_teak_cabana_daybed', yawDeg: 0, wx: 12.0, wz: 8.0, floorY: 0 },
+      { instanceId: 'p_stack_citrus_bed', catalogId: 'pool_citrus_pitcher_tray', yawDeg: 90, wx: 12.0, wz: 8.0, floorY: 0.56, hostPropId: 'p_daybed', surfaceKind: 'bed_top' },
+    ];
+    return { venueId: 'roppongi_pool_club', gridTier: 'L', bounds, floorCells, cellRoomIds, roomNamesBySeed, walls, roomStylesBySeed, props };
+  }
+
+  if (presetId === 'v2_gym_m') {
+    const bounds = BUILD_GRID_TIERS.M;
+    assignRoomRect(-12, -10, -4, 4, 'rm_g_lobby');
+    assignRoomRect(-4, -10, 12, 2, 'rm_g_weights');
+    assignRoomRect(-4, 2, 12, 10, 'rm_g_recovery');
+    walls = buildWallsFromRooms(floorCells, cellRoomIds, bounds);
+    addOpeningPair(walls, 'x', -12, 0, 'door', 'door_g_ext');
+    addOpeningPair(walls, 'x', -4, -3, 'door', 'door_g_12');
+    addOpeningPair(walls, 'z', 2, 3, 'door', 'door_g_23');
+    addOpeningPair(walls, 'z', -10, -9, 'window', 'win_g_n1', 'win_tall_2m');
+    addOpeningPair(walls, 'z', -10, 2, 'window', 'win_g_n2', 'win_tall_2m');
+    addOpeningPair(walls, 'x', 12, -5, 'window', 'win_g_e1', 'win_tall_2m');
+    addOpeningPair(walls, 'x', 12, 5, 'window', 'win_g_e2', 'win_tall_2m');
+    const roomStylesBySeed: Record<string, RoomStyleAssignment> = {
+      '-12,-10': { wallMatId: 'warm_chalk', floorMatId: 'natural_oak' },
+      '-4,-10': { wallMatId: 'onsen_stone', floorMatId: 'sento_slate' },
+      '-4,2': { wallMatId: 'hinoki_wainscot', floorMatId: 'cream_terrazzo' },
+    };
+    const roomNamesBySeed: Record<string, string> = {
+      '-12,-10': '蛋白吧台接待處',
+      '-4,-10': '自由重量深蹲架廳',
+      '-4,2': '賽後冷療恢復區',
+    };
+    const props: PlacedBuildProp[] = [
+      { instanceId: 'g_counter', catalogId: 'gym_protein_shake_counter', yawDeg: 0, wx: -8.0, wz: -7.0, floorY: 0, lockedEssential: true },
+      { instanceId: 'g_stack_chalk', catalogId: 'gym_kettlebell_chalk_stand', yawDeg: 0, wx: -8.0, wz: -7.0, floorY: 1.0, hostPropId: 'g_counter', surfaceKind: 'counter_top' },
+      { instanceId: 'g_rack', catalogId: 'gym_olympic_power_rack', yawDeg: 0, wx: 2.0, wz: -5.0, floorY: 0, lockedEssential: true, immovable: true },
+      { instanceId: 'g_mirror_rack', catalogId: 'gym_dumbbell_mirror_rack', yawDeg: 0, wx: 8.0, wz: -7.5, floorY: 0, lockedEssential: true },
+      { instanceId: 'g_sled_lane', catalogId: 'gym_turf_sled_lane', yawDeg: 0, wx: 7.0, wz: -1.0, floorY: 0, lockedEssential: true, immovable: true },
+      { instanceId: 'g_bench_1', catalogId: 'gym_adjustable_bench', yawDeg: 0, wx: -1.0, wz: -7.0, floorY: 0 },
+      { instanceId: 'g_cryo_pod', catalogId: 'gym_recovery_cryo_pod', yawDeg: 0, wx: 8.0, wz: 6.0, floorY: 0, lockedEssential: true },
+      { instanceId: 'g_bench_2', catalogId: 'gym_adjustable_bench', yawDeg: 90, wx: 1.0, wz: 6.0, floorY: 0 },
+    ];
+    return { venueId: 'shibuya_gym', gridTier: 'M', bounds, floorCells, cellRoomIds, roomNamesBySeed, walls, roomStylesBySeed, props };
   }
 
   addOuterBoxWalls(walls, -7, -5, 7, 5);

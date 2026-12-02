@@ -22,7 +22,7 @@ export { DOORWAY_CLEARANCE_M, type PropInteractionSpec };
 export const FURNITURE_V2_SCHEMA_VERSION = 'furniture_v2.1' as const;
 
 export type FurnitureV2PoseKind = PropInteractionSpec['poseKind'];
-export type FurnitureV2TierClass = 'small' | 'large';
+export type FurnitureV2TierClass = 'small' | 'large' | 'xl_architectural';
 
 export interface FurnitureV2TriangleBudget {
   minTris: number;
@@ -39,6 +39,7 @@ export interface FurnitureV2CatalogItem extends BuildSpriteCatalogEntry {
   footprintM: { readonly sizeX: number; readonly sizeZ: number; readonly heightY: number };
   triangleBudget: FurnitureV2TriangleBudget;
   lockedEssential: boolean;
+  immovable?: boolean;
   iconKind: FurnitureIconKind | null;
   provideSurface?: PropSurfaceSpec;
   placeableSurfaces: ReadonlyArray<PlaceableSurfaceKind>;
@@ -72,6 +73,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": true,
+    "immovable": false,
     "iconKind": "treatment_bed",
     "provideSurface": {
       "surfaceKind": "bed_top",
@@ -122,6 +124,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": true,
+    "immovable": false,
     "iconKind": "bath",
     "placeableSurfaces": [],
     "interactionSpec": {
@@ -166,6 +169,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": true,
+    "immovable": false,
     "iconKind": "bath",
     "placeableSurfaces": [],
     "interactionSpec": {
@@ -212,6 +216,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": "tea_bar",
     "provideSurface": {
       "surfaceKind": "counter_top",
@@ -262,6 +267,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": true,
+    "immovable": false,
     "iconKind": "shop_shelf",
     "provideSurface": {
       "surfaceKind": "shelf_tier",
@@ -308,6 +314,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": true,
+    "immovable": false,
     "iconKind": "study_desk",
     "provideSurface": {
       "surfaceKind": "table_top",
@@ -354,6 +361,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": "sleep_bed",
     "provideSurface": {
       "surfaceKind": "bed_top",
@@ -405,6 +413,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": true,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": "sleep_bed",
     "provideSurface": {
       "surfaceKind": "bed_top",
@@ -460,6 +469,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": "sleep_bed",
     "provideSurface": {
       "surfaceKind": "bed_top",
@@ -506,6 +516,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": true,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": null,
     "provideSurface": {
       "surfaceKind": "table_top",
@@ -557,6 +568,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": null,
     "provideSurface": {
       "surfaceKind": "table_top",
@@ -610,6 +622,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": true,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": null,
     "placeableSurfaces": [
       "floor_rug"
@@ -649,6 +662,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": true,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": null,
     "placeableSurfaces": [
       "counter_top",
@@ -691,6 +705,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": null,
     "placeableSurfaces": [
       "counter_top",
@@ -732,6 +747,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": null,
     "placeableSurfaces": [
       "counter_top",
@@ -774,6 +790,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": null,
     "placeableSurfaces": [
       "counter_top",
@@ -816,6 +833,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
     },
     "isLamp": false,
     "lockedEssential": false,
+    "immovable": false,
     "iconKind": null,
     "provideSurface": {
       "surfaceKind": "floor_rug",
@@ -823,6 +841,666 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "marginM": 0.05
     },
     "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "none",
+      "anchorOffsetsXZ": [],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 0.0
+    }
+  },
+  {
+    "catalogId": "pool_infinity_lap_xl",
+    "labelZh": "無邊際天際泳池",
+    "category": "bath",
+    "theme": "roppongi_pool",
+    "tierClass": "xl_architectural",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 6.0,
+    "fd": 3.0,
+    "footprintM": {
+      "sizeX": 12.0,
+      "sizeZ": 6.0,
+      "heightY": 0.78
+    },
+    "triangleBudget": {
+      "minTris": 1200,
+      "maxTris": 3400,
+      "actualTris": 1288,
+      "subpartCount": 8,
+      "shadowProxyTris": 204
+    },
+    "isLamp": true,
+    "lockedEssential": true,
+    "immovable": true,
+    "iconKind": "bath",
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "sit_soak",
+      "anchorOffsetsXZ": [
+        [
+          -4.2,
+          -1.6
+        ],
+        [
+          0.0,
+          -1.6
+        ],
+        [
+          4.2,
+          -1.6
+        ],
+        [
+          -4.2,
+          1.6
+        ],
+        [
+          0.0,
+          1.6
+        ],
+        [
+          4.2,
+          1.6
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "pool_hydro_spa_basin",
+    "labelZh": "氣泡水療按摩池",
+    "category": "bath",
+    "theme": "roppongi_pool",
+    "tierClass": "xl_architectural",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 3.0,
+    "fd": 2.0,
+    "footprintM": {
+      "sizeX": 6.0,
+      "sizeZ": 4.0,
+      "heightY": 0.96
+    },
+    "triangleBudget": {
+      "minTris": 1200,
+      "maxTris": 3400,
+      "actualTris": 1212,
+      "subpartCount": 7,
+      "shadowProxyTris": 306
+    },
+    "isLamp": true,
+    "lockedEssential": true,
+    "immovable": true,
+    "iconKind": "bath",
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "sit_soak",
+      "anchorOffsetsXZ": [
+        [
+          -1.8,
+          -0.9
+        ],
+        [
+          1.8,
+          -0.9
+        ],
+        [
+          -1.8,
+          0.9
+        ],
+        [
+          1.8,
+          0.9
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "pool_sunken_wet_bar",
+    "labelZh": "下沉式池畔水吧",
+    "category": "surface",
+    "theme": "roppongi_pool",
+    "tierClass": "large",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 3.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 6.0,
+      "sizeZ": 2.0,
+      "heightY": 1.04
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 1008,
+      "subpartCount": 6,
+      "shadowProxyTris": 195
+    },
+    "isLamp": false,
+    "lockedEssential": true,
+    "immovable": true,
+    "iconKind": "tea_bar",
+    "provideSurface": {
+      "surfaceKind": "counter_top",
+      "heightY": 1.02,
+      "marginM": 0.08
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "stand_interact",
+      "anchorOffsetsXZ": [
+        [
+          -1.5,
+          1.15
+        ],
+        [
+          1.5,
+          1.15
+        ]
+      ],
+      "facingYawOffsetDeg": 180,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "pool_teak_cabana_daybed",
+    "labelZh": "柚木涼亭雙人躺榻",
+    "category": "seating",
+    "theme": "roppongi_pool",
+    "tierClass": "large",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 2.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 4.0,
+      "sizeZ": 2.0,
+      "heightY": 0.82
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 720,
+      "subpartCount": 5,
+      "shadowProxyTris": 274
+    },
+    "isLamp": false,
+    "lockedEssential": false,
+    "immovable": false,
+    "iconKind": "sleep_bed",
+    "provideSurface": {
+      "surfaceKind": "bed_top",
+      "heightY": 0.56,
+      "marginM": 0.1
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "lie_supine",
+      "anchorOffsetsXZ": [
+        [
+          -0.85,
+          0.0
+        ],
+        [
+          0.85,
+          0.0
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "pool_towel_valet_locker",
+    "labelZh": "洞石浴巾置物櫃",
+    "category": "surface",
+    "theme": "roppongi_pool",
+    "tierClass": "large",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 2.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 4.0,
+      "sizeZ": 2.0,
+      "heightY": 1.72
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 760,
+      "subpartCount": 6,
+      "shadowProxyTris": 222
+    },
+    "isLamp": false,
+    "lockedEssential": true,
+    "immovable": false,
+    "iconKind": "shop_shelf",
+    "provideSurface": {
+      "surfaceKind": "shelf_tier",
+      "heightY": 1.08,
+      "marginM": 0.08
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "stand_interact",
+      "anchorOffsetsXZ": [
+        [
+          0.0,
+          1.1
+        ]
+      ],
+      "facingYawOffsetDeg": 180,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "pool_citrus_pitcher_tray",
+    "labelZh": "柑橘冰飲托盤組",
+    "category": "treatment",
+    "theme": "roppongi_pool",
+    "tierClass": "small",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 0.5,
+    "fd": 0.5,
+    "footprintM": {
+      "sizeX": 1.0,
+      "sizeZ": 1.0,
+      "heightY": 0.33
+    },
+    "triangleBudget": {
+      "minTris": 180,
+      "maxTris": 600,
+      "actualTris": 460,
+      "subpartCount": 4,
+      "shadowProxyTris": 274
+    },
+    "isLamp": false,
+    "lockedEssential": false,
+    "immovable": false,
+    "iconKind": null,
+    "placeableSurfaces": [
+      "counter_top",
+      "table_top",
+      "bed_top"
+    ],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "none",
+      "anchorOffsetsXZ": [],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 0.0
+    }
+  },
+  {
+    "catalogId": "pool_terrace_lantern_bollard",
+    "labelZh": "露天露台石柱燈",
+    "category": "lighting",
+    "theme": "roppongi_pool",
+    "tierClass": "small",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 0.5,
+    "fd": 0.5,
+    "footprintM": {
+      "sizeX": 1.0,
+      "sizeZ": 1.0,
+      "heightY": 0.72
+    },
+    "triangleBudget": {
+      "minTris": 180,
+      "maxTris": 600,
+      "actualTris": 340,
+      "subpartCount": 3,
+      "shadowProxyTris": 340
+    },
+    "isLamp": true,
+    "lockedEssential": false,
+    "immovable": false,
+    "iconKind": null,
+    "placeableSurfaces": [
+      "counter_top",
+      "table_top",
+      "floor_rug"
+    ],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "none",
+      "anchorOffsetsXZ": [],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 0.0
+    }
+  },
+  {
+    "catalogId": "gym_olympic_power_rack",
+    "labelZh": "奧林匹克深蹲重訓架",
+    "category": "treatment",
+    "theme": "shibuya_gym",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 2.0,
+    "fd": 2.0,
+    "footprintM": {
+      "sizeX": 4.0,
+      "sizeZ": 4.0,
+      "heightY": 2.51
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 1024,
+      "subpartCount": 9,
+      "shadowProxyTris": 277
+    },
+    "isLamp": false,
+    "lockedEssential": true,
+    "immovable": true,
+    "iconKind": "treatment_bed",
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "stand_interact",
+      "anchorOffsetsXZ": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.35
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "gym_turf_sled_lane",
+    "labelZh": "鼠尾草橡膠雪橇跑道",
+    "category": "seating",
+    "theme": "shibuya_gym",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 3.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 6.0,
+      "sizeZ": 2.0,
+      "heightY": 0.57
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 804,
+      "subpartCount": 4,
+      "shadowProxyTris": 99
+    },
+    "isLamp": false,
+    "lockedEssential": true,
+    "immovable": true,
+    "iconKind": null,
+    "provideSurface": {
+      "surfaceKind": "floor_rug",
+      "heightY": 0.045,
+      "marginM": 0.06
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "none",
+      "anchorOffsetsXZ": [],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "gym_protein_shake_counter",
+    "labelZh": "高蛋白飲品調配吧台",
+    "category": "surface",
+    "theme": "shibuya_gym",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 2.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 4.0,
+      "sizeZ": 2.0,
+      "heightY": 1.35
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 660,
+      "subpartCount": 3,
+      "shadowProxyTris": 207
+    },
+    "isLamp": false,
+    "lockedEssential": true,
+    "immovable": false,
+    "iconKind": "tea_bar",
+    "provideSurface": {
+      "surfaceKind": "counter_top",
+      "heightY": 1.0,
+      "marginM": 0.08
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "stand_interact",
+      "anchorOffsetsXZ": [
+        [
+          -0.85,
+          1.1
+        ],
+        [
+          0.85,
+          1.1
+        ]
+      ],
+      "facingYawOffsetDeg": 180,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "gym_dumbbell_mirror_rack",
+    "labelZh": "啞鈴鏡牆備品架",
+    "category": "surface",
+    "theme": "shibuya_gym",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 2.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 4.0,
+      "sizeZ": 2.0,
+      "heightY": 2.02
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 660,
+      "subpartCount": 6,
+      "shadowProxyTris": 192
+    },
+    "isLamp": false,
+    "lockedEssential": true,
+    "immovable": false,
+    "iconKind": "shop_shelf",
+    "provideSurface": {
+      "surfaceKind": "shelf_tier",
+      "heightY": 1.05,
+      "marginM": 0.08
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "stand_interact",
+      "anchorOffsetsXZ": [
+        [
+          0.0,
+          1.1
+        ]
+      ],
+      "facingYawOffsetDeg": 180,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "gym_recovery_cryo_pod",
+    "labelZh": "運動恢復冷療艙",
+    "category": "bath",
+    "theme": "shibuya_gym",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 1.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 2.0,
+      "sizeZ": 2.0,
+      "heightY": 1.16
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 824,
+      "subpartCount": 3,
+      "shadowProxyTris": 291
+    },
+    "isLamp": true,
+    "lockedEssential": true,
+    "immovable": false,
+    "iconKind": "bath",
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "sit_soak",
+      "anchorOffsetsXZ": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.15
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "gym_adjustable_bench",
+    "labelZh": "橡木鋼架可調臥推椅",
+    "category": "seating",
+    "theme": "shibuya_gym",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 1.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 2.0,
+      "sizeZ": 2.0,
+      "heightY": 0.79
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 600,
+      "subpartCount": 3,
+      "shadowProxyTris": 268
+    },
+    "isLamp": false,
+    "lockedEssential": false,
+    "immovable": false,
+    "iconKind": null,
+    "provideSurface": {
+      "surfaceKind": "bed_top",
+      "heightY": 0.52,
+      "marginM": 0.08
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "lie_supine",
+      "anchorOffsetsXZ": [
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "gym_kettlebell_chalk_stand",
+    "labelZh": "壺鈴鎂粉收納座",
+    "category": "treatment",
+    "theme": "shibuya_gym",
+    "tierClass": "small",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 0.5,
+    "fd": 0.5,
+    "footprintM": {
+      "sizeX": 1.0,
+      "sizeZ": 1.0,
+      "heightY": 0.36
+    },
+    "triangleBudget": {
+      "minTris": 180,
+      "maxTris": 600,
+      "actualTris": 464,
+      "subpartCount": 3,
+      "shadowProxyTris": 304
+    },
+    "isLamp": false,
+    "lockedEssential": false,
+    "immovable": false,
+    "iconKind": null,
+    "placeableSurfaces": [
+      "floor_rug",
+      "shelf_tier",
+      "counter_top"
+    ],
     "interactionSpec": {
       "requiresChibiAnim": false,
       "poseKind": "none",
@@ -856,7 +1534,13 @@ export function resolvePropInteractionSpec(catalogId: string): PropInteractionSp
 export function isPropLockedEssential(catalogId: string, explicitLocked?: boolean): boolean {
   if (explicitLocked !== undefined) return Boolean(explicitLocked);
   const hit = FURNITURE_V2_BY_ID.get(catalogId);
-  return Boolean(hit?.lockedEssential);
+  return Boolean(hit?.lockedEssential || hit?.immovable);
+}
+
+export function isPropImmovable(catalogId: string, explicitImmovable?: boolean): boolean {
+  if (explicitImmovable !== undefined) return Boolean(explicitImmovable);
+  const hit = FURNITURE_V2_BY_ID.get(catalogId);
+  return Boolean(hit?.immovable);
 }
 
 /**

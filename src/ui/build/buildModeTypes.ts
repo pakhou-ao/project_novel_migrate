@@ -43,6 +43,7 @@ import {
 
 import {
   FURNITURE_V2_BY_ID,
+  isPropImmovable,
   resolvePropInteractionSpec,
   violatesDoorwayClearance,
 } from './furnitureV2Contract.ts';
@@ -785,10 +786,34 @@ export function commitCarvedRoomRect(
  * Demolishes an entire room cleanly: deletes its floor cells and contained furniture while keeping
  * shared boundary walls intact as sealed exterior walls for any neighboring rooms.
  */
-export function demolishWholeRoom(
+export function roomContainsImmovableProp(
   state: SimsBuildState,
   targetRoom: DetectedRoomRegion
+): boolean {
+  return state.props.some((p) => {
+    const immovable = Boolean(p.immovable ?? isPropImmovable(p.catalogId));
+    if (!immovable) return false;
+    const meta = resolveSpriteMeta(p.catalogId, p.yawDeg);
+    if (!meta) return targetRoom.cellKeys.has(cellKey(Math.floor(p.wx), Math.floor(p.wz)));
+    const x0 = Math.floor(p.wx - meta.sizeX_m * 0.5 + 0.05);
+    const x1 = Math.ceil(p.wx + meta.sizeX_m * 0.5 - 0.05);
+    const z0 = Math.floor(p.wz - meta.sizeZ_m * 0.5 + 0.05);
+    const z1 = Math.ceil(p.wz + meta.sizeZ_m * 0.5 - 0.05);
+    for (let x = x0; x < x1; x++) {
+      for (let z = z0; z < z1; z++) {
+        if (targetRoom.cellKeys.has(cellKey(x, z))) return true;
+      }
+    }
+    return false;
+  });
+}
+
+export function demolishWholeRoom(
+  state: SimsBuildState,
+  targetRoom: DetectedRoomRegion,
+  godModeBuild = false
 ): SimsBuildState {
+  if (!godModeBuild && roomContainsImmovableProp(state, targetRoom)) return state;
   const gridBounds = resolveEffectiveGridBounds(state);
   const nextCells = new Set(state.floorCells);
   const nextCellRoomIds = ensureCellRoomIds(state);
@@ -1270,6 +1295,20 @@ export const SHORT_PROP_META: Readonly<
     costLabel: '¥0 · 4×3m',
     descZh: '鼠尾草滾邊編織地墊，不阻擋行走且可承載矮几與立燈',
   },
+  pool_infinity_lap_xl: { shortLabel: '天際泳池', costLabel: '¥0 · 12×6m', descZh: '不可移動建築級無邊際主泳池，含 6 處入水休憩點' },
+  pool_hydro_spa_basin: { shortLabel: '氣泡水療', costLabel: '¥0 · 6×4m', descZh: '不可移動下沉式氣泡水療池，含 4 處水中坐席' },
+  pool_sunken_wet_bar: { shortLabel: '池畔水吧', costLabel: '¥0 · 6×2m', descZh: '不可移動洞石與柚木下沉水吧檯，可疊放飲品托盤' },
+  pool_teak_cabana_daybed: { shortLabel: '柚木躺榻', costLabel: '¥0 · 4×2m', descZh: '高空露台柚木雙人涼亭躺榻，含亞麻軟墊與抱枕' },
+  pool_towel_valet_locker: { shortLabel: '浴巾置物', costLabel: '¥0 · 4×2m', descZh: '洞石檯面浴巾更衣置物櫃，可展示疊放備品' },
+  pool_citrus_pitcher_tray: { shortLabel: '柑橘冰飲', costLabel: '¥0 · 1×1m', descZh: '柚木托盤盛裝柑橘冰飲壺與對杯，可置於吧台或躺榻' },
+  pool_terrace_lantern_bollard: { shortLabel: '露台柱燈', costLabel: '¥0 · 1×1m', descZh: '洞石銅帽暖光石柱燈，可置於吧台或地毯邊緣照明' },
+  gym_olympic_power_rack: { shortLabel: '深蹲重訓', costLabel: '¥0 · 4×4m', descZh: '不可移動重型奧林匹克深蹲重訓架與原木舉重台' },
+  gym_turf_sled_lane: { shortLabel: '雪橇跑道', costLabel: '¥0 · 6×2m', descZh: '不可移動鼠尾草橡膠草皮雪橇推車跑道' },
+  gym_protein_shake_counter: { shortLabel: '蛋白飲吧', costLabel: '¥0 · 4×2m', descZh: '原木洞石高蛋白飲品調配吧台，可疊放鎂粉架與杯組' },
+  gym_dumbbell_mirror_rack: { shortLabel: '啞鈴鏡架', costLabel: '¥0 · 4×2m', descZh: '雙層實木啞鈴收納與整裝鏡牆備品櫃' },
+  gym_recovery_cryo_pod: { shortLabel: '冷療恢復', costLabel: '¥0 · 2×2m', descZh: '拉絲不鏽鋼運動賽後低溫冷療恢復艙' },
+  gym_adjustable_bench: { shortLabel: '可調臥推', costLabel: '¥0 · 2×2m', descZh: '鼠尾草軟墊橡木鋼架可調式重訓臥推椅' },
+  gym_kettlebell_chalk_stand: { shortLabel: '壺鈴鎂粉', costLabel: '¥0 · 1×1m', descZh: '黃銅壺鈴與白瓷防滑鎂粉碗收納座，可疊放於層架或跑道' },
 };
 
 export function resolveShortPropMeta(catalogId: string): {
