@@ -21,6 +21,7 @@ from scipy.spatial import cKDTree
 
 SMALL_TRI_RANGE: Tuple[int, int] = (180, 600)
 LARGE_TRI_RANGE: Tuple[int, int] = (600, 2200)
+XL_ARCH_TRI_RANGE: Tuple[int, int] = (1200, 3400)
 
 
 # Bright-Glass sRGB base palette (aligned with docs/UI_STANDARD.md: warm natural materials, zero SaaS blue / dark obsidian)
@@ -44,6 +45,10 @@ PALETTE_SRGB: Dict[str, Tuple[float, float, float]] = {
     "warm_brass": (0.855, 0.728, 0.495),
     "washi_glow": (0.992, 0.945, 0.825),
     "oat_porcelain": (0.945, 0.926, 0.898),
+    "teak_warm": (0.725, 0.545, 0.375),
+    "turquoise_aqua": (0.525, 0.835, 0.855),
+    "brushed_steel": (0.815, 0.835, 0.855),
+    "sage_rubber": (0.645, 0.745, 0.675),
 }
 
 
@@ -739,7 +744,12 @@ def audit_mesh_topology(mesh: ProceduralMesh, tier_class: str) -> TopologyAuditR
     """Verifies anti-laziness triangle count floor/ceiling, y=0 grounding, C^1 normal diversity,
     and 100% physical attachment (zero floating disconnected sub-parts).
     """
-    tri_min, tri_max = SMALL_TRI_RANGE if tier_class == "small" else LARGE_TRI_RANGE
+    if tier_class == "small":
+        tri_min, tri_max = SMALL_TRI_RANGE
+    elif tier_class == "xl_architectural":
+        tri_min, tri_max = XL_ARCH_TRI_RANGE
+    else:
+        tri_min, tri_max = LARGE_TRI_RANGE
     reasons: List[str] = []
 
     tri_count = mesh.tri_count
@@ -754,6 +764,8 @@ def audit_mesh_topology(mesh: ProceduralMesh, tier_class: str) -> TopologyAuditR
 
     if abs(min_y) > 0.004:
         reasons.append(f"Mesh is not grounded at y=0 (min_y={min_y:.4f}m).")
+    if tier_class == "xl_architectural" and max_y > 1.15:
+        reasons.append(f"XL architectural height {max_y:.4f}m exceeds 1.15m cap.")
 
     # Check degenerate triangles
     v0 = mesh.verts[mesh.faces[:, 0]]

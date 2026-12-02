@@ -335,8 +335,8 @@ function runSmokeBuildVenue() {
   // =========================================================================
   // 2. All 17 Furniture v2 Props x 4 Yaws (68 Sprites) & Catalog Tier Filtering
   // =========================================================================
-  assert.equal(FURNITURE_V2_CATALOG.length, 17);
-  assert.equal(BUILD_CATALOG.length, 17);
+  assert.equal(FURNITURE_V2_CATALOG.length, 31);
+  assert.equal(BUILD_CATALOG.length, 31);
 
   const yaws = [0, 90, 180, 270];
   let verifiedSpriteCount = 0;
@@ -362,7 +362,7 @@ function runSmokeBuildVenue() {
       verifiedSpriteCount += 1;
     }
   }
-  assert.equal(verifiedSpriteCount, 68);
+  assert.equal(verifiedSpriteCount, 124);
 
   // Verify venueTiers filtering when !godModeBuild vs godModeBuild=true
   const catTierSNormal = filterCatalogForVenueTier(BUILD_CATALOG, "S", "all", false);
@@ -370,9 +370,9 @@ function runSmokeBuildVenue() {
   const catTierLNormal = filterCatalogForVenueTier(BUILD_CATALOG, "L", "all", false);
   const catTierSGod = filterCatalogForVenueTier(BUILD_CATALOG, "S", "all", true);
   assert.equal(catTierSNormal.length, 12);
-  assert.equal(catTierMNormal.length, 16);
-  assert.equal(catTierLNormal.length, 15);
-  assert.equal(catTierSGod.length, 17);
+  assert.equal(catTierMNormal.length, 23);
+  assert.equal(catTierLNormal.length, 29);
+  assert.equal(catTierSGod.length, 31);
 
   // =========================================================================
   // 3 & 4. Place All 17 Props Across Tier S / M / L + Test 5 Surfaces + 1.5m Doorway Guard
@@ -667,7 +667,7 @@ function runSmokeBuildVenue() {
   for (const sp of starterState.props) {
     assert.equal(canPlacePropAt(starterState, sp.catalogId, sp.yawDeg, sp.wx, sp.wz, sp.instanceId), true);
   }
-  for (const pid of ["v2_salon_s", "v2_lounge_m", "v2_sento_l"]) {
+  for (const pid of ["v2_salon_s", "v2_lounge_m", "v2_sento_l", "v2_pool_club_l", "v2_gym_m"]) {
     const pst = loftPresets.createHomeLoftPresetState(pid);
     const pdet = detectRoomsAndMaterials(pst);
     assert.ok(pdet.rooms.length >= 2, `Preset ${pid} expected >= 2 rooms`);
@@ -687,6 +687,61 @@ function runSmokeBuildVenue() {
       }
     }
   }
+
+
+  // Verify multi-archetype expansion: roppongi_pool_club (v2_pool_club_l) & shibuya_gym (v2_gym_m)
+  const poolState = gameBridge.propagateEssentialLocks(
+    loftPresets.createHomeLoftPresetState("v2_pool_club_l"),
+    "roppongi_pool_club"
+  );
+  const poolDet = detectRoomsAndMaterials(poolState);
+  assert.equal(poolDet.rooms.length, 4, "v2_pool_club_l must have 4 rooms");
+  assert.ok(poolState.floorCells.size < 32 * 24, "v2_pool_club_l must be non-box (setback sky-terrace)");
+  const poolNav = gameBridge.buildStateToVenueNav(poolState, poolDet.rooms, poolDet.cellToRoom, "roppongi_pool_club");
+  assert.equal(Object.keys(poolNav.rooms).length, 4);
+  assert.ok(poolNav.doorways.length >= 6, "v2_pool_club_l must have >= 6 bidirectional doorway edges connecting all 4 zones");
+  for (const dw of poolNav.doorways) {
+    assert.ok(dw.fromZoneId && dw.toZoneId, "v2_pool_club_l doorway must have fromZoneId and toZoneId");
+    assert.ok(poolNav.doorways.some((rev) => rev.fromZoneId === dw.toZoneId && rev.toZoneId === dw.fromZoneId), "v2_pool_club_l doorway must be bidirectional");
+  }
+  const poolWaterAreaM2 = poolState.props
+    .filter((p) => p.catalogId === "pool_infinity_lap_xl" || p.catalogId === "pool_hydro_spa_basin")
+    .reduce((acc, p) => {
+      const m = resolveSpriteMeta(p.catalogId, p.yawDeg);
+      return acc + (m ? m.sizeX_m * m.sizeZ_m : 0);
+    }, 0);
+  assert.ok(poolWaterAreaM2 >= 96, `roppongi_pool_club water ratio expected >= 96 m2, got ${poolWaterAreaM2}`);
+  const lapSpec = v2Contract.resolvePropInteractionSpec("pool_infinity_lap_xl");
+  const spaSpec = v2Contract.resolvePropInteractionSpec("pool_hydro_spa_basin");
+  assert.equal(lapSpec.poseKind, "sit_soak");
+  assert.equal(lapSpec.anchorOffsetsXZ.length, 6);
+  assert.equal(spaSpec.anchorOffsetsXZ.length, 4);
+  const poolHotspots = gameBridge.buildStateToGameHotspots(poolState, [], 24.0, 1.25, "roppongi_pool_club");
+  assert.ok(poolHotspots.some((h) => h.iconKind === "bath" && h.zoneId === "pool_deck"));
+  assert.ok(poolHotspots.some((h) => h.iconKind === "tea_bar" && h.zoneId === "pool_deck"));
+  const poolDeckRoom = poolDet.rooms.find((r) => buildTypes.roomContainsImmovableProp(poolState, r));
+  assert.ok(poolDeckRoom, "Expected room containing immovable pool fixture");
+  const blockedPoolDemo = buildTypes.demolishWholeRoom(poolState, poolDeckRoom, false);
+  assert.equal(blockedPoolDemo.floorCells.size, poolState.floorCells.size, "demolishWholeRoom must block immovable room");
+  const godPoolDemo = buildTypes.demolishWholeRoom(poolState, poolDeckRoom, true);
+  assert.ok(godPoolDemo.floorCells.size < poolState.floorCells.size, "godModeBuild must allow demolishWholeRoom");
+
+  const gymState = gameBridge.propagateEssentialLocks(
+    loftPresets.createHomeLoftPresetState("v2_gym_m"),
+    "shibuya_gym"
+  );
+  const gymDet = detectRoomsAndMaterials(gymState);
+  assert.equal(gymDet.rooms.length, 3, "v2_gym_m must have 3 rooms");
+  assert.ok(gymState.floorCells.size < 24 * 20, "v2_gym_m must be non-box (entry setback)");
+  const gymNav = gameBridge.buildStateToVenueNav(gymState, gymDet.rooms, gymDet.cellToRoom, "shibuya_gym");
+  assert.equal(Object.keys(gymNav.rooms).length, 3);
+  assert.ok(gymNav.doorways.length >= 2, "v2_gym_m must have >= 2 doorways connecting all 3 zones");
+  const gymRack = gymState.props.find((p) => p.catalogId === "gym_olympic_power_rack");
+  assert.equal(gymRack?.immovable, true, "gym_olympic_power_rack must be immovable");
+  const gymWeightsRoom = gymDet.rooms.find((r) => buildTypes.roomContainsImmovableProp(gymState, r));
+  assert.ok(gymWeightsRoom, "Expected room containing immovable gym rig");
+  const blockedGymDemo = buildTypes.demolishWholeRoom(gymState, gymWeightsRoom, false);
+  assert.equal(blockedGymDemo.floorCells.size, gymState.floorCells.size, "demolishWholeRoom must block immovable gym room");
 
   const elapsedMs = Number((performance.now() - t0).toFixed(2));
   return {

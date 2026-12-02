@@ -1152,6 +1152,167 @@ def build_v2_woven_linen_floor_rug() -> ProceduralMesh:
     return asm.build()
 
 
+
+
+# =============================================================================
+# Venue A: roppongi_pool_club (7 bespoke Bright-Glass aquatic & terrace props)
+# =============================================================================
+
+def build_pool_infinity_lap_xl() -> ProceduralMesh:
+    """12x6m XL rooftop infinity lap pool with travertine coping, stepped entry, and turquoise-aqua water."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((11.76, 0.28, 5.76), (0.0, 0.14, 0.0), radius=0.06, segs_u=24, segs_v=9, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    for cz in (-2.48, 2.48):
+        asm.add_part(rounded_box((11.68, 0.50, 0.72), (0.0, 0.47, cz), radius=0.05, segs_u=16, segs_v=6, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    for cx in (-5.48, 5.48):
+        asm.add_part(rounded_box((0.72, 0.50, 4.40), (cx, 0.47, 0.0), radius=0.05, segs_u=12, segs_v=6, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    asm.add_part(rounded_box((10.42, 0.38, 4.42), (0.0, 0.45, 0.0), radius=0.03, segs_u=24, segs_v=9, color_srgb=PALETTE_SRGB["turquoise_aqua"], material_kind="water", roughness=0.14))
+    asm.add_part(rounded_box((1.10, 0.30, 3.20), (-4.65, 0.40, 0.0), radius=0.04, segs_u=12, segs_v=6, color_srgb=PALETTE_SRGB["oat_porcelain"], material_kind="stone"))
+    asm.add_part(rounded_box((1.25, 0.14, 3.80), (4.75, 0.71, 0.0), radius=0.035, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["teak_warm"]))
+    return asm.build()
+
+
+def build_pool_hydro_spa_basin() -> ProceduralMesh:
+    """6x4m XL hydro-jet spa basin with travertine coping, brass jet control, and aqua water."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((5.76, 0.30, 3.76), (0.0, 0.15, 0.0), radius=0.06, segs_u=24, segs_v=9, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    for cz in (-1.56, 1.56):
+        asm.add_part(rounded_box((5.68, 0.54, 0.62), (0.0, 0.51, cz), radius=0.05, segs_u=14, segs_v=6, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    for cx in (-2.56, 2.56):
+        asm.add_part(rounded_box((0.62, 0.54, 2.60), (cx, 0.51, 0.0), radius=0.05, segs_u=12, segs_v=6, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    asm.add_part(rounded_box((4.60, 0.42, 2.60), (0.0, 0.48, 0.0), radius=0.03, segs_u=22, segs_v=8, color_srgb=PALETTE_SRGB["calm_aqua_water"], material_kind="water", roughness=0.14))
+    asm.add_part(chamfered_cylinder(radius_bottom=0.22, radius_top=0.18, height=0.24, center_xyz=(2.56, 0.72, 0.0), bevel=0.03, radial_segs=14, color_srgb=PALETTE_SRGB["warm_brass"], material_kind="metal"))
+    return asm.build()
+
+
+def build_pool_sunken_wet_bar() -> ProceduralMesh:
+    """6x2m immovable sunken swim-up wet bar with travertine counter and teak stools."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((5.60, 0.90, 1.72), (0.0, 0.45, 0.0), radius=0.05, segs_u=14, segs_v=6, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    asm.add_part(rounded_box((5.84, 0.16, 1.92), (0.0, 0.96, 0.0), radius=0.04, segs_u=14, segs_v=6, color_srgb=PALETTE_SRGB["oat_porcelain"], material_kind="stone"))
+    for sx in (-1.65, 1.65):
+        asm.add_part(chamfered_cylinder(radius_bottom=0.34, radius_top=0.32, height=0.66, center_xyz=(sx, 0.0, 0.78), bevel=0.035, radial_segs=14, color_srgb=PALETTE_SRGB["teak_warm"]))
+        asm.add_part(chamfered_cylinder(radius_bottom=0.36, radius_top=0.34, height=0.14, center_xyz=(sx, 0.62, 0.78), bevel=0.03, radial_segs=14, color_srgb=PALETTE_SRGB["cream_cushion"], material_kind="fabric"))
+    return asm.build()
+
+
+def build_pool_teak_cabana_daybed() -> ProceduralMesh:
+    """4x2m teak cabana daybed with oat-linen mattress and bolster cushions."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((3.72, 0.34, 1.82), (0.0, 0.17, 0.0), radius=0.045, segs_u=22, segs_v=8, color_srgb=PALETTE_SRGB["teak_warm"]))
+    asm.add_part(rounded_box((3.48, 0.28, 1.64), (0.0, 0.44, 0.0), radius=0.055, segs_u=22, segs_v=8, color_srgb=PALETTE_SRGB["oat_linen"], material_kind="fabric"))
+    asm.add_part(rounded_box((3.64, 0.56, 0.28), (0.0, 0.54, -0.76), radius=0.04, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["teak_warm"]))
+    for bx in (-0.95, 0.95):
+        asm.add_part(rounded_box((1.15, 0.24, 0.36), (bx, 0.66, -0.48), radius=0.06, segs_u=10, segs_v=5, color_srgb=PALETTE_SRGB["sage_mist"], material_kind="fabric"))
+    return asm.build()
+
+
+def build_pool_towel_valet_locker() -> ProceduralMesh:
+    """4x2m travertine & teak towel valet locker with rolled cream towels."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((3.64, 1.04, 1.48), (0.0, 0.52, 0.0), radius=0.045, segs_u=14, segs_v=6, color_srgb=PALETTE_SRGB["teak_warm"]))
+    asm.add_part(rounded_box((3.76, 0.10, 1.58), (0.0, 1.05, 0.0), radius=0.03, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    asm.add_part(rounded_box((3.52, 0.64, 0.54), (0.0, 1.40, -0.44), radius=0.04, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["natural_oak"]))
+    for tx in (-1.0, 0.0, 1.0):
+        asm.add_part(chamfered_cylinder(radius_bottom=0.22, radius_top=0.22, height=0.28, center_xyz=(tx, 1.08, 0.25), bevel=0.04, radial_segs=12, color_srgb=PALETTE_SRGB["cream_cushion"], material_kind="fabric"))
+    return asm.build()
+
+
+def build_pool_citrus_pitcher_tray() -> ProceduralMesh:
+    """1x1m stackable teak tray with frosted glass citrus pitcher & two tumblers."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((0.56, 0.06, 0.42), (0.0, 0.03, 0.0), radius=0.02, segs_u=10, segs_v=4, color_srgb=PALETTE_SRGB["teak_warm"]))
+    asm.add_part(chamfered_cylinder(radius_bottom=0.11, radius_top=0.09, height=0.28, center_xyz=(-0.10, 0.05, 0.0), bevel=0.02, radial_segs=10, color_srgb=PALETTE_SRGB["turquoise_aqua"], material_kind="ceramic", roughness=0.18))
+    for gx, gz in ((0.14, -0.08), (0.14, 0.09)):
+        asm.add_part(chamfered_cylinder(radius_bottom=0.055, radius_top=0.06, height=0.14, center_xyz=(gx, 0.05, gz), bevel=0.012, radial_segs=10, color_srgb=PALETTE_SRGB["oat_porcelain"], material_kind="ceramic"))
+    return asm.build()
+
+
+def build_pool_terrace_lantern_bollard() -> ProceduralMesh:
+    """1x1m travertine & brass terrace bollard lantern with warm emissive washi core."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((0.46, 0.18, 0.46), (0.0, 0.09, 0.0), radius=0.03, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    asm.add_part(chamfered_cylinder(radius_bottom=0.17, radius_top=0.17, height=0.48, center_xyz=(0.0, 0.16, 0.0), bevel=0.025, radial_segs=14, color_srgb=PALETTE_SRGB["washi_glow"], material_kind="ceramic", emissive=1.0))
+    asm.add_part(rounded_box((0.44, 0.12, 0.44), (0.0, 0.66, 0.0), radius=0.03, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["warm_brass"], material_kind="metal"))
+    return asm.build()
+
+
+# =============================================================================
+# Venue B: shibuya_gym (7 bespoke Bright-Glass athletic & recovery props)
+# =============================================================================
+
+def build_gym_olympic_power_rack() -> ProceduralMesh:
+    """4x4m immovable Olympic power rack on solid oak/sage platform (anti-comb safe)."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((3.76, 0.16, 3.76), (0.0, 0.08, 0.0), radius=0.04, segs_u=14, segs_v=6, color_srgb=PALETTE_SRGB["sage_rubber"], material_kind="stone"))
+    asm.add_part(rounded_box((2.40, 0.06, 3.40), (0.0, 0.17, 0.0), radius=0.02, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["natural_oak"]))
+    asm.add_part(rounded_box((3.10, 2.28, 0.42), (0.0, 1.28, -1.25), radius=0.05, segs_u=14, segs_v=6, color_srgb=PALETTE_SRGB["brushed_steel"], material_kind="metal"))
+    for sx in (-1.36, 1.36):
+        asm.add_part(rounded_box((0.46, 2.34, 2.20), (sx, 1.31, -0.30), radius=0.05, segs_u=12, segs_v=6, color_srgb=PALETTE_SRGB["brushed_steel"], material_kind="metal"))
+    asm.add_part(rounded_box((3.22, 0.34, 2.30), (0.0, 2.34, -0.30), radius=0.05, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["warm_brass"], material_kind="metal"))
+    asm.add_part(rounded_box((3.40, 0.18, 0.22), (0.0, 1.32, 0.45), radius=0.04, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["warm_brass"], material_kind="metal"))
+    for px in (-1.58, 1.58):
+        asm.add_part(chamfered_cylinder(radius_bottom=0.38, radius_top=0.38, height=0.28, center_xyz=(px, 1.18, 0.45), bevel=0.04, radial_segs=14, color_srgb=PALETTE_SRGB["sage_mist"], material_kind="stone"))
+    return asm.build()
+
+
+def build_gym_turf_sled_lane() -> ProceduralMesh:
+    """6x2m immovable sage-rubber turf sled lane with oak perimeter curb & weighted sled."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((5.76, 0.04, 1.84), (0.0, 0.02, 0.0), radius=0.015, segs_u=24, segs_v=9, color_srgb=PALETTE_SRGB["natural_oak"]))
+    asm.add_part(rounded_box((5.40, 0.038, 1.54), (0.0, 0.029, 0.0), radius=0.014, segs_u=24, segs_v=9, color_srgb=PALETTE_SRGB["sage_rubber"], material_kind="fabric"))
+    asm.add_part(rounded_box((0.95, 0.24, 0.86), (-1.90, 0.16, 0.0), radius=0.04, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["brushed_steel"], material_kind="metal"))
+    asm.add_part(rounded_box((0.24, 0.42, 0.72), (-2.15, 0.36, 0.0), radius=0.035, segs_u=10, segs_v=5, color_srgb=PALETTE_SRGB["warm_brass"], material_kind="metal"))
+    return asm.build()
+
+
+def build_gym_protein_shake_counter() -> ProceduralMesh:
+    """4x2m natural oak & travertine protein shake bar counter."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((3.64, 0.90, 1.52), (0.0, 0.45, 0.0), radius=0.045, segs_u=24, segs_v=9, color_srgb=PALETTE_SRGB["natural_oak"]))
+    asm.add_part(rounded_box((3.82, 0.14, 1.68), (0.0, 0.95, 0.0), radius=0.035, segs_u=22, segs_v=8, color_srgb=PALETTE_SRGB["travertine_stone"], material_kind="stone"))
+    asm.add_part(rounded_box((0.54, 0.34, 0.48), (-1.20, 1.18, -0.25), radius=0.035, segs_u=10, segs_v=5, color_srgb=PALETTE_SRGB["brushed_steel"], material_kind="metal"))
+    return asm.build()
+
+
+def build_gym_dumbbell_mirror_rack() -> ProceduralMesh:
+    """4x2m oak & steel dumbbell mirror rack with tiered shelf."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((3.68, 0.98, 1.44), (0.0, 0.49, 0.0), radius=0.045, segs_u=24, segs_v=9, color_srgb=PALETTE_SRGB["natural_oak"]))
+    asm.add_part(rounded_box((3.76, 0.10, 1.52), (0.0, 1.01, 0.0), radius=0.03, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["brushed_steel"], material_kind="metal"))
+    asm.add_part(rounded_box((3.56, 1.04, 0.24), (0.0, 1.50, -0.56), radius=0.04, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["oat_porcelain"], material_kind="ceramic"))
+    for dx in (-1.1, 0.0, 1.1):
+        asm.add_part(rounded_box((0.58, 0.18, 0.24), (dx, 1.12, 0.34), radius=0.04, segs_u=10, segs_v=5, color_srgb=PALETTE_SRGB["warm_brass"], material_kind="metal"))
+    return asm.build()
+
+
+def build_gym_recovery_cryo_pod() -> ProceduralMesh:
+    """2x2m brushed-steel & aqua-lit recovery cryo pod."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((1.76, 0.22, 1.76), (0.0, 0.11, 0.0), radius=0.05, segs_u=14, segs_v=6, color_srgb=PALETTE_SRGB["sage_rubber"], material_kind="stone"))
+    asm.add_part(hollow_tub_shell(outer_radius=0.78, wall_thick=0.16, height=0.98, cavity_floor_y=0.22, center_xyz=(0.0, 0.18, 0.0), radial_segs=24, color_srgb=PALETTE_SRGB["brushed_steel"], material_kind="metal"))
+    asm.add_part(chamfered_cylinder(radius_bottom=0.60, radius_top=0.60, height=0.72, center_xyz=(0.0, 0.20, 0.0), bevel=0.02, radial_segs=20, color_srgb=PALETTE_SRGB["calm_aqua_water"], material_kind="ceramic", emissive=1.0))
+    return asm.build()
+
+
+def build_gym_adjustable_bench() -> ProceduralMesh:
+    """2x2m oak & sage-padded adjustable weight bench."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((1.68, 0.28, 1.12), (0.0, 0.14, 0.0), radius=0.04, segs_u=22, segs_v=8, color_srgb=PALETTE_SRGB["brushed_steel"], material_kind="metal"))
+    asm.add_part(rounded_box((1.62, 0.26, 0.86), (0.0, 0.39, 0.0), radius=0.055, segs_u=22, segs_v=8, color_srgb=PALETTE_SRGB["sage_mist"], material_kind="fabric"))
+    asm.add_part(rounded_box((0.52, 0.34, 0.82), (-0.52, 0.62, 0.0), radius=0.05, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["natural_oak"]))
+    return asm.build()
+
+
+def build_gym_kettlebell_chalk_stand() -> ProceduralMesh:
+    """1x1m stackable oak chalk bowl & warm-brass kettlebell stand."""
+    asm = MeshAssembler()
+    asm.add_part(rounded_box((0.56, 0.14, 0.56), (0.0, 0.07, 0.0), radius=0.03, segs_u=12, segs_v=5, color_srgb=PALETTE_SRGB["natural_oak"]))
+    asm.add_part(chamfered_cylinder(radius_bottom=0.14, radius_top=0.11, height=0.24, center_xyz=(-0.10, 0.12, 0.0), bevel=0.035, radial_segs=14, color_srgb=PALETTE_SRGB["warm_brass"], material_kind="metal"))
+    asm.add_part(chamfered_cylinder(radius_bottom=0.10, radius_top=0.13, height=0.16, center_xyz=(0.14, 0.12, 0.05), bevel=0.025, radial_segs=14, color_srgb=PALETTE_SRGB["oat_porcelain"], material_kind="ceramic"))
+    return asm.build()
+
+
 BUILDER_REGISTRY: Dict[str, Callable[[], ProceduralMesh]] = {
     "v2_treatment_bed_hinoki": build_v2_treatment_bed_hinoki,
     "f003_hinoki_cold_plunge_barrel": build_f003_hinoki_cold_plunge_barrel,
@@ -1170,4 +1331,18 @@ BUILDER_REGISTRY: Dict[str, Callable[[], ProceduralMesh]] = {
     "v2_hinoki_towel_tray": build_v2_hinoki_towel_tray,
     "v2_ikebana_moss_planter": build_v2_ikebana_moss_planter,
     "v2_woven_linen_floor_rug": build_v2_woven_linen_floor_rug,
+    "pool_infinity_lap_xl": build_pool_infinity_lap_xl,
+    "pool_hydro_spa_basin": build_pool_hydro_spa_basin,
+    "pool_sunken_wet_bar": build_pool_sunken_wet_bar,
+    "pool_teak_cabana_daybed": build_pool_teak_cabana_daybed,
+    "pool_towel_valet_locker": build_pool_towel_valet_locker,
+    "pool_citrus_pitcher_tray": build_pool_citrus_pitcher_tray,
+    "pool_terrace_lantern_bollard": build_pool_terrace_lantern_bollard,
+    "gym_olympic_power_rack": build_gym_olympic_power_rack,
+    "gym_turf_sled_lane": build_gym_turf_sled_lane,
+    "gym_protein_shake_counter": build_gym_protein_shake_counter,
+    "gym_dumbbell_mirror_rack": build_gym_dumbbell_mirror_rack,
+    "gym_recovery_cryo_pod": build_gym_recovery_cryo_pod,
+    "gym_adjustable_bench": build_gym_adjustable_bench,
+    "gym_kettlebell_chalk_stand": build_gym_kettlebell_chalk_stand,
 }

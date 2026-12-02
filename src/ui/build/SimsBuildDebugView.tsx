@@ -148,9 +148,11 @@ const DEBUG_PRESET_TABS: ReadonlyArray<{
   labelZh: string;
   orthoHalfH: number;
 }> = [
-  { id: 'v2_salon_s', labelZh: 'S 沙龍', orthoHalfH: 9.2 },
-  { id: 'v2_lounge_m', labelZh: 'M 酒廊', orthoHalfH: 12.6 },
-  { id: 'v2_sento_l', labelZh: 'L 錢湯', orthoHalfH: 15.8 },
+  { id: 'v2_salon_s', labelZh: 'S 沙龍', orthoHalfH: 8.8 },
+  { id: 'v2_lounge_m', labelZh: 'M 酒廊', orthoHalfH: 12.4 },
+  { id: 'v2_sento_l', labelZh: 'L 錢湯', orthoHalfH: 15.6 },
+  { id: 'v2_pool_club_l', labelZh: 'L 泳池', orthoHalfH: 15.6 },
+  { id: 'v2_gym_m', labelZh: 'M 重訓', orthoHalfH: 12.4 },
 ];
 
 export function SimsBuildDebugView({

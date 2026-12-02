@@ -270,6 +270,7 @@ export interface PlacedBuildProp {
   hostPropId?: string;
   surfaceKind?: PlaceableSurfaceKind;
   lockedEssential?: boolean;
+  immovable?: boolean;
 }
 
 export interface RoomStyleAssignment {
@@ -315,6 +316,7 @@ export interface BuildSpriteCatalogEntry {
   fd: number;
   isLamp: boolean;
   lockedEssential?: boolean;
+  immovable?: boolean;
   iconKind?: string | null;
   venueTiers?: ReadonlyArray<BuildVenueTier>;
   provideSurface?: PropSurfaceSpec;
@@ -407,6 +409,20 @@ export const FURNITURE_V2_SURFACE_OVERRIDES: Readonly<Record<string, PropSurface
     provideSurface: { surfaceKind: 'floor_rug', heightY: 0.035, marginM: 0.05 },
     placeableSurfaces: [],
   },
+  pool_infinity_lap_xl: { provideSurface: null, placeableSurfaces: [] },
+  pool_hydro_spa_basin: { provideSurface: null, placeableSurfaces: [] },
+  pool_sunken_wet_bar: { provideSurface: { surfaceKind: 'counter_top', heightY: 1.02, marginM: 0.08 }, placeableSurfaces: [] },
+  pool_teak_cabana_daybed: { provideSurface: { surfaceKind: 'bed_top', heightY: 0.56, marginM: 0.1 }, placeableSurfaces: [] },
+  pool_towel_valet_locker: { provideSurface: { surfaceKind: 'shelf_tier', heightY: 1.08, marginM: 0.08 }, placeableSurfaces: [] },
+  pool_citrus_pitcher_tray: { provideSurface: null, placeableSurfaces: ['counter_top', 'table_top', 'bed_top'] },
+  pool_terrace_lantern_bollard: { provideSurface: null, placeableSurfaces: ['counter_top', 'table_top', 'floor_rug'] },
+  gym_olympic_power_rack: { provideSurface: null, placeableSurfaces: [] },
+  gym_turf_sled_lane: { provideSurface: { surfaceKind: 'floor_rug', heightY: 0.045, marginM: 0.06 }, placeableSurfaces: [] },
+  gym_protein_shake_counter: { provideSurface: { surfaceKind: 'counter_top', heightY: 1.0, marginM: 0.08 }, placeableSurfaces: [] },
+  gym_dumbbell_mirror_rack: { provideSurface: { surfaceKind: 'shelf_tier', heightY: 1.05, marginM: 0.08 }, placeableSurfaces: [] },
+  gym_recovery_cryo_pod: { provideSurface: null, placeableSurfaces: [] },
+  gym_adjustable_bench: { provideSurface: { surfaceKind: 'bed_top', heightY: 0.52, marginM: 0.08 }, placeableSurfaces: [] },
+  gym_kettlebell_chalk_stand: { provideSurface: null, placeableSurfaces: ['floor_rug', 'shelf_tier', 'counter_top'] },
 };
 
 export function resolvePropProvidedSurface(

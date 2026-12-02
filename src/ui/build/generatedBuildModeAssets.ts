@@ -116,6 +116,286 @@ export const BUILD_PROP_URLS: Readonly<Record<string, BuildPropUrls>> = {
     nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_f243_cantilevered_arc_floor_lamp__y90__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
     auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_f243_cantilevered_arc_floor_lamp__y90__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
   },
+  'gym_adjustable_bench__y0__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y0__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y0__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y0__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_adjustable_bench__y180__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y180__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y180__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y180__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_adjustable_bench__y270__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y270__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y270__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y270__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_adjustable_bench__y90__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y90__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y90__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_adjustable_bench__y90__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_dumbbell_mirror_rack__y0__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y0__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y0__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y0__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_dumbbell_mirror_rack__y180__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y180__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y180__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y180__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_dumbbell_mirror_rack__y270__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y270__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y270__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y270__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_dumbbell_mirror_rack__y90__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y90__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y90__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_dumbbell_mirror_rack__y90__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_kettlebell_chalk_stand__y0__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y0__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y0__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y0__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_kettlebell_chalk_stand__y180__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y180__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y180__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y180__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_kettlebell_chalk_stand__y270__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y270__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y270__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y270__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_kettlebell_chalk_stand__y90__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y90__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y90__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_kettlebell_chalk_stand__y90__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_olympic_power_rack__y0__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y0__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y0__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y0__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_olympic_power_rack__y180__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y180__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y180__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y180__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_olympic_power_rack__y270__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y270__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y270__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y270__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_olympic_power_rack__y90__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y90__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y90__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_olympic_power_rack__y90__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_protein_shake_counter__y0__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y0__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y0__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y0__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_protein_shake_counter__y180__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y180__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y180__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y180__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_protein_shake_counter__y270__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y270__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y270__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y270__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_protein_shake_counter__y90__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y90__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y90__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_protein_shake_counter__y90__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_recovery_cryo_pod__y0__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y0__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y0__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y0__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_recovery_cryo_pod__y180__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y180__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y180__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y180__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_recovery_cryo_pod__y270__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y270__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y270__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y270__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_recovery_cryo_pod__y90__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y90__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y90__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_recovery_cryo_pod__y90__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_turf_sled_lane__y0__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y0__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y0__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y0__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_turf_sled_lane__y180__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y180__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y180__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y180__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_turf_sled_lane__y270__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y270__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y270__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y270__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'gym_turf_sled_lane__y90__shibuya_gym': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y90__shibuya_gym_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y90__shibuya_gym_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_gym_turf_sled_lane__y90__shibuya_gym_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_citrus_pitcher_tray__y0__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y0__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y0__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y0__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_citrus_pitcher_tray__y180__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y180__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y180__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y180__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_citrus_pitcher_tray__y270__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y270__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y270__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y270__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_citrus_pitcher_tray__y90__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y90__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y90__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_citrus_pitcher_tray__y90__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_hydro_spa_basin__y0__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y0__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y0__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y0__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_hydro_spa_basin__y180__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y180__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y180__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y180__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_hydro_spa_basin__y270__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y270__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y270__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y270__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_hydro_spa_basin__y90__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y90__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y90__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_hydro_spa_basin__y90__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_infinity_lap_xl__y0__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y0__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y0__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y0__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_infinity_lap_xl__y180__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y180__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y180__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y180__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_infinity_lap_xl__y270__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y270__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y270__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y270__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_infinity_lap_xl__y90__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y90__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y90__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_infinity_lap_xl__y90__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_sunken_wet_bar__y0__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y0__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y0__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y0__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_sunken_wet_bar__y180__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y180__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y180__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y180__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_sunken_wet_bar__y270__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y270__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y270__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y270__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_sunken_wet_bar__y90__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y90__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y90__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_sunken_wet_bar__y90__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_teak_cabana_daybed__y0__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y0__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y0__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y0__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_teak_cabana_daybed__y180__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y180__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y180__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y180__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_teak_cabana_daybed__y270__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y270__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y270__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y270__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_teak_cabana_daybed__y90__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y90__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y90__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_teak_cabana_daybed__y90__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_terrace_lantern_bollard__y0__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y0__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y0__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y0__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_terrace_lantern_bollard__y180__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y180__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y180__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y180__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_terrace_lantern_bollard__y270__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y270__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y270__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y270__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_terrace_lantern_bollard__y90__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y90__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y90__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_terrace_lantern_bollard__y90__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_towel_valet_locker__y0__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y0__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y0__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y0__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_towel_valet_locker__y180__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y180__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y180__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y180__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_towel_valet_locker__y270__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y270__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y270__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y270__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'pool_towel_valet_locker__y90__roppongi_pool': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y90__roppongi_pool_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y90__roppongi_pool_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_pool_towel_valet_locker__y90__roppongi_pool_aux.webp', import.meta.url).href}?v=2`,
+  },
   'v2_apothecary_shop_shelf__y0__oat_hinoki': {
     colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_v2_apothecary_shop_shelf__y0__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
     nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_v2_apothecary_shop_shelf__y0__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
