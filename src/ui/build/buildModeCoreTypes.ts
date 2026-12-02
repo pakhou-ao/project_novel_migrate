@@ -269,6 +269,7 @@ export interface PlacedBuildProp {
   floorY: number;
   hostPropId?: string;
   surfaceKind?: PlaceableSurfaceKind;
+  immovable?: boolean;
   lockedEssential?: boolean;
 }
 
@@ -314,6 +315,7 @@ export interface BuildSpriteCatalogEntry {
   fw: number;
   fd: number;
   isLamp: boolean;
+  immovable?: boolean;
   lockedEssential?: boolean;
   iconKind?: string | null;
   venueTiers?: ReadonlyArray<BuildVenueTier>;
@@ -406,6 +408,38 @@ export const FURNITURE_V2_SURFACE_OVERRIDES: Readonly<Record<string, PropSurface
   v2_woven_linen_floor_rug: {
     provideSurface: { surfaceKind: 'floor_rug', heightY: 0.035, marginM: 0.05 },
     placeableSurfaces: [],
+  },
+  sento_grand_hinoki_bath_xl: {
+    provideSurface: null,
+    placeableSurfaces: [],
+  },
+  sento_roten_canal_rock_bath: {
+    provideSurface: null,
+    placeableSurfaces: [],
+  },
+  sento_mizuburo_cold_plunge: {
+    provideSurface: null,
+    placeableSurfaces: [],
+  },
+  sento_cedar_tiered_sauna_bench: {
+    provideSurface: null,
+    placeableSurfaces: [],
+  },
+  sento_washing_station_row: {
+    provideSurface: { surfaceKind: 'counter_top', heightY: 0.78, marginM: 0.08 },
+    placeableSurfaces: [],
+  },
+  sento_bandai_milk_counter: {
+    provideSurface: { surfaceKind: 'counter_top', heightY: 0.96, marginM: 0.08 },
+    placeableSurfaces: [],
+  },
+  sento_hinoki_oke_stool_set: {
+    provideSurface: null,
+    placeableSurfaces: ['counter_top', 'shelf_tier', 'floor_rug'],
+  },
+  sento_glass_milk_crate_caddy: {
+    provideSurface: null,
+    placeableSurfaces: ['counter_top', 'table_top', 'shelf_tier'],
   },
 };
 

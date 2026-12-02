@@ -34,6 +34,7 @@ from pipelines.furniture_v2.anti_comb_gate import (
     make_synthetic_needle_burst_mask,
 )
 from pipelines.furniture_v2.baker import (
+    MAX_ABS_SFWD_LIMIT,
     YAW_ANGLES,
     bake_prop_four_yaws,
     build_manifest_dict,
@@ -44,14 +45,17 @@ from pipelines.furniture_v2.catalog_v2 import (
     ESSENTIAL_ICON_KINDS,
     FURNITURE_V2_CATALOG,
     VALID_SURFACE_KINDS,
+    VALID_TIER_CLASSES,
     VALID_VENUE_TIERS,
 )
 from pipelines.furniture_v2.mesh_primitives import (
     LARGE_TRI_RANGE,
     SMALL_TRI_RANGE,
+    XL_TRI_RANGE,
     MeshAssembler,
     audit_mesh_topology,
     decimate_shadow_proxy,
+    resolve_tri_range_for_tier,
     rounded_box,
 )
 from pipelines.furniture_v2.procedural_builders import BUILDER_REGISTRY
@@ -85,17 +89,20 @@ def build_enriched_catalog_payload() -> Dict[str, Any]:
     items: List[Dict[str, Any]] = []
     for raw in FURNITURE_V2_CATALOG:
         cid = raw["catalogId"]
+        tier_class = raw["tierClass"]
         mesh = BUILDER_REGISTRY[cid]()
-        topo = audit_mesh_topology(mesh, raw["tierClass"])
-        _, _, proxy_tris = decimate_shadow_proxy(mesh, target_max_tris=340)
-        tri_min, tri_max = SMALL_TRI_RANGE if raw["tierClass"] == "small" else LARGE_TRI_RANGE
+        topo = audit_mesh_topology(mesh, tier_class)
+        proxy_cap = 380 if tier_class == "xl_architectural" else 340
+        _, _, proxy_tris = decimate_shadow_proxy(mesh, target_max_tris=proxy_cap, tier_class=tier_class)
+        tri_min, tri_max = resolve_tri_range_for_tier(tier_class)
+        immovable = bool(raw.get("immovable", False))
 
         item = {
             "catalogId": cid,
             "labelZh": raw["labelZh"],
             "category": raw["category"],
             "theme": raw["theme"],
-            "tierClass": raw["tierClass"],
+            "tierClass": tier_class,
             "venueTiers": list(raw["venueTiers"]),
             "fw": raw["fw"],
             "fd": raw["fd"],
@@ -112,7 +119,8 @@ def build_enriched_catalog_payload() -> Dict[str, Any]:
                 "shadowProxyTris": proxy_tris,
             },
             "isLamp": bool(raw["isLamp"]),
-            "lockedEssential": bool(raw["lockedEssential"]),
+            "immovable": immovable,
+            "lockedEssential": bool(raw["lockedEssential"] or immovable),
             "iconKind": raw["iconKind"],
             "provideSurface": raw["provideSurface"],
             "placeableSurfaces": list(raw["placeableSurfaces"]),
@@ -132,6 +140,7 @@ def build_enriched_catalog_payload() -> Dict[str, Any]:
         "triangleFloors": {
             "small": list(SMALL_TRI_RANGE),
             "large": list(LARGE_TRI_RANGE),
+            "xl_architectural": list(XL_TRI_RANGE),
         },
         "itemCount": len(items),
         "items": items,
@@ -179,7 +188,7 @@ def _audit_clean_slate_imports() -> Dict[str, Any]:
 
 
 def _audit_catalog_contracts() -> Dict[str, Any]:
-    """Verifies venue essential coverage, surface stackability coverage, doorway clearance, and JSON parity."""
+    """Verifies venue essential coverage, immovable invariant, surface stackability coverage, doorway clearance, and JSON parity."""
     errors: List[str] = []
     seen_ids: set[str] = set()
     covered_icons: set[str] = set()
@@ -194,6 +203,14 @@ def _audit_catalog_contracts() -> Dict[str, Any]:
         seen_ids.add(cid)
         if cid not in BUILDER_REGISTRY:
             errors.append(f"Missing procedural 3D builder for '{cid}'")
+
+        tier_class = entry.get("tierClass")
+        if tier_class not in VALID_TIER_CLASSES:
+            errors.append(f"{cid}: invalid tierClass '{tier_class}'")
+
+        immovable = bool(entry.get("immovable", False))
+        if immovable and not entry.get("lockedEssential", False):
+            errors.append(f"{cid}: immovable=True requires lockedEssential=True")
 
         tiers = set(entry["venueTiers"])
         if not tiers or not tiers.issubset(VALID_VENUE_TIERS):
@@ -223,8 +240,8 @@ def _audit_catalog_contracts() -> Dict[str, Any]:
                 placeable_surfaces.add(psk)
 
         ispec = entry["interactionSpec"]
-        if entry["tierClass"] == "large" and float(ispec.get("doorwayClearanceM", 0.0)) < DOORWAY_CLEARANCE_M:
-            errors.append(f"{cid}: large furniture must enforce doorwayClearanceM >= {DOORWAY_CLEARANCE_M}")
+        if tier_class in ("large", "xl_architectural") and float(ispec.get("doorwayClearanceM", 0.0)) < DOORWAY_CLEARANCE_M:
+            errors.append(f"{cid}: {tier_class} furniture must enforce doorwayClearanceM >= {DOORWAY_CLEARANCE_M}")
 
     required_icons = {"treatment_bed", "bath", "tea_bar", "shop_shelf", "study_desk", "sleep_bed"}
     missing_icons = sorted(required_icons - covered_icons)
@@ -242,7 +259,6 @@ def _audit_catalog_contracts() -> Dict[str, Any]:
     if covered_tiers != {"S", "M", "L"}:
         errors.append(f"Incomplete S/M/L venue tier coverage: {sorted(covered_tiers)}")
 
-    # Check JSON files on disk if present
     for rel_json in ("pipelines/furniture_v2/furniture_v2_catalog.json", "registry/furniture-v2.json"):
         jpath = REPO_ROOT / rel_json
         if not jpath.exists():
@@ -319,13 +335,9 @@ def run_self_test(
     """Executes full clean-slate geometry, topology, adversarial gate, and 4-yaw bakery self-tests."""
     t_start = time.perf_counter()
 
-    # 1. Clean-slate import & zero-legacy audit
     clean_slate_report = _audit_clean_slate_imports()
-
-    # 2. Catalog metadata & surface/hotspot contract audit
     catalog_report = _audit_catalog_contracts()
 
-    # 3. Adversarial negative tests (must deterministically FAIL!)
     comb_neg = evaluate_silhouette(make_synthetic_comb_railing_mask(320))
     needle_neg = evaluate_silhouette(make_synthetic_needle_burst_mask(320))
 
@@ -340,7 +352,6 @@ def run_self_test(
         and (not float_neg.passed and float_neg.floating_subparts == 1)
     )
 
-    # 4. Build all 17 meshes + bake 68 views (4 yaws x 17 items) + verify WebP roundtrip & Anti-Comb Gate
     mesh_reports: List[Dict[str, Any]] = []
     sprite_summaries: List[Dict[str, Any]] = []
     all_views = []
@@ -354,12 +365,17 @@ def run_self_test(
 
         for entry in FURNITURE_V2_CATALOG:
             cid = entry["catalogId"]
+            tier_class = entry["tierClass"]
             mesh = BUILDER_REGISTRY[cid]()
-            topo = audit_mesh_topology(mesh, entry["tierClass"])
+            topo = audit_mesh_topology(mesh, tier_class)
             if not topo.passed:
                 all_meshes_ok = False
 
-            bake_px = None if (full_res or bake_out_dir is not None) else 256
+            bake_px = (
+                None
+                if (full_res or bake_out_dir is not None)
+                else (384 if tier_class == "xl_architectural" else 256)
+            )
             views = bake_prop_four_yaws(
                 catalog_id=cid,
                 label_zh=entry["labelZh"],
@@ -372,10 +388,12 @@ def run_self_test(
                 size_px=bake_px,
                 ssaa=2,
                 enforce_anti_comb=False,
+                tier_class=tier_class,
             )
             save_baked_views_to_dir(views, out_root)
             all_views.extend(views)
 
+            immovable = bool(entry.get("immovable", False))
             cat_item: Dict[str, Any] = {
                 "catalogId": cid,
                 "labelZh": entry["labelZh"],
@@ -383,7 +401,8 @@ def run_self_test(
                 "fw": entry["fw"],
                 "fd": entry["fd"],
                 "isLamp": entry["isLamp"],
-                "lockedEssential": entry["lockedEssential"],
+                "immovable": immovable,
+                "lockedEssential": bool(entry["lockedEssential"] or immovable),
                 "iconKind": entry["iconKind"],
                 "venueTiers": entry["venueTiers"],
                 "placeableSurfaces": entry["placeableSurfaces"],
@@ -393,7 +412,7 @@ def run_self_test(
                 cat_item["provideSurface"] = entry["provideSurface"]
             manifest_catalog.append(cat_item)
 
-            # Verify saved lossless WebP roundtrip & Anti-Comb metrics across all 4 yaws
+            proxy_cap = 380 if tier_class == "xl_architectural" else 340
             yaw_metrics = {}
             for v in views:
                 c_disk = np.array(Image.open(out_root / v.manifest_entry["colorFile"]))
@@ -408,18 +427,24 @@ def run_self_test(
                     mean_n_len = float(np.linalg.norm(dec_n, axis=1).mean())
                     n_std = float(dec_n.std())
                     normals_ok = nh_alpha_ok and (0.92 <= mean_n_len <= 1.08) and (n_std > 0.01)
+                sfwd_ok = v.max_abs_sfwd < MAX_ABS_SFWD_LIMIT
+                proxy_ok = (
+                    0 < v.manifest_entry["proxyTriCount"] <= proxy_cap
+                    and len(v.manifest_entry["proxyIndices"]) == v.manifest_entry["proxyTriCount"] * 3
+                )
                 channels_ok = (
                     c_disk.shape == (v.size_px, v.size_px, 4)
                     and n_disk.shape == (v.size_px, v.size_px, 4)
                     and a_disk.shape == (v.size_px, v.size_px, 4)
                     and normals_ok
-                    and v.manifest_entry["proxyTriCount"] > 0
-                    and len(v.manifest_entry["proxyIndices"]) == v.manifest_entry["proxyTriCount"] * 3
+                    and sfwd_ok
+                    and proxy_ok
                 )
                 if (not disk_gate.passed) or (not channels_ok):
                     all_bakes_ok = False
                 yaw_metrics[str(v.yaw_deg)] = {
                     "passed": bool(disk_gate.passed and channels_ok),
+                    "maxAbsSFwd": v.max_abs_sfwd,
                     "perimeterToHullRatio": disk_gate.perimeter_to_hull_ratio,
                     "opening3pxRetention": disk_gate.opening_3px_retention,
                     "maxHTransitions": disk_gate.max_h_transitions,
@@ -429,7 +454,7 @@ def run_self_test(
             mesh_reports.append(
                 {
                     "catalogId": cid,
-                    "tierClass": entry["tierClass"],
+                    "tierClass": tier_class,
                     "passed": topo.passed,
                     "triCount": topo.tri_count,
                     "subpartCount": topo.subpart_count,
@@ -442,6 +467,7 @@ def run_self_test(
             sprite_summaries.append(
                 {
                     "catalogId": cid,
+                    "tierClass": tier_class,
                     "sizePx": views[0].size_px,
                     "orthoUnits": views[0].ortho_units,
                     "proxyTriCount": views[0].manifest_entry["proxyTriCount"],
@@ -478,6 +504,7 @@ def run_self_test(
             "adversarialNegativeGatesOk": adversarial_passed,
             "allMeshesTopologyOk": all_meshes_ok,
             "allBakedViewsAntiCombOk": all_bakes_ok,
+            "maxObservedAbsSFwd": round(max(v.max_abs_sfwd for v in all_views), 4),
             "maxObservedPerimeterRatio": round(
                 max(v.anti_comb.perimeter_to_hull_ratio for v in all_views), 4
             ),
@@ -500,7 +527,7 @@ def run_self_test(
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Furniture v2 Clean-Slate Baker & Anti-Comb Gate Validator")
     parser.add_argument("--self-test", action="store_true", help="Run full geometry + Anti-Comb Gate self-test")
-    parser.add_argument("--full-res", action="store_true", help="Use full 480px/640px resolution during self-test")
+    parser.add_argument("--full-res", action="store_true", help="Use full 480px/640px/768px resolution during self-test")
     parser.add_argument("--bake-dir", type=str, default="", help="Optional directory to write baked .webp sprites & manifest")
     parser.add_argument("--emit-ts", type=str, default="", help="Optional path to emit typed Build Mode asset URLs TS module")
     parser.add_argument("--sync-catalog-json", action="store_true", help="Write furniture_v2_catalog.json & registry/furniture-v2.json")
