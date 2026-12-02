@@ -1,12 +1,12 @@
 """100% Clean-Slate Procedural 3D Mesh Toolkit for Project Nagi Furniture v2.
 
 Pure Python + numpy + scipy implementation (zero legacy reuse):
-- Smooth C^1 beveled/filleted primitives: rounded superellipsoid boxes, lathed profiles,
-  chamfered cylinders/barrels, swept 3D tubes, tufted cushions, and draped cloth runners.
-- Bright-Glass procedural material variation (hinoki, oak, walnut, oat linen, travertine,
-  onsen basalt, celadon stoneware, brushed copper, warm glowing washi).
-- Anti-laziness topology auditor: enforces triangle floor/ceiling (180-600 small, 600-2200 large),
-  y=0 floor grounding, C^1 normal smoothness, and zero floating disconnected sub-parts.
+- Smooth C^1 beveled/filleted primitives: rounded superellipsoid boxes, rectangular coping basins,
+  lathed profiles, chamfered cylinders/barrels, swept 3D tubes, tufted cushions, and draped cloth runners.
+- Bright-Glass procedural material variation (hinoki, red cedar, oak, walnut, oat linen, travertine,
+  Izu slate, celadon stoneware, brushed copper, milky mineral & cold plunge aqua, warm glowing washi).
+- Anti-laziness topology auditor: enforces triangle floor/ceiling (180-600 small, 600-2200 large,
+  1200-3400 xl_architectural), y=0 floor grounding, C^1 normal smoothness, and zero floating sub-parts.
 - Voxel-clustered shadow proxy hull decimator (proxyVerts, proxyIndices, proxyTriCount).
 """
 
@@ -21,12 +21,14 @@ from scipy.spatial import cKDTree
 
 SMALL_TRI_RANGE: Tuple[int, int] = (180, 600)
 LARGE_TRI_RANGE: Tuple[int, int] = (600, 2200)
+XL_TRI_RANGE: Tuple[int, int] = (1200, 3400)
 
 
 # Bright-Glass sRGB base palette (aligned with docs/UI_STANDARD.md: warm natural materials, zero SaaS blue / dark obsidian)
 PALETTE_SRGB: Dict[str, Tuple[float, float, float]] = {
     "hinoki_light": (0.895, 0.805, 0.665),
     "hinoki_warm": (0.855, 0.748, 0.595),
+    "red_cedar": (0.812, 0.618, 0.452),
     "natural_oak": (0.835, 0.730, 0.585),
     "walnut_warm": (0.635, 0.495, 0.380),
     "oat_linen": (0.928, 0.904, 0.858),
@@ -39,11 +41,22 @@ PALETTE_SRGB: Dict[str, Tuple[float, float, float]] = {
     "travertine_stone": (0.882, 0.852, 0.802),
     "onsen_basalt": (0.575, 0.615, 0.638),
     "onsen_rim": (0.675, 0.710, 0.725),
+    "izu_slate": (0.568, 0.638, 0.662),
+    "izu_boulder": (0.638, 0.692, 0.712),
+    "granite_pale": (0.768, 0.792, 0.805),
     "calm_aqua_water": (0.675, 0.858, 0.875),
+    "milky_mineral_water": (0.749, 0.890, 0.878),  # #BFE3E0 luminous milky aqua
+    "cold_plunge_water": (0.604, 0.831, 0.875),    # #9AD4DF cool icy plunge aqua
+    "roten_turquoise_water": (0.645, 0.868, 0.862),
     "brushed_copper": (0.815, 0.595, 0.435),
     "warm_brass": (0.855, 0.728, 0.495),
     "washi_glow": (0.992, 0.945, 0.825),
+    "sauna_ember": (0.992, 0.755, 0.435),
     "oat_porcelain": (0.945, 0.926, 0.898),
+    "mirror_mist": (0.858, 0.914, 0.935),
+    "milk_bottle_white": (0.972, 0.962, 0.938),
+    "coffee_milk_amber": (0.815, 0.635, 0.445),
+    "fruit_milk_yellow": (0.975, 0.898, 0.615),
 }
 
 
@@ -200,7 +213,7 @@ def apply_material_variation(
         sheen = 1.0 + np.sin((x + z) * 18.0 + y * 9.0)[:, None] * 0.022
         mod = sheen
     elif material_kind == "water":
-        ripple = 1.0 + (np.sin(x * 16.0) * np.cos(z * 16.0))[:, None] * 0.025
+        ripple = 1.0 + (np.sin(x * 14.0) * np.cos(z * 14.0))[:, None] * 0.022
         mod = ripple
     else:
         mod = np.ones((verts.shape[0], 1), dtype=np.float64)
@@ -235,7 +248,6 @@ def _weld_and_orient_closed_grid(
             faces.append((a, c, d))
 
     f_arr = np.asarray(faces, dtype=np.int32)
-    # Remove degenerate pole triangles (area < 1e-11)
     v0 = verts[f_arr[:, 0]]
     v1 = verts[f_arr[:, 1]]
     v2 = verts[f_arr[:, 2]]
@@ -243,7 +255,6 @@ def _weld_and_orient_closed_grid(
     areas2 = np.linalg.norm(fn, axis=1)
     keep = areas2 > 1e-10
     f_arr = f_arr[keep]
-    fn = fn[keep]
 
     # Weld near-coincident pole/seam vertices so normals across seams and poles are C^1 continuous
     tree = cKDTree(verts)
@@ -257,7 +268,6 @@ def _weld_and_orient_closed_grid(
     w_verts = verts[unique_ids]
     w_faces = inv[f_arr].astype(np.int32)
 
-    # Filter any triangles collapsed by welding
     non_deg = (
         (w_faces[:, 0] != w_faces[:, 1])
         & (w_faces[:, 1] != w_faces[:, 2])
@@ -265,7 +275,6 @@ def _weld_and_orient_closed_grid(
     )
     w_faces = w_faces[non_deg]
 
-    # Verify outward global orientation relative to center_hint
     centroids = (w_verts[w_faces[:, 0]] + w_verts[w_faces[:, 1]] + w_verts[w_faces[:, 2]]) / 3.0
     tri_n = np.cross(
         w_verts[w_faces[:, 1]] - w_verts[w_faces[:, 0]],
@@ -292,17 +301,13 @@ def rounded_box(
     yaw_rad: float = 0.0,
     deform_fn: Callable[[np.ndarray], np.ndarray] | None = None,
 ) -> ProceduralMesh:
-    """Generates a C^1 smooth filleted rounded box via split-hemisphere + corner-fillet mapping.
-
-    Unlike a sharp 12-tri cube, every edge and corner has explicit curved geometry and smooth C^1 normals.
-    """
+    """Generates a C^1 smooth filleted rounded box via split-hemisphere + corner-fillet mapping."""
     sx, sy, sz = [max(0.012, float(v)) for v in size_xyz]
     hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
     max_r = min(hx, hy, hz) * 0.92
     r = float(np.clip(radius, min(0.004, max_r), max_r))
     ix, iy, iz = max(0.0, hx - r), max(0.0, hy - r), max(0.0, hz - r)
 
-    # Concentrate angular samples near quadrant transitions so flat faces AND rounded fillets are crisp
     u_angles = np.linspace(0.0, 2.0 * math.pi, segs_u, endpoint=False)
     v_angles = np.linspace(-0.5 * math.pi, 0.5 * math.pi, segs_v)
 
@@ -315,7 +320,6 @@ def rounded_box(
     ny = np.broadcast_to(sv, nx.shape)
     nz = cv * su
 
-    # Smooth signed power sharpness (slight superquadric blend p=0.82 keeps fillet C^1 smooth)
     def spow(arr: np.ndarray, p: float) -> np.ndarray:
         return np.sign(arr) * (np.abs(arr) ** p)
 
@@ -325,11 +329,9 @@ def rounded_box(
     ulen = np.maximum(1e-9, np.sqrt(ux * ux + uy * uy + uz * uz))
     ux, uy, uz = ux / ulen, uy / ulen, uz / ulen
 
-    # Smoothly transition across core box offset (ix, iy, iz) + fillet sphere radius r
     px = np.tanh(ux * 6.5) * ix + ux * r
     py = np.tanh(uy * 6.5) * iy + uy * r
     pz = np.tanh(uz * 6.5) * iz + uz * r
-    # Rescale exact outer bounding box to [-hx..hx, -hy..hy, -hz..hz]
     px *= hx / max(1e-9, float(np.abs(px).max()))
     py *= hy / max(1e-9, float(np.abs(py).max()))
     pz *= hz / max(1e-9, float(np.abs(pz).max()))
@@ -360,6 +362,106 @@ def rounded_box(
     )
 
 
+def hollow_rect_basin(
+    outer_xz: Sequence[float],
+    wall_thick: float,
+    height: float,
+    cavity_floor_y: float,
+    center_xyz: Sequence[float] = (0.0, 0.0, 0.0),
+    corner_radius: float = 0.28,
+    radial_segs: int = 36,
+    bevel: float = 0.045,
+    color_srgb: Sequence[float] = PALETTE_SRGB["hinoki_warm"],
+    material_kind: str = "wood",
+    roughness: float = 0.48,
+    emissive: float = 0.0,
+    organic_ripple: float = 0.0,
+) -> ProceduralMesh:
+    """Builds a watertight C^1 rounded-rectangular architectural bath/pool shell with recessed cavity.
+
+    Base sits at center_xyz.y, coping top at center_xyz.y + height, and interior cavity floor at
+    center_xyz.y + cavity_floor_y.
+    """
+    sx_out, sz_out = max(0.30, float(outer_xz[0])), max(0.30, float(outer_xz[1]))
+    hx_out, hz_out = sx_out * 0.5, sz_out * 0.5
+    wt = float(np.clip(wall_thick, 0.04, min(hx_out, hz_out) * 0.65))
+    hx_in, hz_in = max(0.08, hx_out - wt), max(0.08, hz_out - wt)
+
+    h = max(0.08, float(height))
+    cf = float(np.clip(cavity_floor_y, 0.02, h - 0.03))
+    b = min(float(bevel), wt * 0.38, h * 0.28)
+
+    angles = np.linspace(0.0, 2.0 * math.pi, radial_segs, endpoint=False)
+    ca = np.cos(angles)
+    sa = np.sin(angles)
+
+    def _rect_loop(hx: float, hz: float, rad: float) -> Tuple[np.ndarray, np.ndarray]:
+        cr = float(np.clip(rad, 0.02, min(hx, hz) * 0.88))
+        ix, iz = max(0.0, hx - cr), max(0.0, hz - cr)
+        ux = np.sign(ca) * (np.abs(ca) ** 0.78)
+        uz = np.sign(sa) * (np.abs(sa) ** 0.78)
+        ulen = np.maximum(1e-9, np.sqrt(ux * ux + uz * uz))
+        ux, uz = ux / ulen, uz / ulen
+        lx = np.tanh(ux * 6.2) * ix + ux * cr
+        lz = np.tanh(uz * 6.2) * iz + uz * cr
+        lx *= hx / max(1e-9, float(np.abs(lx).max()))
+        lz *= hz / max(1e-9, float(np.abs(lz).max()))
+        if abs(organic_ripple) > 1e-6:
+            wave = 1.0 + organic_ripple * (0.65 * np.sin(angles * 3.0 + 0.4) + 0.35 * np.cos(angles * 5.0 - 0.7))
+            lx = lx * wave
+            lz = lz * wave
+        return lx, lz
+
+    r_in_corner = max(0.03, corner_radius - wt * 0.55)
+    ox_b, oz_b = _rect_loop(max(0.05, hx_out - b), max(0.05, hz_out - b), corner_radius)
+    ox, oz = _rect_loop(hx_out, hz_out, corner_radius)
+    ox_ti, oz_ti = _rect_loop(max(0.05, hx_out - b * 0.5), max(0.05, hz_out - b * 0.5), corner_radius)
+    ix_to, iz_to = _rect_loop(hx_in + b * 0.5, hz_in + b * 0.5, r_in_corner)
+    ix, iz = _rect_loop(hx_in, hz_in, r_in_corner)
+    ix_b, iz_b = _rect_loop(max(0.04, hx_in - b * 0.6), max(0.04, hz_in - b * 0.6), r_in_corner)
+    zeros = np.zeros_like(angles)
+
+    # Profile stations from bottom pole -> outer wall -> coping rim -> inner cavity wall -> cavity center
+    stations = [
+        (zeros, zeros, 0.0),
+        (ox_b, oz_b, 0.0),
+        (ox, oz, b),
+        (ox, oz, h * 0.52),
+        (ox, oz, h - b),
+        (ox_ti, oz_ti, h),
+        (ix_to, iz_to, h),
+        (ix, iz, h - b),
+        (ix, iz, 0.5 * (h + cf)),
+        (ix, iz, cf + b * 0.6),
+        (ix_b, iz_b, cf),
+        (zeros, zeros, cf),
+    ]
+
+    n_v = len(stations)
+    grid = np.zeros((radial_segs, n_v, 3), dtype=np.float64)
+    for j, (sx_arr, sz_arr, y_val) in enumerate(stations):
+        grid[:, j, 0] = sx_arr
+        grid[:, j, 1] = y_val
+        grid[:, j, 2] = sz_arr
+
+    center = np.asarray(center_xyz, dtype=np.float64)
+    grid = grid + center.reshape(1, 1, 3)
+
+    # Hint near bottom slab interior so closed shell normals face outward on exterior and upward on coping/cavity
+    hint = center + np.array([0.0, cf * 0.45, 0.0])
+    verts, faces, vnormals = _weld_and_orient_closed_grid(grid, wrap_u=True, center_hint=hint)
+    albedo, emi, rgh = apply_material_variation(verts, color_srgb, material_kind, roughness, emissive)
+    return ProceduralMesh(
+        verts=verts,
+        faces=faces,
+        vnormals=vnormals,
+        valbedo=albedo,
+        vemissive=emi,
+        vroughness=rgh,
+        subpart_ids=np.zeros(faces.shape[0], dtype=np.int32),
+    )
+
+
 def lathed_revolve(
     profile_ry: Sequence[Tuple[float, float]],
     center_xyz: Sequence[float] = (0.0, 0.0, 0.0),
@@ -372,10 +474,7 @@ def lathed_revolve(
     flute_freq: int = 12,
     scale_xz: Tuple[float, float] = (1.0, 1.0),
 ) -> ProceduralMesh:
-    """Revolves a 2D (radius, y) profile around the Y-axis with smooth C^1 normals.
-
-    Start and end profile points at r=0.0 close the bottom and top caps cleanly.
-    """
+    """Revolves a 2D (radius, y) profile around the Y-axis with smooth C^1 normals."""
     prof = np.asarray(profile_ry, dtype=np.float64)
     if prof.ndim != 2 or prof.shape[1] != 2 or prof.shape[0] < 3:
         raise ValueError("profile_ry must be a sequence of >= 3 (r, y) pairs")
@@ -389,7 +488,6 @@ def lathed_revolve(
 
     if abs(flute_amp) > 1e-6:
         flute = 1.0 + flute_amp * np.cos(angles * flute_freq)[:, None]
-        # Keep r=0 poles strictly at 0
         pole_mask = (prof[:, 0] <= 1e-6)[None, :]
         r_mod = np.where(pole_mask, 0.0, r_vals * flute)
     else:
@@ -476,7 +574,7 @@ def hollow_tub_shell(
     r_in = max(0.08, r_out - float(wall_thick))
     b = min(0.035, wall_thick * 0.42)
     h = float(height)
-    cf = float(np.clip(cavity_floor_y, 0.06, h - 0.12))
+    cf = float(np.clip(cavity_floor_y, 0.05, h - 0.08))
     profile = [
         (0.0, 0.0),
         (r_out - b, 0.0),
@@ -521,7 +619,6 @@ def swept_tube(
     else:
         r_arr = np.asarray(radii, dtype=np.float64)
 
-    # Tangents via central differences
     tangents = np.zeros_like(pts)
     tangents[0] = pts[1] - pts[0]
     tangents[-1] = pts[-1] - pts[-2]
@@ -530,7 +627,6 @@ def swept_tube(
     t_len = np.maximum(1e-9, np.linalg.norm(tangents, axis=1, keepdims=True))
     tangents /= t_len
 
-    # Parallel transport frame (avoids Frenet twist flips on inflection curves)
     normals = np.zeros_like(pts)
     binormals = np.zeros_like(pts)
     up_ref = np.array([0.0, 1.0, 0.0])
@@ -551,13 +647,11 @@ def swept_tube(
         normals[i] = proj_n / max(1e-9, ln)
         binormals[i] = np.cross(tangents[i], normals[i])
 
-    # Add start cap ring (r=0), rounded shoulder, curve rings, end shoulder, end cap (r=0)
     angles = np.linspace(0.0, 2.0 * math.pi, radial_segs, endpoint=False)
     ca = np.cos(angles)
     sa = np.sin(angles)
 
     rings: List[np.ndarray] = []
-    # Start pole & bevel
     rings.append(np.repeat((pts[0] - tangents[0] * (r_arr[0] * 0.45))[None, :], radial_segs, axis=0))
     rings.append(
         pts[0][None, :]
@@ -574,7 +668,6 @@ def swept_tube(
     )
     rings.append(np.repeat((pts[-1] + tangents[-1] * (r_arr[-1] * 0.45))[None, :], radial_segs, axis=0))
 
-    # Grid shape (radial_segs, n_rings, 3)
     grid = np.stack(rings, axis=1)
     verts, faces, vnormals = _weld_and_orient_closed_grid(grid, wrap_u=True, center_hint=pts.mean(axis=0))
     albedo, emi, rgh = apply_material_variation(verts, color_srgb, material_kind, roughness, emissive)
@@ -608,7 +701,6 @@ def tufted_cushion(
         out = local_grid.copy()
         top_mask = out[..., 1] > (sy * 0.18)
         if tuft_depth > 0.0 and np.any(top_mask):
-            # Subtle crown dome + button dimples
             nx_norm = out[..., 0] / max(1e-6, sx * 0.5)
             nz_norm = out[..., 2] / max(1e-6, sz * 0.5)
             crown = np.maximum(0.0, (1.0 - nx_norm * nx_norm) * (1.0 - nz_norm * nz_norm)) * (sy * 0.08)
@@ -634,9 +726,7 @@ def tufted_cushion(
 
 
 def rotate_mesh_yaw(mesh: ProceduralMesh, yaw_deg: int) -> ProceduralMesh:
-    """Rotates mesh vertices and normals around +Y matching WebglSimsBuildCanvas.tsx convention:
-    x' = x*cos(t) + z*sin(t), z' = -x*sin(t) + z*cos(t).
-    """
+    """Rotates mesh vertices and normals around +Y matching WebglSimsBuildCanvas.tsx convention."""
     if yaw_deg % 360 == 0:
         return mesh
     rad = math.radians(float(yaw_deg))
@@ -665,7 +755,6 @@ def rotate_xz_point(x: float, z: float, yaw_deg: int) -> Tuple[float, float]:
     return (x * c + z * s, -x * s + z * c)
 
 
-
 def _triangles_touch_or_penetrate(
     va: np.ndarray,
     fa: np.ndarray,
@@ -674,7 +763,6 @@ def _triangles_touch_or_penetrate(
     tol: float = 0.016,
 ) -> bool:
     """Exact 3D surface proximity + Moller-Trumbore edge-triangle penetration check between two sub-parts."""
-    # 1. Dense barycentric proximity check
     def _sample(v: np.ndarray, f: np.ndarray) -> np.ndarray:
         t0, t1, t2 = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
         chunks = [v[np.unique(f.ravel())]]
@@ -688,18 +776,16 @@ def _triangles_touch_or_penetrate(
     if float(cKDTree(sa).query(sb, k=1)[0].min()) <= tol:
         return True
 
-    # 2. Vectorized segment-triangle intersection (catches deep mortise-and-tenon penetration across large slabs)
     def _edges_cross_tris(v_edge: np.ndarray, f_edge: np.ndarray, v_tri: np.ndarray, f_tri: np.ndarray) -> bool:
         e_pairs = np.vstack([f_edge[:, [0, 1]], f_edge[:, [1, 2]], f_edge[:, [2, 0]]])
         e_pairs = np.unique(np.sort(e_pairs, axis=1), axis=0)
-        p0 = v_edge[e_pairs[:, 0]]  # (E, 3)
-        d = v_edge[e_pairs[:, 1]] - p0  # (E, 3)
+        p0 = v_edge[e_pairs[:, 0]]
+        d = v_edge[e_pairs[:, 1]] - p0
 
-        t0 = v_tri[f_tri[:, 0]]  # (T, 3)
+        t0 = v_tri[f_tri[:, 0]]
         e1 = v_tri[f_tri[:, 1]] - t0
         e2 = v_tri[f_tri[:, 2]] - t0
 
-        # AABB prune (E, T) pairs first
         emin = np.minimum(p0, p0 + d)
         emax = np.maximum(p0, p0 + d)
         tmin = np.minimum(np.minimum(t0, t0 + e1), t0 + e2)
@@ -735,12 +821,31 @@ def _triangles_touch_or_penetrate(
     return _edges_cross_tris(va, fa, vb, fb) or _edges_cross_tris(vb, fb, va, fa)
 
 
+def resolve_tri_range_for_tier(tier_class: str) -> Tuple[int, int]:
+    """Returns allowed (min_tris, max_tris) budget for small, large, or xl_architectural."""
+    if tier_class == "small":
+        return SMALL_TRI_RANGE
+    if tier_class == "large":
+        return LARGE_TRI_RANGE
+    if tier_class == "xl_architectural":
+        return XL_TRI_RANGE
+    raise ValueError(f"Unsupported tier_class '{tier_class}' (expected 'small', 'large', or 'xl_architectural')")
+
+
 def audit_mesh_topology(mesh: ProceduralMesh, tier_class: str) -> TopologyAuditReport:
-    """Verifies anti-laziness triangle count floor/ceiling, y=0 grounding, C^1 normal diversity,
+    """Verifies anti-laziness triangle count floor/ceiling, y=0 grounding, XL height cap, C^1 normal diversity,
     and 100% physical attachment (zero floating disconnected sub-parts).
     """
-    tri_min, tri_max = SMALL_TRI_RANGE if tier_class == "small" else LARGE_TRI_RANGE
     reasons: List[str] = []
+    if tier_class == "small":
+        tri_min, tri_max = SMALL_TRI_RANGE
+    elif tier_class == "large":
+        tri_min, tri_max = LARGE_TRI_RANGE
+    elif tier_class == "xl_architectural":
+        tri_min, tri_max = XL_TRI_RANGE
+    else:
+        tri_min, tri_max = LARGE_TRI_RANGE
+        reasons.append(f"Unknown tier_class '{tier_class}'.")
 
     tri_count = mesh.tri_count
     if not (tri_min <= tri_count <= tri_max):
@@ -755,7 +860,11 @@ def audit_mesh_topology(mesh: ProceduralMesh, tier_class: str) -> TopologyAuditR
     if abs(min_y) > 0.004:
         reasons.append(f"Mesh is not grounded at y=0 (min_y={min_y:.4f}m).")
 
-    # Check degenerate triangles
+    if tier_class == "xl_architectural" and max_y > 1.25:
+        reasons.append(
+            f"xl_architectural basin height max_y={max_y:.4f}m exceeds 1.25m depth-budget cap."
+        )
+
     v0 = mesh.verts[mesh.faces[:, 0]]
     v1 = mesh.verts[mesh.faces[:, 1]]
     v2 = mesh.verts[mesh.faces[:, 2]]
@@ -764,14 +873,12 @@ def audit_mesh_topology(mesh: ProceduralMesh, tier_class: str) -> TopologyAuditR
     if deg_tris > 0:
         reasons.append(f"Mesh contains {deg_tris} degenerate zero-area triangles.")
 
-    # Check C^1 normal diversity (reject single sharp 6-normal box placeholders!)
     quant_nrm = np.round(mesh.vnormals * 20.0).astype(np.int32)
     unique_nrms = np.unique(quant_nrm, axis=0).shape[0]
     nrm_diversity = float(unique_nrms)
     if unique_nrms < 24:
         reasons.append(f"Insufficient C^1 curvature normal diversity ({unique_nrms} < 24 unique directions).")
 
-    # Sub-part physical connectivity / overlap graph from y=0 floor roots
     unique_subs = np.unique(mesh.subpart_ids)
     subpart_count = int(unique_subs.size)
     if subpart_count < 2:
@@ -846,13 +953,18 @@ def audit_mesh_topology(mesh: ProceduralMesh, tier_class: str) -> TopologyAuditR
 
 def decimate_shadow_proxy(
     mesh: ProceduralMesh,
-    target_max_tris: int = 360,
+    target_max_tris: int = 340,
+    tier_class: str | None = None,
 ) -> Tuple[List[float], List[int], int]:
-    """Generates a compact Uint16-compatible 3D shadow proxy hull via adaptive voxel vertex clustering."""
+    """Generates a compact Uint16-compatible 3D shadow proxy hull via adaptive voxel vertex clustering.
+
+    Allows up to 380 tris for xl_architectural when tier_class == 'xl_architectural' (340 for small/large).
+    """
+    eff_max_tris = 380 if tier_class == "xl_architectural" else int(target_max_tris)
     verts = mesh.verts
     faces = mesh.faces
 
-    if faces.shape[0] <= target_max_tris and verts.shape[0] < 65000:
+    if faces.shape[0] <= eff_max_tris and verts.shape[0] < 65000:
         p_verts = np.round(verts, 4).ravel().tolist()
         p_idx = faces.ravel().astype(int).tolist()
         return p_verts, p_idx, int(faces.shape[0])
@@ -862,7 +974,7 @@ def decimate_shadow_proxy(
 
     best_v = verts
     best_f = faces
-    for div in (22.0, 18.0, 14.0, 11.0, 9.0, 7.5):
+    for div in (22.0, 18.0, 14.0, 11.0, 9.0, 7.5, 6.2, 5.0, 4.0):
         cell = diag / div
         q = np.floor((verts - vmin) / cell).astype(np.int64)
         _, inv = np.unique(q, axis=0, return_inverse=True)
@@ -879,13 +991,12 @@ def decimate_shadow_proxy(
             & (c_faces[:, 2] != c_faces[:, 0])
         )
         c_faces = c_faces[non_deg]
-        # Deduplicate triangles up to cyclic permutation while preserving winding
         if c_faces.shape[0] > 0:
             sorted_tri = np.sort(c_faces, axis=1)
             _, uniq_idx = np.unique(sorted_tri, axis=0, return_index=True)
             c_faces = c_faces[np.sort(uniq_idx)]
         best_v, best_f = c_verts, c_faces
-        if c_faces.shape[0] <= target_max_tris:
+        if c_faces.shape[0] <= eff_max_tris:
             break
 
     p_verts = [round(float(x), 4) for x in best_v.ravel()]

@@ -116,6 +116,166 @@ export const BUILD_PROP_URLS: Readonly<Record<string, BuildPropUrls>> = {
     nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_f243_cantilevered_arc_floor_lamp__y90__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
     auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_f243_cantilevered_arc_floor_lamp__y90__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
   },
+  'sento_bandai_milk_counter__y0__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y0__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y0__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y0__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_bandai_milk_counter__y180__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y180__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y180__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y180__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_bandai_milk_counter__y270__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y270__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y270__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y270__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_bandai_milk_counter__y90__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y90__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y90__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_bandai_milk_counter__y90__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_cedar_tiered_sauna_bench__y0__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y0__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y0__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y0__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_cedar_tiered_sauna_bench__y180__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y180__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y180__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y180__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_cedar_tiered_sauna_bench__y270__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y270__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y270__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y270__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_cedar_tiered_sauna_bench__y90__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y90__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y90__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_cedar_tiered_sauna_bench__y90__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_glass_milk_crate_caddy__y0__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y0__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y0__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y0__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_glass_milk_crate_caddy__y180__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y180__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y180__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y180__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_glass_milk_crate_caddy__y270__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y270__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y270__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y270__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_glass_milk_crate_caddy__y90__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y90__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y90__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_glass_milk_crate_caddy__y90__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_grand_hinoki_bath_xl__y0__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y0__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y0__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y0__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_grand_hinoki_bath_xl__y180__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y180__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y180__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y180__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_grand_hinoki_bath_xl__y270__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y270__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y270__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y270__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_grand_hinoki_bath_xl__y90__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y90__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y90__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_grand_hinoki_bath_xl__y90__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_hinoki_oke_stool_set__y0__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y0__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y0__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y0__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_hinoki_oke_stool_set__y180__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y180__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y180__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y180__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_hinoki_oke_stool_set__y270__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y270__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y270__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y270__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_hinoki_oke_stool_set__y90__oat_hinoki': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y90__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y90__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_hinoki_oke_stool_set__y90__oat_hinoki_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_mizuburo_cold_plunge__y0__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y0__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y0__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y0__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_mizuburo_cold_plunge__y180__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y180__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y180__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y180__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_mizuburo_cold_plunge__y270__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y270__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y270__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y270__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_mizuburo_cold_plunge__y90__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y90__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y90__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_mizuburo_cold_plunge__y90__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_roten_canal_rock_bath__y0__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y0__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y0__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y0__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_roten_canal_rock_bath__y180__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y180__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y180__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y180__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_roten_canal_rock_bath__y270__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y270__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y270__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y270__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_roten_canal_rock_bath__y90__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y90__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y90__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_roten_canal_rock_bath__y90__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_washing_station_row__y0__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y0__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y0__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y0__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_washing_station_row__y180__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y180__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y180__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y180__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_washing_station_row__y270__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y270__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y270__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y270__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
+  'sento_washing_station_row__y90__onsen_stone': {
+    colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y90__onsen_stone_color.webp', import.meta.url).href}?v=2`,
+    nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y90__onsen_stone_nh.webp', import.meta.url).href}?v=2`,
+    auxUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_sento_washing_station_row__y90__onsen_stone_aux.webp', import.meta.url).href}?v=2`,
+  },
   'v2_apothecary_shop_shelf__y0__oat_hinoki': {
     colorUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_v2_apothecary_shop_shelf__y0__oat_hinoki_color.webp', import.meta.url).href}?v=2`,
     nhUrl: `${new URL('../../../sandbox/build_mode_smoke/assets/props/prop_v2_apothecary_shop_shelf__y0__oat_hinoki_nh.webp', import.meta.url).href}?v=2`,

@@ -3,7 +3,7 @@
  *
  * Headless/Node-ESM safe (zero Vite asset or JSON imports) so core smoke tests
  * and UI Build Mode share identical interactionSpec, placeableSurfaces,
- * lockedEssential, and 1.5m doorway circulation clearance rules.
+ * immovable, lockedEssential, and 1.5m doorway circulation clearance rules.
  */
 
 import {
@@ -22,7 +22,7 @@ export { DOORWAY_CLEARANCE_M, type PropInteractionSpec };
 export const FURNITURE_V2_SCHEMA_VERSION = 'furniture_v2.1' as const;
 
 export type FurnitureV2PoseKind = PropInteractionSpec['poseKind'];
-export type FurnitureV2TierClass = 'small' | 'large';
+export type FurnitureV2TierClass = 'small' | 'large' | 'xl_architectural';
 
 export interface FurnitureV2TriangleBudget {
   minTris: number;
@@ -38,6 +38,7 @@ export interface FurnitureV2CatalogItem extends BuildSpriteCatalogEntry {
   venueTiers: ReadonlyArray<BuildVenueTier>;
   footprintM: { readonly sizeX: number; readonly sizeZ: number; readonly heightY: number };
   triangleBudget: FurnitureV2TriangleBudget;
+  immovable: boolean;
   lockedEssential: boolean;
   iconKind: FurnitureIconKind | null;
   provideSurface?: PropSurfaceSpec;
@@ -71,6 +72,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 334
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": true,
     "iconKind": "treatment_bed",
     "provideSurface": {
@@ -121,6 +123,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 228
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": true,
     "iconKind": "bath",
     "placeableSurfaces": [],
@@ -165,6 +168,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 315
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": true,
     "iconKind": "bath",
     "placeableSurfaces": [],
@@ -211,6 +215,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 265
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": "tea_bar",
     "provideSurface": {
@@ -261,6 +266,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 250
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": true,
     "iconKind": "shop_shelf",
     "provideSurface": {
@@ -307,6 +313,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 244
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": true,
     "iconKind": "study_desk",
     "provideSurface": {
@@ -353,6 +360,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 284
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": "sleep_bed",
     "provideSurface": {
@@ -404,6 +412,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 279
     },
     "isLamp": true,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": "sleep_bed",
     "provideSurface": {
@@ -459,6 +468,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 226
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": "sleep_bed",
     "provideSurface": {
@@ -505,6 +515,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 200
     },
     "isLamp": true,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": null,
     "provideSurface": {
@@ -556,6 +567,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 242
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": null,
     "provideSurface": {
@@ -609,6 +621,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 246
     },
     "isLamp": true,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": null,
     "placeableSurfaces": [
@@ -648,6 +661,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 280
     },
     "isLamp": true,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": null,
     "placeableSurfaces": [
@@ -690,6 +704,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 310
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": null,
     "placeableSurfaces": [
@@ -731,6 +746,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 308
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": null,
     "placeableSurfaces": [
@@ -773,6 +789,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 322
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": null,
     "placeableSurfaces": [
@@ -815,6 +832,7 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "shadowProxyTris": 320
     },
     "isLamp": false,
+    "immovable": false,
     "lockedEssential": false,
     "iconKind": null,
     "provideSurface": {
@@ -823,6 +841,406 @@ export const FURNITURE_V2_CATALOG: ReadonlyArray<FurnitureV2CatalogItem> = [
       "marginM": 0.05
     },
     "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "none",
+      "anchorOffsetsXZ": [],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 0.0
+    }
+  },
+  {
+    "catalogId": "sento_grand_hinoki_bath_xl",
+    "labelZh": "巨型檜木白湯主大浴池",
+    "category": "bath",
+    "theme": "oat_hinoki",
+    "tierClass": "xl_architectural",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 5.0,
+    "fd": 3.0,
+    "footprintM": {
+      "sizeX": 10.0,
+      "sizeZ": 6.0,
+      "heightY": 0.82
+    },
+    "triangleBudget": {
+      "minTris": 1200,
+      "maxTris": 3400,
+      "actualTris": 2656,
+      "subpartCount": 11,
+      "shadowProxyTris": 359
+    },
+    "isLamp": true,
+    "immovable": true,
+    "lockedEssential": true,
+    "iconKind": "bath",
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "sit_soak",
+      "anchorOffsetsXZ": [
+        [
+          -3.2,
+          -1.6
+        ],
+        [
+          0.0,
+          -1.6
+        ],
+        [
+          3.2,
+          -1.6
+        ],
+        [
+          -3.2,
+          1.6
+        ],
+        [
+          0.0,
+          1.6
+        ],
+        [
+          3.2,
+          1.6
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "sento_roten_canal_rock_bath",
+    "labelZh": "運河景觀伊豆青石露天大岩湯",
+    "category": "bath",
+    "theme": "onsen_stone",
+    "tierClass": "xl_architectural",
+    "venueTiers": [
+      "L"
+    ],
+    "fw": 4.0,
+    "fd": 2.0,
+    "footprintM": {
+      "sizeX": 8.0,
+      "sizeZ": 4.0,
+      "heightY": 0.86
+    },
+    "triangleBudget": {
+      "minTris": 1200,
+      "maxTris": 3400,
+      "actualTris": 2404,
+      "subpartCount": 11,
+      "shadowProxyTris": 332
+    },
+    "isLamp": false,
+    "immovable": true,
+    "lockedEssential": true,
+    "iconKind": "bath",
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "sit_soak",
+      "anchorOffsetsXZ": [
+        [
+          -2.4,
+          -0.8
+        ],
+        [
+          0.8,
+          -0.8
+        ],
+        [
+          -1.6,
+          0.8
+        ],
+        [
+          2.2,
+          0.8
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "sento_mizuburo_cold_plunge",
+    "labelZh": "桑拿水風呂冰鎮石池",
+    "category": "bath",
+    "theme": "onsen_stone",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 2.0,
+    "fd": 2.0,
+    "footprintM": {
+      "sizeX": 4.0,
+      "sizeZ": 4.0,
+      "heightY": 0.92
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 1772,
+      "subpartCount": 7,
+      "shadowProxyTris": 261
+    },
+    "isLamp": false,
+    "immovable": true,
+    "lockedEssential": true,
+    "iconKind": "bath",
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "sit_soak",
+      "anchorOffsetsXZ": [
+        [
+          -0.7,
+          0.0
+        ],
+        [
+          0.7,
+          0.0
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "sento_cedar_tiered_sauna_bench",
+    "labelZh": "雙層香杉高溫桑拿階梯座＋石爐組",
+    "category": "seating",
+    "theme": "oat_hinoki",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 3.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 6.0,
+      "sizeZ": 2.0,
+      "heightY": 1.18
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 1464,
+      "subpartCount": 9,
+      "shadowProxyTris": 311
+    },
+    "isLamp": true,
+    "immovable": true,
+    "lockedEssential": true,
+    "iconKind": null,
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": true,
+      "poseKind": "sit_lounge",
+      "anchorOffsetsXZ": [
+        [
+          -1.6,
+          0.2
+        ],
+        [
+          0.0,
+          0.2
+        ],
+        [
+          1.4,
+          -0.25
+        ]
+      ],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "sento_washing_station_row",
+    "labelZh": "連排卡朗坐式洗身鏡台組",
+    "category": "surface",
+    "theme": "onsen_stone",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 3.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 6.0,
+      "sizeZ": 2.0,
+      "heightY": 1.32
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 1376,
+      "subpartCount": 13,
+      "shadowProxyTris": 316
+    },
+    "isLamp": false,
+    "immovable": false,
+    "lockedEssential": false,
+    "iconKind": null,
+    "provideSurface": {
+      "surfaceKind": "counter_top",
+      "heightY": 0.78,
+      "marginM": 0.08
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "stand_interact",
+      "anchorOffsetsXZ": [
+        [
+          -1.8,
+          0.85
+        ],
+        [
+          0.0,
+          0.85
+        ],
+        [
+          1.8,
+          0.85
+        ]
+      ],
+      "facingYawOffsetDeg": 180,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "sento_bandai_milk_counter",
+    "labelZh": "番台接待與冰牛奶玻璃櫃台",
+    "category": "surface",
+    "theme": "oat_hinoki",
+    "tierClass": "large",
+    "venueTiers": [
+      "M",
+      "L"
+    ],
+    "fw": 2.0,
+    "fd": 1.0,
+    "footprintM": {
+      "sizeX": 4.0,
+      "sizeZ": 2.0,
+      "heightY": 1.16
+    },
+    "triangleBudget": {
+      "minTris": 600,
+      "maxTris": 2200,
+      "actualTris": 1092,
+      "subpartCount": 9,
+      "shadowProxyTris": 339
+    },
+    "isLamp": true,
+    "immovable": false,
+    "lockedEssential": true,
+    "iconKind": "shop_shelf",
+    "provideSurface": {
+      "surfaceKind": "counter_top",
+      "heightY": 0.96,
+      "marginM": 0.08
+    },
+    "placeableSurfaces": [],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "stand_interact",
+      "anchorOffsetsXZ": [
+        [
+          -0.7,
+          1.05
+        ],
+        [
+          0.8,
+          -1.0
+        ]
+      ],
+      "facingYawOffsetDeg": 180,
+      "doorwayClearanceM": 1.5
+    }
+  },
+  {
+    "catalogId": "sento_hinoki_oke_stool_set",
+    "labelZh": "檜木湯桶與洗身小木凳組",
+    "category": "bath",
+    "theme": "oat_hinoki",
+    "tierClass": "small",
+    "venueTiers": [
+      "S",
+      "M",
+      "L"
+    ],
+    "fw": 0.5,
+    "fd": 0.5,
+    "footprintM": {
+      "sizeX": 1.0,
+      "sizeZ": 1.0,
+      "heightY": 0.33
+    },
+    "triangleBudget": {
+      "minTris": 180,
+      "maxTris": 600,
+      "actualTris": 536,
+      "subpartCount": 5,
+      "shadowProxyTris": 329
+    },
+    "isLamp": false,
+    "immovable": false,
+    "lockedEssential": false,
+    "iconKind": null,
+    "placeableSurfaces": [
+      "counter_top",
+      "shelf_tier",
+      "floor_rug"
+    ],
+    "interactionSpec": {
+      "requiresChibiAnim": false,
+      "poseKind": "none",
+      "anchorOffsetsXZ": [],
+      "facingYawOffsetDeg": 0,
+      "doorwayClearanceM": 0.0
+    }
+  },
+  {
+    "catalogId": "sento_glass_milk_crate_caddy",
+    "labelZh": "錢湯冰牛奶玻璃瓶木箱",
+    "category": "surface",
+    "theme": "oat_hinoki",
+    "tierClass": "small",
+    "venueTiers": [
+      "S",
+      "M",
+      "L"
+    ],
+    "fw": 0.5,
+    "fd": 0.5,
+    "footprintM": {
+      "sizeX": 1.0,
+      "sizeZ": 1.0,
+      "heightY": 0.39
+    },
+    "triangleBudget": {
+      "minTris": 180,
+      "maxTris": 600,
+      "actualTris": 516,
+      "subpartCount": 8,
+      "shadowProxyTris": 210
+    },
+    "isLamp": false,
+    "immovable": false,
+    "lockedEssential": false,
+    "iconKind": null,
+    "placeableSurfaces": [
+      "counter_top",
+      "table_top",
+      "shelf_tier"
+    ],
     "interactionSpec": {
       "requiresChibiAnim": false,
       "poseKind": "none",
@@ -853,10 +1271,17 @@ export function resolvePropInteractionSpec(catalogId: string): PropInteractionSp
   };
 }
 
+export function isPropImmovable(catalogId: string, explicitImmovable?: boolean): boolean {
+  if (explicitImmovable !== undefined) return Boolean(explicitImmovable);
+  const hit = FURNITURE_V2_BY_ID.get(catalogId);
+  return Boolean(hit?.immovable);
+}
+
 export function isPropLockedEssential(catalogId: string, explicitLocked?: boolean): boolean {
+  if (isPropImmovable(catalogId)) return true;
   if (explicitLocked !== undefined) return Boolean(explicitLocked);
   const hit = FURNITURE_V2_BY_ID.get(catalogId);
-  return Boolean(hit?.lockedEssential);
+  return Boolean(hit?.lockedEssential || hit?.immovable);
 }
 
 /**

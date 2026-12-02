@@ -18,6 +18,7 @@ import {
 } from './buildModeCoreTypes.ts';
 import {
   FURNITURE_V2_BY_ID,
+  isPropImmovable,
   isPropLockedEssential,
   resolvePropInteractionSpec,
   violatesDoorwayClearance,
@@ -54,6 +55,11 @@ const ESSENTIAL_CATALOGS_BY_VENUE: Readonly<Record<string, ReadonlySet<string>>>
     'v2_apothecary_shop_shelf',
   ]),
   canal_sento: new Set([
+    'sento_grand_hinoki_bath_xl',
+    'sento_roten_canal_rock_bath',
+    'sento_mizuburo_cold_plunge',
+    'sento_cedar_tiered_sauna_bench',
+    'sento_bandai_milk_counter',
     'f003_hinoki_cold_plunge_barrel',
     'v2_onsen_stone_bath',
     'f054_hinoki_cypress_steam_bench',
@@ -76,6 +82,14 @@ export function propagateEssentialLocks(
   let changed = state.venueId !== venueId || !state.bounds;
 
   const nextProps = state.props.map((p) => {
+    if (p.immovable === true || isPropImmovable(p.catalogId)) {
+      lockedCatalogSeen.add(p.catalogId);
+      if (p.immovable === true && p.lockedEssential === true) {
+        return p;
+      }
+      changed = true;
+      return { ...p, immovable: true, lockedEssential: true };
+    }
     if (p.lockedEssential === true) {
       lockedCatalogSeen.add(p.catalogId);
       return p;
@@ -385,13 +399,21 @@ export function buildStateToGameHotspots(
     const v2 = FURNITURE_V2_BY_ID.get(p.catalogId);
     const interactionSpec = resolvePropInteractionSpec(p.catalogId);
     const preferredIds =
-      p.catalogId === 'f095_chesterfield_tufted_sofa_3seat'
-        ? ['loft_sofa', 'hq_rest_bed', 'sento_tatami']
-        : p.catalogId === 'f107_cashmere_throw_lounge_daybed'
-          ? ['loft_bed', 'hq_treat_bed', 'hq_rest_bed']
-          : p.catalogId === 'f054_hinoki_cypress_steam_bench'
-            ? ['loft_bar', 'hq_tea_nook', 'sento_sauna', 'loft_sofa']
-            : TEMPLATE_IDS_BY_ICON_KIND[iconKind];
+      p.catalogId === 'sento_grand_hinoki_bath_xl'
+        ? ['sento_main_bath', 'hq_vip_bath', 'loft_bath']
+        : p.catalogId === 'sento_roten_canal_rock_bath'
+          ? ['sento_roten', 'sento_main_bath', 'hq_vip_bath']
+          : p.catalogId === 'sento_mizuburo_cold_plunge'
+            ? ['sento_sauna', 'sento_main_bath', 'loft_bath']
+            : p.catalogId === 'sento_bandai_milk_counter'
+              ? ['sento_counter', 'hq_aroma_shelf']
+              : p.catalogId === 'f095_chesterfield_tufted_sofa_3seat'
+                ? ['loft_sofa', 'hq_rest_bed', 'sento_tatami']
+                : p.catalogId === 'f107_cashmere_throw_lounge_daybed'
+                  ? ['loft_bed', 'hq_treat_bed', 'hq_rest_bed']
+                  : p.catalogId === 'f054_hinoki_cypress_steam_bench'
+                    ? ['loft_bar', 'hq_tea_nook', 'sento_sauna', 'loft_sofa']
+                    : TEMPLATE_IDS_BY_ICON_KIND[iconKind];
 
     const matchedByKind = baseHotspots.find((h) => h.iconKind === iconKind);
     const matchedById = findActionTemplate(...preferredIds);
@@ -402,20 +424,41 @@ export function buildStateToGameHotspots(
       createSynthesizedHotspotTemplate(iconKind, venueId, v2?.labelZh);
 
     const lockedEssential = Boolean(
-      p.lockedEssential ?? (isPropLockedEssential(p.catalogId) || tpl.lockedEssential)
+      p.immovable || p.lockedEssential || isPropLockedEssential(p.catalogId) || tpl.lockedEssential
     );
 
-    out.push({
-      ...tpl,
-      id: `${tpl.id}__${p.instanceId}`,
-      label: v2?.labelZh ?? tpl.label,
-      iconKind,
-      zoneId: tpl.zoneId || venueId,
-      lockedEssential,
-      supportsWakeAlarm:
-        tpl.supportsWakeAlarm ?? (iconKind === 'sleep_bed' && interactionSpec.requiresChibiAnim),
-      uv: worldXZToIsoUv(p.wx, p.wz, orthoHeightUnits, aspectRatio),
-    });
+    if (v2?.tierClass === 'xl_architectural' && interactionSpec.anchorOffsetsXZ.length > 0) {
+      const yawRad = (p.yawDeg * Math.PI) / 180;
+      const cosY = Math.cos(yawRad);
+      const sinY = Math.sin(yawRad);
+      interactionSpec.anchorOffsetsXZ.forEach(([ax, az], idx) => {
+        const rx = ax * cosY + az * sinY;
+        const rz = -ax * sinY + az * cosY;
+        out.push({
+          ...tpl,
+          id: idx === 0 ? `${tpl.id}__${p.instanceId}` : `${tpl.id}__${p.instanceId}__a${idx}`,
+          label: v2?.labelZh ?? tpl.label,
+          iconKind,
+          zoneId: tpl.zoneId || venueId,
+          lockedEssential,
+          supportsWakeAlarm:
+            tpl.supportsWakeAlarm ?? (iconKind === 'sleep_bed' && interactionSpec.requiresChibiAnim),
+          uv: worldXZToIsoUv(p.wx + rx, p.wz + rz, orthoHeightUnits, aspectRatio),
+        });
+      });
+    } else {
+      out.push({
+        ...tpl,
+        id: `${tpl.id}__${p.instanceId}`,
+        label: v2?.labelZh ?? tpl.label,
+        iconKind,
+        zoneId: tpl.zoneId || venueId,
+        lockedEssential,
+        supportsWakeAlarm:
+          tpl.supportsWakeAlarm ?? (iconKind === 'sleep_bed' && interactionSpec.requiresChibiAnim),
+        uv: worldXZToIsoUv(p.wx, p.wz, orthoHeightUnits, aspectRatio),
+      });
+    }
   }
 
   // Locate exterior doorway on the perimeter for exit to city map

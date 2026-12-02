@@ -16,11 +16,11 @@ from scipy import ndimage
 from scipy.spatial import ConvexHull
 
 
-MAX_SCANLINE_TRANSITIONS_HARD = 10
+MAX_SCANLINE_TRANSITIONS_HARD = 8
 MAX_SCANLINE_TRANSITIONS_P95 = 6.0
 MAX_THIN_RUN_FRACTION = 0.12
 MAX_PERIMETER_TO_HULL_RATIO = 1.65
-MIN_OPENING_3PX_RETENTION = 0.88
+MIN_OPENING_3PX_RETENTION = 0.985
 MAX_OPENING_SPLINTER_ISLANDS = 0
 
 
@@ -49,7 +49,6 @@ class AntiCombMetrics:
 
 def _compute_scanline_stats(mask: np.ndarray) -> tuple[int, int, float, float, float]:
     """Computes horizontal/vertical solid-empty run transitions and <=2px thin-run ratio."""
-    h, w = mask.shape
     m_u8 = mask.astype(np.uint8)
 
     # Pad with zeros on left/right and top/bottom so every solid run contributes 2 transitions (0->1 and 1->0)
@@ -67,7 +66,6 @@ def _compute_scanline_stats(mask: np.ndarray) -> tuple[int, int, float, float, f
     p95_v = float(np.percentile(active_cols, 95)) if active_cols.size else 0.0
 
     # Measure fraction of foreground pixels belonging to 1px or 2px thin horizontal/vertical runs
-    # A pixel is in a <=2px horizontal run if opening with 1x3 removes it; similarly 3x1 for vertical.
     fg_total = int(mask.sum())
     if fg_total == 0:
         return 0, 0, 0.0, 0.0, 1.0
@@ -88,11 +86,6 @@ def _compute_marching_squares_perimeter(mask: np.ndarray) -> float:
     bl = padded[1:, :-1]
     code = (tl << 3) | (tr << 2) | (br << 1) | bl
 
-    # Marching squares edge lengths per 2x2 cell configuration:
-    # 0, 15: 0
-    # 1, 2, 4, 8, 7, 11, 13, 14 (single corner cut): sqrt(0.5^2 + 0.5^2) = sqrt(2)/2
-    # 3, 6, 9, 12 (axis-aligned straight edge across cell): 1.0
-    # 5, 10 (saddle): 2 * (sqrt(2)/2) = sqrt(2)
     diag = math.sqrt(0.5)
     lut = np.array(
         [
@@ -123,14 +116,11 @@ def _compute_convex_hull_perimeter(mask: np.ndarray) -> float:
     ys, xs = np.nonzero(mask)
     if xs.size < 3:
         return 0.0
-    # Extract boundary pixels only so ConvexHull runs in microseconds
     eroded = ndimage.binary_erosion(mask, structure=np.ones((3, 3), dtype=bool))
     bys, bxs = np.nonzero(mask & ~eroded)
-    # Represent boundary pixel centers (consistent scale with marching-squares half-integer contour)
     pts = np.column_stack([bxs.astype(np.float64), bys.astype(np.float64)])
     if pts.shape[0] < 3:
         return 0.0
-    # Add 4 half-pixel corner offsets around boundary extrema so degenerate collinear sets stay 2D
     offsets = np.array([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]], dtype=np.float64)
     expanded = (pts[:, None, :] + offsets[None, :, :]).reshape(-1, 2)
     hull = ConvexHull(expanded)
@@ -228,7 +218,7 @@ def evaluate_silhouette(
         )
     if not opening_ok:
         reasons.append(
-            f"3px opening survival gate failed: retention={retention:.3f} (min {min_opening_retention:.2f}), "
+            f"3px opening survival gate failed: retention={retention:.3f} (min {min_opening_retention:.3f}), "
             f"raw_comp={raw_comp}, open_comp={open_comp}, splinters={splinters}"
         )
 
@@ -260,10 +250,8 @@ def evaluate_silhouette(
 def make_synthetic_comb_railing_mask(size: int = 320) -> np.ndarray:
     """Generates an adversarial slatted railing mask that MUST fail the Anti-Comb Gate."""
     m = np.zeros((size, size), dtype=np.uint8)
-    # Top and bottom rails
     m[80:94, 48:272] = 255
     m[220:236, 48:272] = 255
-    # 14 thin 2px vertical comb slats
     for x in range(56, 268, 15):
         m[94:220, x : x + 2] = 255
     return m
@@ -274,9 +262,7 @@ def make_synthetic_needle_burst_mask(size: int = 320) -> np.ndarray:
     m = np.zeros((size, size), dtype=np.uint8)
     cy, cx = size // 2 + 40, size // 2
     yy, xx = np.ogrid[:size, :size]
-    # Small pot base
     m[(yy >= cy) & (yy <= cy + 44) & (np.abs(xx - cx) <= 28)] = 255
-    # 18 1-2px spiky needles radiating upward
     for deg in np.linspace(-78, 78, 18):
         rad = math.radians(deg)
         for r in range(0, 130):

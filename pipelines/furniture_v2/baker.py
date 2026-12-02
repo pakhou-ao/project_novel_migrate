@@ -2,10 +2,11 @@
 
 Produces 4-yaw (0/90/180/270) RGBA8 .webp texture triads compatible with WebglSimsBuildCanvas.tsx:
 - color: Straight sRGB albedo + 2x-SSAA coverage alpha (uploaded with UNPACK_PREMULTIPLY_ALPHA_WEBGL=1).
-- nh:    World-space unit normal encoded in RGB (n*0.5+0.5) + emissive mask in A (255 when emissive).
+- nh:    World-space unit normal encoded in RGB (n*0.5+0.5) + emissive mask in A (250 emissive / 128 opaque / 0 bg).
 - aux:   16-bit big-endian camera-forward offset sFwd in RG + inward silhouette SDF in B + cutGate in A.
 
-Every baked view is validated through anti_comb_gate.evaluate_silhouette before export.
+Supports small (4.8m / 480px), large (6.4m / 640px), and xl_architectural (14.4m / 768px) tiers while
+verifying max |sFwd| < 5.95m on foreground hits so [-6.0, +6.0]m 16-bit depth decoding needs zero shader changes.
 """
 
 from __future__ import annotations
@@ -13,7 +14,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
-import json
 import math
 import numpy as np
 from scipy import ndimage
@@ -32,6 +32,7 @@ CAM_POS = np.array([46.0, 44.0, 46.0], dtype=np.float64)
 CAM_LOOK = np.array([0.0, 1.2000000476837158, 0.0], dtype=np.float64)
 ANCHOR_UV: Tuple[float, float] = (0.5, 0.65)
 YAW_ANGLES: Tuple[int, int, int, int] = (0, 90, 180, 270)
+MAX_ABS_SFWD_LIMIT: float = 5.95
 
 
 def compute_camera_basis() -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -54,6 +55,7 @@ class BakedViewResult:
     yaw_deg: int
     size_px: int
     ortho_units: float
+    max_abs_sfwd: float
     color_rgba: np.ndarray  # (H, W, 4) uint8
     nh_rgba: np.ndarray     # (H, W, 4) uint8
     aux_rgba: np.ndarray    # (H, W, 4) uint8
@@ -79,8 +81,8 @@ def rasterize_orthographic_ssaa(
     size_px: int,
     ortho_units: float,
     ssaa: int = 2,
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Renders rotated 3D mesh at (size_px * ssaa) and resolves into (color_rgba, nh_rgba, aux_rgba)."""
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    """Renders rotated 3D mesh at (size_px * ssaa) and resolves into (color_rgba, nh_rgba, aux_rgba, max_abs_sfwd)."""
     hr = int(size_px * ssaa)
     verts = mesh.verts
     faces = mesh.faces
@@ -88,10 +90,6 @@ def rasterize_orthographic_ssaa(
     valbedo = mesh.valbedo
     vemissive = mesh.vemissive
 
-    # Project vertices onto orthographic sprite UV matching PROP_VERT_SRC / PROP_FRAG_SRC:
-    # u = 0.5 + dot(P, CAM_RIGHT) / ortho_units
-    # v = 0.65 - dot(P, CAM_UP) / ortho_units
-    # sFwd = dot(P, CAM_FWD)  (smaller sFwd is closer to camera!)
     u = ANCHOR_UV[0] + (verts @ CAM_RIGHT) / ortho_units
     v = ANCHOR_UV[1] - (verts @ CAM_UP) / ortho_units
     sfwd = verts @ CAM_FWD
@@ -99,7 +97,6 @@ def rasterize_orthographic_ssaa(
     px = u * hr - 0.5
     py = v * hr - 0.5
 
-    # High-res framebuffers
     depth_buf = np.full((hr, hr), np.inf, dtype=np.float64)
     hit_buf = np.zeros((hr, hr), dtype=bool)
     alb_buf = np.zeros((hr, hr, 3), dtype=np.float64)
@@ -107,13 +104,11 @@ def rasterize_orthographic_ssaa(
     emi_buf = np.zeros((hr, hr), dtype=np.float64)
     wy_buf = np.zeros((hr, hr), dtype=np.float64)
 
-    # Sort or iterate triangles; compute 2D signed area for front/two-sided rasterization
     i0, i1, i2 = faces[:, 0], faces[:, 1], faces[:, 2]
     x0, y0, z0 = px[i0], py[i0], sfwd[i0]
     x1, y1, z1 = px[i1], py[i1], sfwd[i1]
     x2, y2, z2 = px[i2], py[i2], sfwd[i2]
 
-    # Note: screen Y goes downward while camera Up goes upward, so front-facing triangles have negative det
     det = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0)
     valid_tri = np.abs(det) > 1e-6
 
@@ -163,7 +158,6 @@ def rasterize_orthographic_ssaa(
         cw1 = w1[closer][:, None]
         cw2 = w2[closer][:, None]
 
-        # Flip normal toward camera if back-face hit inside hollow rim
         sign_n = -1.0 if det[t] > 0.0 else 1.0
         interp_n = (cw0 * n0_all[t] + cw1 * n1_all[t] + cw2 * n2_all[t]) * sign_n
         n_len = np.maximum(1e-9, np.linalg.norm(interp_n, axis=1, keepdims=True))
@@ -183,27 +177,26 @@ def rasterize_orthographic_ssaa(
         sub_emi[closer] = interp_e
         sub_wy[closer] = interp_wy
 
-    # Screen-Space Crevice Ambient Occlusion on high-res depth buffer (keeps Bright-Glass soft & crisp)
+    max_abs_sfwd = float(np.abs(depth_buf[hit_buf]).max()) if np.any(hit_buf) else 0.0
+
+    # Screen-Space Crevice Ambient Occlusion on high-res depth buffer
     if np.any(hit_buf):
         filled_depth = _dilate_nearest_channels(
             np.where(hit_buf, depth_buf, 0.0), hit_buf, max_dist_px=6
         )
         local_mean = ndimage.uniform_filter(filled_depth, size=7 * ssaa)
-        # Positive diff means pixel is recessed deeper (farther from camera) than neighbors
         crevice = np.clip((filled_depth - local_mean) * 1.45, 0.0, 0.08)
         ao = 1.0 - np.where(hit_buf, crevice, 0.0)
-        # Subtle upward bevel sheen so curved fillets read distinctly even before sun lighting
         bevel_lift = 0.99 + 0.052 * np.clip(nrm_buf[:, :, 1], -0.25, 1.0)
         alb_shaded = np.clip(alb_buf * (ao * bevel_lift)[:, :, None], 0.04, 0.995)
         alb_buf = np.where(emi_buf[:, :, None] > 0.5, alb_buf, alb_shaded)
 
     # Resolve SSAA (hr x hr) -> (size_px x size_px)
     hit_blocks = hit_buf.reshape(size_px, ssaa, size_px, ssaa).transpose(0, 2, 1, 3)
-    cov_count = hit_blocks.sum(axis=(2, 3))  # [0 .. ssaa^2]
+    cov_count = hit_blocks.sum(axis=(2, 3))
     alpha_f = cov_count.astype(np.float64) / float(ssaa * ssaa)
     fg_mask = cov_count > 0
 
-    # Average foreground-only subpixels for straight color & normals (zero background black bleed!)
     safe_cnt = np.maximum(1, cov_count)[:, :, None].astype(np.float64)
     alb_blocks = (alb_buf * hit_buf[:, :, None]).reshape(size_px, ssaa, size_px, ssaa, 3).transpose(0, 2, 1, 3, 4)
     straight_rgb = alb_blocks.sum(axis=(2, 3)) / safe_cnt
@@ -216,7 +209,6 @@ def rasterize_orthographic_ssaa(
     emi_blocks = (emi_buf * hit_buf).reshape(size_px, ssaa, size_px, ssaa).transpose(0, 2, 1, 3)
     avg_emi = emi_blocks.sum(axis=(2, 3)) / np.maximum(1, cov_count)
 
-    # Minimum depth (front-most valid subpixel) for exact 16-bit sFwd reconstruction without edge averaging spikes
     depth_blocks = depth_buf.reshape(size_px, ssaa, size_px, ssaa).transpose(0, 2, 1, 3)
     min_sfwd = depth_blocks.min(axis=(2, 3))
     min_sfwd = np.where(fg_mask, min_sfwd, 0.0)
@@ -224,16 +216,14 @@ def rasterize_orthographic_ssaa(
     wy_blocks = np.where(hit_buf, wy_buf, np.inf).reshape(size_px, ssaa, size_px, ssaa).transpose(0, 2, 1, 3)
     min_wy = np.where(fg_mask, wy_blocks.min(axis=(2, 3)), 0.0)
 
-    # Dilate straight RGB, normals, and depth into exterior border pixels to prevent WebGL linear/mipmap fringe
     straight_rgb_dil = _dilate_nearest_channels(straight_rgb, fg_mask, max_dist_px=8)
     avg_nrm_dil = _dilate_nearest_channels(avg_nrm, fg_mask, max_dist_px=4)
     sfwd_dil = _dilate_nearest_channels(min_sfwd, fg_mask, max_dist_px=6)
 
-    # 1. Pack color_rgba (straight sRGB + SSAA alpha; zero RGB where alpha==0 beyond 4px dilation)
+    # 1. Pack color_rgba
     color_rgba = np.zeros((size_px, size_px, 4), dtype=np.uint8)
     color_rgba[:, :, :3] = np.clip(np.round(straight_rgb_dil * 255.0), 0, 255).astype(np.uint8)
     color_rgba[:, :, 3] = np.clip(np.round(alpha_f * 255.0), 0, 255).astype(np.uint8)
-    # Zero out far background so lossless WebP compresses background to <1 KB
     far_bg = ndimage.distance_transform_edt(~fg_mask) > 4.0
     color_rgba[far_bg] = 0
 
@@ -244,10 +234,7 @@ def rasterize_orthographic_ssaa(
     nh_rgba[far_bg, :3] = 128
     nh_rgba[far_bg, 3] = 0
 
-    # 3. Pack aux_rgba:
-    #    R, G = u16 big-endian of clamp((sFwd + 6.0) / 12.0, 0, 1) * 65535
-    #    B    = sdfNorm: 1.0 on silhouette boundary decaying inward over ~5.5px (smoothed at SSAA res)
-    #    A    = cutGate: 1.0 on non-emissive pixels (damped on emissive surfaces per PROP_FRAG_SRC Method 3)
+    # 3. Pack aux_rgba (RG = 16-bit big-endian sFwd in [-6.0, +6.0]m, B = SDF rim, A = cutGate)
     u16 = np.clip(np.round(((sfwd_dil + 6.0) / 12.0) * 65535.0), 0, 65535).astype(np.uint16)
     aux_r = ((u16 >> 8) & 0xFF).astype(np.uint8)
     aux_g = (u16 & 0xFF).astype(np.uint8)
@@ -260,7 +247,6 @@ def rasterize_orthographic_ssaa(
     sdf_blocks = sdf_hr.reshape(size_px, ssaa, size_px, ssaa).transpose(0, 2, 1, 3)
     sdf_norm = np.where(fg_mask, sdf_blocks.sum(axis=(2, 3)) / np.maximum(1, cov_count), 0.0)
 
-    # Zero emissive damping + subtle floor-contact fade on very thin rugs
     floor_fade = np.clip(min_wy / 0.025, 0.35, 1.0)
     cut_gate = np.where(fg_mask, (1.0 - np.clip(avg_emi, 0.0, 1.0)) * floor_fade, 0.0)
 
@@ -274,7 +260,7 @@ def rasterize_orthographic_ssaa(
     aux_rgba[far_bg, 2] = 0
     aux_rgba[far_bg, 3] = 0
 
-    return color_rgba, nh_rgba, aux_rgba
+    return color_rgba, nh_rgba, aux_rgba, max_abs_sfwd
 
 
 def bake_prop_four_yaws(
@@ -290,32 +276,53 @@ def bake_prop_four_yaws(
     ortho_units: float | None = None,
     ssaa: int = 2,
     enforce_anti_comb: bool = True,
+    tier_class: str = "large",
 ) -> List[BakedViewResult]:
-    """Bakes all 4 yaws (0, 90, 180, 270), runs Anti-Comb Gate, and builds manifest sprite records."""
-    # Match smoke manifest scaling: large items (>=2.5 tiles or >=3.5m) use 640px / 6.4m, compact use 480px / 4.8m
+    """Bakes all 4 yaws (0, 90, 180, 270), verifies |sFwd| < 5.95 & Anti-Comb Gate, and builds manifest entries."""
     vmin, vmax = base_mesh.bounds()
     max_span = max(float(vmax[0] - vmin[0]), float(vmax[2] - vmin[2]), float(vmax[1] - vmin[1]))
-    default_ortho = 6.4 if (max(fw, fd) >= 2.0 or max_span > 2.6) else 4.8
-    eff_ortho = float(ortho_units if ortho_units is not None else default_ortho)
-    eff_size_px = int(size_px if size_px is not None else round(eff_ortho * 100))
+    is_xl = (tier_class == "xl_architectural") or (max(fw, fd) >= 3.5) or (max_span > 5.2)
 
-    # Build decimated shadow proxy once in yaw=0 and rotate per yaw
-    base_pverts_flat, proxy_indices, proxy_tri_count = decimate_shadow_proxy(base_mesh, target_max_tris=340)
+    if is_xl:
+        default_ortho = 14.4
+        default_size_px = 768
+        proxy_target = 380
+    else:
+        default_ortho = 6.4 if (tier_class == "large" or (tier_class != "small" and (max(fw, fd) >= 2.0 or max_span > 2.6))) else 4.8
+        default_size_px = int(round(default_ortho * 100))
+        proxy_target = 340
+
+    eff_ortho = float(ortho_units if ortho_units is not None else default_ortho)
+    if size_px is not None:
+        eff_size_px = int(size_px)
+    elif is_xl and ortho_units is None:
+        eff_size_px = 768
+    else:
+        eff_size_px = default_size_px if ortho_units is None else int(round(eff_ortho * 100))
+
+    base_pverts_flat, proxy_indices, proxy_tri_count = decimate_shadow_proxy(
+        base_mesh, target_max_tris=proxy_target, tier_class=tier_class
+    )
     base_pverts = np.asarray(base_pverts_flat, dtype=np.float64).reshape(-1, 3)
 
     results: List[BakedViewResult] = []
     for yaw in YAW_ANGLES:
         rot_mesh = rotate_mesh_yaw(base_mesh, yaw)
-        color_rgba, nh_rgba, aux_rgba = rasterize_orthographic_ssaa(
+        color_rgba, nh_rgba, aux_rgba, max_abs_sfwd = rasterize_orthographic_ssaa(
             rot_mesh, size_px=eff_size_px, ortho_units=eff_ortho, ssaa=ssaa
         )
+        if max_abs_sfwd >= MAX_ABS_SFWD_LIMIT:
+            raise RuntimeError(
+                f"Depth range overflow on '{catalog_id}' at yaw={yaw}: "
+                f"max |sFwd|={max_abs_sfwd:.4f}m >= {MAX_ABS_SFWD_LIMIT}m (breaks [-6,+6]m 16-bit WebGL depth)."
+            )
+
         gate_res = evaluate_silhouette(color_rgba[:, :, 3])
         if enforce_anti_comb and not gate_res.passed:
             raise RuntimeError(
                 f"Anti-Comb Silhouette Gate REJECTED '{catalog_id}' at yaw={yaw}: {'; '.join(gate_res.reasons)}"
             )
 
-        # Rotate proxy vertices
         rad = math.radians(float(yaw))
         c, s = math.cos(rad), math.sin(rad)
         rpv = base_pverts.copy()
@@ -323,7 +330,6 @@ def bake_prop_four_yaws(
         rpv[:, 2] = -base_pverts[:, 0] * s + base_pverts[:, 2] * c
         proxy_verts_list = [round(float(x), 4) for x in rpv.ravel()]
 
-        # Rotate point lights [lx, ly, lz, r, g, b, radius, intensity]
         rot_lights: List[List[float]] = []
         for lgt in lights_y0:
             lx, lz = rotate_xz_point(float(lgt[0]), float(lgt[2]), yaw)
@@ -340,7 +346,6 @@ def bake_prop_four_yaws(
                 ]
             )
 
-        # World footprint in meters (2.0m per tile unit fw/fd, swapped at 90/270)
         sx_m = round(float(fw * 2.0 if yaw in (0, 180) else fd * 2.0), 3)
         sz_m = round(float(fd * 2.0 if yaw in (0, 180) else fw * 2.0), 3)
 
@@ -370,6 +375,7 @@ def bake_prop_four_yaws(
                 yaw_deg=yaw,
                 size_px=eff_size_px,
                 ortho_units=eff_ortho,
+                max_abs_sfwd=round(max_abs_sfwd, 4),
                 color_rgba=color_rgba,
                 nh_rgba=nh_rgba,
                 aux_rgba=aux_rgba,
@@ -391,7 +397,6 @@ def save_baked_views_to_dir(views: Sequence[BakedViewResult], assets_root: Path)
         n_path = assets_root / v.manifest_entry["nhFile"]
         a_path = assets_root / v.manifest_entry["auxFile"]
 
-        # Lossless WebP with exact=True preserves RGB under alpha==0 (normals & 16-bit depth)
         Image.fromarray(v.color_rgba, mode="RGBA").save(c_path, format="WEBP", lossless=True, exact=True, method=4)
         Image.fromarray(v.nh_rgba, mode="RGBA").save(n_path, format="WEBP", lossless=True, exact=True, method=4)
         Image.fromarray(v.aux_rgba, mode="RGBA").save(a_path, format="WEBP", lossless=True, exact=True, method=4)

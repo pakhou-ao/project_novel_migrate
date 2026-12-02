@@ -233,44 +233,89 @@ export function createHomeLoftPresetState(presetId: HomeLoftPresetId = 'loft_sta
 
   if (presetId === 'v2_sento_l') {
     const bounds = BUILD_GRID_TIERS.L;
-    assignRoomRect(-16, -12, -4, 4, 'rm_l_genkan');
-    assignRoomRect(-4, -12, 16, 6, 'rm_l_bath');
-    assignRoomRect(2, 6, 16, 12, 'rm_l_roten');
+    // 4-Zone Non-Box 108 m² Multi-Pool Super-Bathhouse (`canal_sento`); SW [-16..-6] × [6..12] stays open setback
+    assignRoomRect(-16, -12, -6, 6, 'rm_l_bandai');   // Zone 1: 番台玄關與牛奶休憩廳
+    assignRoomRect(-6, -12, 10, 6, 'rm_l_main_bath'); // Zone 2: 檜木白湯主大浴場
+    assignRoomRect(10, -12, 16, 6, 'rm_l_sauna');     // Zone 3: 高溫杉木桑拿與水風呂區
+    assignRoomRect(-6, 6, 16, 12, 'rm_l_roten');      // Zone 4: 運河露天青石岩湯庭園
+
     walls = buildWallsFromRooms(floorCells, cellRoomIds, bounds);
-    addOpeningPair(walls, 'x', -16, 0, 'door', 'door_l_ext');
-    addOpeningPair(walls, 'x', -4, -3, 'door', 'door_l_12');
-    addOpeningPair(walls, 'z', 6, 7, 'door', 'door_l_23');
-    addOpeningPair(walls, 'z', -12, -11, 'window', 'win_l_n1');
-    addOpeningPair(walls, 'z', -12, 4, 'window', 'win_l_n2');
-    addOpeningPair(walls, 'x', 16, -5, 'window', 'win_l_e1');
+    // Exterior entrance & 3 interior double-doors connecting all 4 zones
+    addOpeningPair(walls, 'x', -16, -2, 'door', 'door_l_ext');
+    addOpeningPair(walls, 'x', -6, -2, 'door', 'door_l_12');
+    addOpeningPair(walls, 'x', 10, -2, 'door', 'door_l_23');
+    addOpeningPair(walls, 'z', 6, -3, 'door', 'door_l_24');
+
+    // Zone 1 daylight windows, Zone 2 north high privacy windows, Zone 3 window & Zone 4 panoramic canal windows
+    addOpeningPair(walls, 'z', -12, -12, 'window', 'win_l_z1_n');
+    addOpeningPair(walls, 'x', -16, 2, 'window', 'win_l_z1_w');
+    for (const hx of [-3, -2, 4, 5]) {
+      const hid = wallId('z', -12, hx);
+      walls[hid] = {
+        id: hid,
+        axis: 'z',
+        c: -12,
+        s: hx,
+        kind: 'window',
+        openingId: `win_l_high_${hx}`,
+        openingPart: 0,
+        openingSpan: 1,
+        openingPresetId: 'win_high_1m',
+      };
+    }
+    addOpeningPair(walls, 'x', 16, -2, 'window', 'win_l_z3_e');
+    for (const [oid, sx] of [
+      ['win_l_canal_1', 1],
+      ['win_l_canal_2', 5],
+      ['win_l_canal_3', 9],
+    ] as const) {
+      addOpeningPair(walls, 'z', 12, sx, 'window', oid);
+      walls[wallId('z', 12, sx)].openingPresetId = 'win_tall_2m';
+      walls[wallId('z', 12, sx)].openingSpan = 2;
+      walls[wallId('z', 12, sx + 1)].openingPresetId = 'win_tall_2m';
+      walls[wallId('z', 12, sx + 1)].openingSpan = 2;
+    }
 
     const roomStylesBySeed: Record<string, RoomStyleAssignment> = {
       '-16,-12': { wallMatId: 'hinoki_wainscot', floorMatId: 'warm_hinoki' },
-      '-4,-12': { wallMatId: 'onsen_stone', floorMatId: 'sento_slate' },
-      '2,6': { wallMatId: 'sage_mist', floorMatId: 'travertine_warm' },
+      '-6,-12': { wallMatId: 'onsen_stone', floorMatId: 'sento_slate' },
+      '10,-12': { wallMatId: 'hinoki_wainscot', floorMatId: 'sento_slate' },
+      '-6,6': { wallMatId: 'sage_mist', floorMatId: 'travertine_warm' },
     };
     const roomNamesBySeed: Record<string, string> = {
-      '-16,-12': '玄關茶席',
-      '-4,-12': '主湯大浴場',
-      '2,6': '露天湯苑',
+      '-16,-12': '番台休憩廳',
+      '-6,-12': '檜木大浴場',
+      '10,-12': '桑拿水風呂',
+      '-6,6': '露天岩湯苑',
     };
+
     const props: PlacedBuildProp[] = [
-      { instanceId: 'l_counter', catalogId: 'v2_tea_bar_counter', yawDeg: 0, wx: -10.5, wz: -9.5, floorY: 0 },
-      { instanceId: 'l_stack_diffuser', catalogId: 'v2_ceramic_aroma_diffuser', yawDeg: 0, wx: -11.0, wz: -9.5, floorY: 0.96, hostPropId: 'l_counter', surfaceKind: 'counter_top' },
-      { instanceId: 'l_shelf', catalogId: 'v2_apothecary_shop_shelf', yawDeg: 0, wx: -10.5, wz: -5.5, floorY: 0, lockedEssential: true },
-      { instanceId: 'l_stack_moss', catalogId: 'v2_ikebana_moss_planter', yawDeg: 180, wx: -10.5, wz: -5.5, floorY: 1.06, hostPropId: 'l_shelf', surfaceKind: 'shelf_tier' },
-      { instanceId: 'l_rug', catalogId: 'v2_woven_linen_floor_rug', yawDeg: 0, wx: -10.0, wz: 0.5, floorY: 0 },
-      { instanceId: 'l_stack_lamp', catalogId: 'f243_cantilevered_arc_floor_lamp', yawDeg: 90, wx: -10.0, wz: 0.5, floorY: 0.035, hostPropId: 'l_rug', surfaceKind: 'floor_rug' },
-      { instanceId: 'l_treat', catalogId: 'v2_treatment_bed_hinoki', yawDeg: 0, wx: 0.5, wz: -7.5, floorY: 0, lockedEssential: true },
-      { instanceId: 'l_stone_bath', catalogId: 'v2_onsen_stone_bath', yawDeg: 0, wx: 6.0, wz: -5.5, floorY: 0, lockedEssential: true },
-      { instanceId: 'l_barrel', catalogId: 'f003_hinoki_cold_plunge_barrel', yawDeg: 0, wx: 12.0, wz: -5.5, floorY: 0, lockedEssential: true },
-      { instanceId: 'l_bench_1', catalogId: 'f054_hinoki_cypress_steam_bench', yawDeg: 0, wx: 6.0, wz: 2.5, floorY: 0, lockedEssential: true },
-      { instanceId: 'l_stack_tray', catalogId: 'v2_hinoki_towel_tray', yawDeg: 0, wx: 6.0, wz: 2.5, floorY: 0.88, hostPropId: 'l_bench_1', surfaceKind: 'table_top' },
-      { instanceId: 'l_bench_2', catalogId: 'f054_hinoki_cypress_steam_bench', yawDeg: 0, wx: 12.0, wz: 2.5, floorY: 0 },
-      { instanceId: 'l_table', catalogId: 'v2_chabudai_low_tea_table', yawDeg: 0, wx: 4.5, wz: 9.5, floorY: 0 },
-      { instanceId: 'l_stack_andon', catalogId: 'v2_washi_andon_table_lamp', yawDeg: 0, wx: 4.5, wz: 9.5, floorY: 0.52, hostPropId: 'l_table', surfaceKind: 'table_top' },
-      { instanceId: 'l_daybed', catalogId: 'f107_cashmere_throw_lounge_daybed', yawDeg: 0, wx: 12.5, wz: 9.5, floorY: 0 },
+      // Zone 1 — 番台玄關與牛奶休憩廳
+      { instanceId: 'l_bandai', catalogId: 'sento_bandai_milk_counter', yawDeg: 0, wx: -11.0, wz: -9.5, floorY: 0, lockedEssential: true },
+      { instanceId: 'l_milk_crate', catalogId: 'sento_glass_milk_crate_caddy', yawDeg: 0, wx: -11.6, wz: -9.5, floorY: 0.96, hostPropId: 'l_bandai', surfaceKind: 'counter_top' },
+      { instanceId: 'l_rug', catalogId: 'v2_woven_linen_floor_rug', yawDeg: 0, wx: -13.0, wz: 3.0, floorY: 0 },
+      { instanceId: 'l_chabudai', catalogId: 'v2_chabudai_low_tea_table', yawDeg: 0, wx: -13.0, wz: 3.0, floorY: 0.035, hostPropId: 'l_rug', surfaceKind: 'floor_rug' },
+      { instanceId: 'l_andon', catalogId: 'v2_washi_andon_table_lamp', yawDeg: 0, wx: -13.0, wz: 3.0, floorY: 0.555, hostPropId: 'l_chabudai', surfaceKind: 'table_top' },
+      { instanceId: 'l_daybed', catalogId: 'f107_cashmere_throw_lounge_daybed', yawDeg: 90, wx: -8.0, wz: 3.0, floorY: 0 },
+
+      // Zone 2 — 檜木白湯主大浴場 (Immovable XL Pool #1: 10×6m = 60 m² + 2× Washing Station Rows)
+      { instanceId: 'l_grand_hinoki_xl', catalogId: 'sento_grand_hinoki_bath_xl', yawDeg: 0, wx: 2.0, wz: -2.0, floorY: 0, immovable: true, lockedEssential: true },
+      { instanceId: 'l_wash_1', catalogId: 'sento_washing_station_row', yawDeg: 0, wx: -1.5, wz: -10.5, floorY: 0 },
+      { instanceId: 'l_oke_1', catalogId: 'sento_hinoki_oke_stool_set', yawDeg: 0, wx: -1.5, wz: -10.5, floorY: 0.78, hostPropId: 'l_wash_1', surfaceKind: 'counter_top' },
+      { instanceId: 'l_wash_2', catalogId: 'sento_washing_station_row', yawDeg: 0, wx: 5.5, wz: -10.5, floorY: 0 },
+      { instanceId: 'l_oke_2', catalogId: 'sento_hinoki_oke_stool_set', yawDeg: 180, wx: 5.5, wz: -10.5, floorY: 0.78, hostPropId: 'l_wash_2', surfaceKind: 'counter_top' },
+
+      // Zone 3 — 高溫杉木桑拿與水風呂區 (Immovable Sauna Bench + Immovable Pool #3: 4×4m = 16 m²)
+      { instanceId: 'l_sauna_bench', catalogId: 'sento_cedar_tiered_sauna_bench', yawDeg: 90, wx: 14.5, wz: -7.5, floorY: 0, immovable: true, lockedEssential: true },
+      { instanceId: 'l_mizuburo', catalogId: 'sento_mizuburo_cold_plunge', yawDeg: 0, wx: 13.0, wz: 3.0, floorY: 0, immovable: true, lockedEssential: true },
+
+      // Zone 4 — 運河露天青石岩湯庭園 (Immovable XL Pool #2: 8×4m = 32 m² + East Garden Steam Bench)
+      { instanceId: 'l_roten_rock_xl', catalogId: 'sento_roten_canal_rock_bath', yawDeg: 0, wx: 6.0, wz: 9.0, floorY: 0, immovable: true, lockedEssential: true },
+      { instanceId: 'l_roten_bench', catalogId: 'f054_hinoki_cypress_steam_bench', yawDeg: 270, wx: 14.0, wz: 9.0, floorY: 0 },
+      { instanceId: 'l_roten_tray', catalogId: 'v2_hinoki_towel_tray', yawDeg: 270, wx: 14.0, wz: 8.3, floorY: 0.88, hostPropId: 'l_roten_bench', surfaceKind: 'table_top' },
+      { instanceId: 'l_roten_moss', catalogId: 'v2_ikebana_moss_planter', yawDeg: 0, wx: 14.0, wz: 9.7, floorY: 0.88, hostPropId: 'l_roten_bench', surfaceKind: 'table_top' },
     ];
+
     return {
       venueId: 'canal_sento',
       gridTier: 'L',

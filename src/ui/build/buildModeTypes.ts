@@ -43,6 +43,7 @@ import {
 
 import {
   FURNITURE_V2_BY_ID,
+  isPropImmovable,
   resolvePropInteractionSpec,
   violatesDoorwayClearance,
 } from './furnitureV2Contract.ts';
@@ -785,10 +786,69 @@ export function commitCarvedRoomRect(
  * Demolishes an entire room cleanly: deletes its floor cells and contained furniture while keeping
  * shared boundary walls intact as sealed exterior walls for any neighboring rooms.
  */
+export function isPlacedPropImmovable(
+  prop: Pick<PlacedBuildProp, 'catalogId' | 'immovable'> | null | undefined
+): boolean {
+  if (!prop) return false;
+  return Boolean(prop.immovable || isPropImmovable(prop.catalogId));
+}
+
+export function collectImmovableFootprintCellKeys(state: SimsBuildState): Set<string> {
+  const lockedCells = new Set<string>();
+  for (const p of state.props) {
+    if (!isPlacedPropImmovable(p)) continue;
+    const meta = resolveSpriteMeta(p.catalogId, p.yawDeg);
+    const v2 = FURNITURE_V2_BY_ID.get(p.catalogId);
+    const sx = meta ? meta.sizeX_m : v2 ? (p.yawDeg === 90 || p.yawDeg === 270 ? v2.footprintM.sizeZ : v2.footprintM.sizeX) : 2.0;
+    const sz = meta ? meta.sizeZ_m : v2 ? (p.yawDeg === 90 || p.yawDeg === 270 ? v2.footprintM.sizeX : v2.footprintM.sizeZ) : 2.0;
+    const hx = sx * 0.46;
+    const hz = sz * 0.46;
+    const gx0 = Math.floor(p.wx - hx);
+    const gx1 = Math.floor(p.wx + hx);
+    const gz0 = Math.floor(p.wz - hz);
+    const gz1 = Math.floor(p.wz + hz);
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        lockedCells.add(cellKey(gx, gz));
+      }
+    }
+  }
+  return lockedCells;
+}
+
+export function roomContainsImmovableProp(
+  state: SimsBuildState,
+  targetRoom: Pick<DetectedRoomRegion, 'cellKeys'>
+): boolean {
+  const immovableCells = collectImmovableFootprintCellKeys(state);
+  for (const ck of targetRoom.cellKeys) {
+    if (immovableCells.has(ck)) return true;
+  }
+  return false;
+}
+
+export function removeFloorCellGuarded(
+  state: SimsBuildState,
+  targetCellKey: string,
+  godModeBuild = false
+): SimsBuildState {
+  if (!state.floorCells.has(targetCellKey)) return state;
+  if (!godModeBuild && collectImmovableFootprintCellKeys(state).has(targetCellKey)) {
+    return state;
+  }
+  const nextCells = new Set(state.floorCells);
+  nextCells.delete(targetCellKey);
+  return { ...state, floorCells: nextCells };
+}
+
 export function demolishWholeRoom(
   state: SimsBuildState,
-  targetRoom: DetectedRoomRegion
+  targetRoom: DetectedRoomRegion,
+  godModeBuild = false
 ): SimsBuildState {
+  if (!godModeBuild && roomContainsImmovableProp(state, targetRoom)) {
+    return state;
+  }
   const gridBounds = resolveEffectiveGridBounds(state);
   const nextCells = new Set(state.floorCells);
   const nextCellRoomIds = ensureCellRoomIds(state);
@@ -1025,10 +1085,14 @@ const SEATING_RE = /(?:sofa|couch|daybed|bed|futon|mattress|chair|armchair|stool
 export function classifyBuildFurnitureCategory(
   itemOrId: string | (Pick<BuildSpriteCatalogEntry, 'catalogId'> & Partial<Pick<BuildSpriteCatalogEntry, 'labelZh' | 'isLamp'>>)
 ): FurnitureFunctionalCategory {
+  const catalogId = typeof itemOrId === 'string' ? itemOrId : itemOrId.catalogId;
+  const v2Entry = FURNITURE_V2_BY_ID.get(catalogId);
+  if (v2Entry) {
+    return v2Entry.category;
+  }
   if (typeof itemOrId !== 'string' && itemOrId.isLamp) {
     return 'lighting';
   }
-  const catalogId = typeof itemOrId === 'string' ? itemOrId : itemOrId.catalogId;
   const labelZh = typeof itemOrId === 'string' ? '' : (itemOrId.labelZh ?? '');
   const probe = `${catalogId} ${labelZh}`;
 
@@ -1269,6 +1333,46 @@ export const SHORT_PROP_META: Readonly<
     shortLabel: '亞麻地毯',
     costLabel: '¥0 · 4×3m',
     descZh: '鼠尾草滾邊編織地墊，不阻擋行走且可承載矮几與立燈',
+  },
+  sento_grand_hinoki_bath_xl: {
+    shortLabel: '檜木大湯',
+    costLabel: '¥0 · 10×6m',
+    descZh: '巨型檜木白湯主大浴池配青石溢水緣與水底暖光，固定結構池體',
+  },
+  sento_roten_canal_rock_bath: {
+    shortLabel: '露天岩湯',
+    costLabel: '¥0 · 8×4m',
+    descZh: '伊豆青石圓潤巨岩砌築運河景觀露天風呂，固定結構池體',
+  },
+  sento_mizuburo_cold_plunge: {
+    shortLabel: '冰鎮水池',
+    costLabel: '¥0 · 4×4m',
+    descZh: '桑拿專用花崗板岩配檜木厚緣冰鎮水風呂，固定結構池體',
+  },
+  sento_cedar_tiered_sauna_bench: {
+    shortLabel: '桑拿階座',
+    costLabel: '¥0 · 6×2m',
+    descZh: '雙層實心香杉高溫桑拿階梯座與發光橄欖石爐組，固定結構座台',
+  },
+  sento_washing_station_row: {
+    shortLabel: '洗身鏡台',
+    costLabel: '¥0 · 6×2m',
+    descZh: '三連排青石隔牆坐式卡朗洗身鏡台組，檯面可疊放湯桶小物',
+  },
+  sento_bandai_milk_counter: {
+    shortLabel: '番台櫃台',
+    costLabel: '¥0 · 4×2m',
+    descZh: '傳統錢湯番台接待席結合暖光冷藏冰牛奶展示櫃，檯面可疊放',
+  },
+  sento_hinoki_oke_stool_set: {
+    shortLabel: '湯桶木凳',
+    costLabel: '¥0 · 1×1m',
+    descZh: '銅箍檜木湯桶與圓角洗身小木凳止滑墊組，可疊放於檯面或地墊',
+  },
+  sento_glass_milk_crate_caddy: {
+    shortLabel: '牛奶木箱',
+    costLabel: '¥0 · 1×1m',
+    descZh: '復古木箱盛裝三色冰牛奶玻璃瓶，可置於番台櫃台、茶几或層架',
   },
 };
 

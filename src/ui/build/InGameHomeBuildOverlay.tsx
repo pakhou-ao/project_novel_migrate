@@ -23,6 +23,8 @@ import {
   FLOOR_SWATCHES,
   formatBuildRoomCountLabel,
   GRID_MAX,
+  isPlacedPropImmovable,
+  roomContainsImmovableProp,
   OPENING_CATALOG,
   resolveCenteredOpeningSpan,
   resolveOpeningMeta,
@@ -433,6 +435,8 @@ export interface HomeBuildController {
   selectedPropId: string | null;
   selectedProp: PlacedBuildProp | null;
   isSelectedPropValid: boolean;
+  isSelectedPropImmovable: boolean;
+  isSelectedRoomImmovable: boolean;
   deleteGuardShakeNonce: number;
   selectedOpeningId: string | null;
   selectedOpeningMeta: {
@@ -608,6 +612,11 @@ export function useHomeBuildController({
   const selectedProp = useMemo(
     () => buildState.props.find((p) => p.instanceId === selectedPropId) ?? null,
     [buildState.props, selectedPropId]
+  );
+
+  const isSelectedPropImmovable = useMemo(
+    () => Boolean(selectedProp && !godModeBuild && isPlacedPropImmovable(selectedProp)),
+    [godModeBuild, selectedProp]
   );
 
   const isSelectedPropValid = useMemo(() => {
@@ -823,6 +832,11 @@ export function useHomeBuildController({
     [rooms, selectedRoomId]
   );
 
+  const isSelectedRoomImmovable = useMemo(
+    () => Boolean(selectedRoom && !godModeBuild && roomContainsImmovableProp(buildState, selectedRoom)),
+    [buildState, godModeBuild, selectedRoom]
+  );
+
   const hitTestProp = useCallback(
     (wx: number, wz: number): PlacedBuildProp | null => {
       for (let i = buildState.props.length - 1; i >= 0; i--) {
@@ -869,9 +883,13 @@ export function useHomeBuildController({
     setActiveToolState('place_prop');
   }, []);
 
-  // Requirement 3: ALWAYS allow rotation `+90°` even if invalid midway (lets user double-tap to 180°!)
+  // Requirement 3: Allow rotation `+90°` unless selectedProp is immovable (!godModeBuild)
   const handleRotateAction = useCallback(() => {
     if (activeTool === 'select' && selectedProp) {
+      if (!godModeBuild && isPlacedPropImmovable(selectedProp)) {
+        setDeleteGuardShakeNonce((n) => n + 1);
+        return;
+      }
       const nextYaw = (((selectedProp.yawDeg + 90) % 360) as 0 | 90 | 180 | 270);
       if (isSelectedPropValid) {
         pushUndoSnapshot();
@@ -885,12 +903,18 @@ export function useHomeBuildController({
     } else {
       setSelectedYawDeg((y) => (((y + 90) % 360) as 0 | 90 | 180 | 270));
     }
-  }, [activeTool, isSelectedPropValid, onUpdateBuildState, pushUndoSnapshot, selectedProp]);
+  }, [activeTool, godModeBuild, isSelectedPropValid, onUpdateBuildState, pushUndoSnapshot, selectedProp]);
 
   const handleToggleMoveMode = useCallback(() => {
     if (!selectedPropId) return;
+    const target = buildStateRef.current.props.find((p) => p.instanceId === selectedPropId);
+    if (target && !godModeBuild && isPlacedPropImmovable(target)) {
+      setIsMovingSelected(false);
+      setDeleteGuardShakeNonce((n) => n + 1);
+      return;
+    }
     setIsMovingSelected((v) => !v);
-  }, [selectedPropId]);
+  }, [godModeBuild, selectedPropId]);
 
   const handleConfirmProp = useCallback(() => {
     if (!isSelectedPropValid) return;
@@ -903,7 +927,7 @@ export function useHomeBuildController({
   const handleDeleteSelectedProp = useCallback(() => {
     if (!selectedPropId) return;
     const target = buildStateRef.current.props.find((p) => p.instanceId === selectedPropId);
-    if (target?.lockedEssential) {
+    if (target && !godModeBuild && (target.lockedEssential || isPlacedPropImmovable(target))) {
       setDeleteGuardShakeNonce((n) => n + 1);
       return;
     }
@@ -926,6 +950,10 @@ export function useHomeBuildController({
 
   const handleCloneSelectedProp = useCallback(() => {
     if (!selectedProp) return;
+    if (!godModeBuild && isPlacedPropImmovable(selectedProp)) {
+      setDeleteGuardShakeNonce((n) => n + 1);
+      return;
+    }
     const st = buildStateRef.current;
     const meta = resolveSpriteMeta(selectedProp.catalogId, selectedProp.yawDeg);
     const step = 0.5;
@@ -1014,7 +1042,7 @@ export function useHomeBuildController({
     setIsGizmoDragging(false);
     setActiveTabState('furniture');
     setActiveToolState('place_prop');
-  }, [onChangePresetId, onUpdateBuildState, pushUndoSnapshot, selectedProp]);
+  }, [godModeBuild, onChangePresetId, onUpdateBuildState, pushUndoSnapshot, selectedProp]);
 
   const handleCancelProp = useCallback(() => {
     const snap = pendingSnapshotRef.current;
@@ -1053,7 +1081,7 @@ export function useHomeBuildController({
     (propId: string, snx: number, snz: number) => {
       onUpdateBuildState((prev) => {
         const target = prev.props.find((p) => p.instanceId === propId);
-        if (!target) return prev;
+        if (!target || (!godModeBuild && isPlacedPropImmovable(target))) return prev;
         const placed = canPlaceOrStackProp(prev, target.catalogId, target.yawDeg, snx, snz, target.instanceId);
         if (!placed.valid) return prev;
         const dx = snx - target.wx;
@@ -1087,12 +1115,16 @@ export function useHomeBuildController({
         };
       });
     },
-    [onUpdateBuildState]
+    [godModeBuild, onUpdateBuildState]
   );
 
   const beginGizmoMove = useCallback((propId: string) => {
     const target = buildStateRef.current.props.find((p) => p.instanceId === propId);
     if (!target) return;
+    if (!godModeBuild && isPlacedPropImmovable(target)) {
+      setDeleteGuardShakeNonce((n) => n + 1);
+      return;
+    }
     if (pendingSnapshotRef.current?.instanceId !== propId) {
       pendingSnapshotRef.current = {
         instanceId: target.instanceId,
@@ -1112,7 +1144,7 @@ export function useHomeBuildController({
     };
     setIsGizmoDragging(true);
     setIsMovingSelected(false);
-  }, []);
+  }, [godModeBuild]);
 
   const moveGizmoTo = useCallback(
     (cursor: BuildOverlayCursor | null) => {
@@ -1286,11 +1318,15 @@ export function useHomeBuildController({
 
   const handleDemolishSelectedRoom = useCallback(() => {
     if (!selectedRoom || rooms.length <= 1) return;
+    if (!godModeBuild && roomContainsImmovableProp(buildStateRef.current, selectedRoom)) {
+      setDeleteGuardShakeNonce((n) => n + 1);
+      return;
+    }
     pushUndoSnapshot();
-    onUpdateBuildState((prev) => demolishWholeRoom(prev, selectedRoom));
+    onUpdateBuildState((prev) => demolishWholeRoom(prev, selectedRoom, godModeBuild));
     setSelectedRoomId(null);
     onChangePresetId?.('custom');
-  }, [onChangePresetId, onUpdateBuildState, pushUndoSnapshot, rooms.length, selectedRoom]);
+  }, [godModeBuild, onChangePresetId, onUpdateBuildState, pushUndoSnapshot, rooms.length, selectedRoom]);
 
   const handleApplyMaterialToRoom = useCallback(
     (roomSeedKey?: string) => {
@@ -1341,6 +1377,11 @@ export function useHomeBuildController({
         tapCandidateRef.current = null;
         // Explicit move mode (`move_prop` toggled via toolbar button): allow drag/tap placement
         if (isMovingSelected && selectedPropId) {
+          if (isSelectedPropImmovable) {
+            setIsMovingSelected(false);
+            setDeleteGuardShakeNonce((n) => n + 1);
+            return true;
+          }
           dragStartRef.current = {
             kind: 'move_prop',
             gx: cursor.gx,
@@ -1510,6 +1551,7 @@ export function useHomeBuildController({
       handleApplyMaterialToRoom,
       hitTestProp,
       isMovingSelected,
+      isSelectedPropImmovable,
       movePropWithStackTo,
       onChangePresetId,
       onUpdateBuildState,
@@ -1627,6 +1669,8 @@ export function useHomeBuildController({
     selectedPropId,
     selectedProp,
     isSelectedPropValid,
+    isSelectedPropImmovable,
+    isSelectedRoomImmovable,
     deleteGuardShakeNonce,
     selectedOpeningId,
     selectedOpeningMeta,
@@ -2388,8 +2432,8 @@ export function InGameHomeBuildOverlay({
         </div>
       </div>
 
-      {/* Floating 4-Way Cross-Arrow Move Gizmo Handle Centered Over Selected Prop */}
-      {ctrl.activeTool === 'select' && ctrl.selectedProp && gizmoPos && (
+      {/* Floating 4-Way Cross-Arrow Move Gizmo Handle Centered Over Selected Prop (hidden for immovable structural fixtures) */}
+      {ctrl.activeTool === 'select' && ctrl.selectedProp && !ctrl.isSelectedPropImmovable && gizmoPos && (
         <div
           className="pointer-events-none absolute z-30"
           style={{
@@ -2450,52 +2494,60 @@ export function InGameHomeBuildOverlay({
               boxShadow: 'var(--nagi-glass-shadow)',
             }}
           >
-            <button
-              type="button"
-              data-action="rotate-prop"
-              aria-label="旋轉"
-              onClick={ctrl.handleRotateAction}
-              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
-              style={{ color: 'var(--nagi-ink)' }}
-            >
-              <RotateCwIcon size={15} />
-            </button>
-            <button
-              type="button"
-              data-action="move-prop"
-              aria-label="移動"
-              onClick={ctrl.handleToggleMoveMode}
-              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition"
-              style={{
-                backgroundColor: ctrl.isMovingSelected ? 'var(--nagi-accent)' : 'transparent',
-                color: ctrl.isMovingSelected ? '#FFFFFF' : 'var(--nagi-ink)',
-              }}
-            >
-              <MoveDragIcon size={15} />
-            </button>
-            <button
-              type="button"
-              data-action="clone-prop"
-              onClick={ctrl.handleCloneSelectedProp}
-              className="h-8 px-2 rounded-full flex items-center gap-1 text-[11px] font-bold cursor-pointer transition hover:bg-slate-900/6 whitespace-nowrap shrink-0"
-              style={{ color: 'var(--nagi-ink)' }}
-            >
-              <CloneIcon size={14} />
-              <span>複製</span>
-            </button>
+            {!ctrl.isSelectedPropImmovable && (
+              <>
+                <button
+                  type="button"
+                  data-action="rotate-prop"
+                  aria-label="旋轉"
+                  onClick={ctrl.handleRotateAction}
+                  className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6"
+                  style={{ color: 'var(--nagi-ink)' }}
+                >
+                  <RotateCwIcon size={15} />
+                </button>
+                <button
+                  type="button"
+                  data-action="move-prop"
+                  aria-label="移動"
+                  onClick={ctrl.handleToggleMoveMode}
+                  className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition"
+                  style={{
+                    backgroundColor: ctrl.isMovingSelected ? 'var(--nagi-accent)' : 'transparent',
+                    color: ctrl.isMovingSelected ? '#FFFFFF' : 'var(--nagi-ink)',
+                  }}
+                >
+                  <MoveDragIcon size={15} />
+                </button>
+                <button
+                  type="button"
+                  data-action="clone-prop"
+                  onClick={ctrl.handleCloneSelectedProp}
+                  className="h-8 px-2 rounded-full flex items-center gap-1 text-[11px] font-bold cursor-pointer transition hover:bg-slate-900/6 whitespace-nowrap shrink-0"
+                  style={{ color: 'var(--nagi-ink)' }}
+                >
+                  <CloneIcon size={14} />
+                  <span>複製</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               data-action="delete-prop"
-              aria-label={ctrl.selectedProp.lockedEssential ? '核心不可移除' : '移除'}
+              data-immovable-locked={ctrl.isSelectedPropImmovable ? 'true' : undefined}
+              aria-label={ctrl.selectedProp.lockedEssential || ctrl.isSelectedPropImmovable ? '核心鎖定' : '移除'}
               onClick={ctrl.handleDeleteSelectedProp}
               className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition hover:bg-slate-900/6 ${
-                ctrl.selectedProp.lockedEssential ? 'opacity-45' : ''
+                ctrl.selectedProp.lockedEssential || ctrl.isSelectedPropImmovable ? 'opacity-45 saturate-50' : ''
               }`}
               style={{
-                color: ctrl.selectedProp.lockedEssential ? 'var(--nagi-ink-muted)' : 'var(--nagi-alert)',
+                color:
+                  ctrl.selectedProp.lockedEssential || ctrl.isSelectedPropImmovable
+                    ? 'var(--nagi-ink-muted)'
+                    : 'var(--nagi-alert)',
               }}
             >
-              {ctrl.selectedProp.lockedEssential ? (
+              {ctrl.selectedProp.lockedEssential || ctrl.isSelectedPropImmovable ? (
                 <LockGuardIcon size={14} />
               ) : (
                 <TrashRemoveIcon size={15} />
@@ -2646,13 +2698,15 @@ export function InGameHomeBuildOverlay({
             <button
               type="button"
               data-action="demolish-room"
-              aria-label="拆除整間房"
+              aria-label={ctrl.isSelectedRoomImmovable ? '核心鎖定' : '拆除整間房'}
               disabled={ctrl.rooms.length <= 1}
               onClick={ctrl.handleDemolishSelectedRoom}
-              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition disabled:opacity-30 hover:bg-slate-900/6"
-              style={{ color: 'var(--nagi-alert)' }}
+              className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition disabled:opacity-30 hover:bg-slate-900/6 ${
+                ctrl.isSelectedRoomImmovable ? 'opacity-45 saturate-50' : ''
+              }`}
+              style={{ color: ctrl.isSelectedRoomImmovable ? 'var(--nagi-ink-muted)' : 'var(--nagi-alert)' }}
             >
-              <TrashRemoveIcon size={15} />
+              {ctrl.isSelectedRoomImmovable ? <LockGuardIcon size={14} /> : <TrashRemoveIcon size={15} />}
             </button>
             <span className="w-[1px] h-4 bg-slate-900/12 mx-0.5 shrink-0" />
             <button
